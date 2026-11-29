@@ -151,7 +151,7 @@ the facts yourself:
   candidate lacks it, integrate first (as in 4a step 3: same implementer, method and rules, an
   integration round) → step 2 for the new candidate.
 
-No report at all (an error, crash or usage limit) → `references/no-report.md`.
+No report at all (an error, crash, stop or usage limit) → `references/no-report.md`.
 
 `NEEDS_OWNER_DECISION` → record it (**Owner decisions**). `BLOCKED` (technical) →
 `references/verify-candidate.md`. Either way, schedule the next ready phase.
