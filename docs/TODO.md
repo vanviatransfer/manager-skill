@@ -2355,17 +2355,63 @@ written text, not code, and owner words from a brief's `Rulings` leaked into pla
   exact command text; the resume nudge cannot see a message's cost when the target transcript
   sits elsewhere, and a target interrupted mid-tool reads as running.
 
-### 48. Planned for 0.9.31
+### 48. Planned for 0.9.31 (done in 0.9.31, item 49, except where noted)
 
-- A standard-library run-record format checker, run at run close through `final-report.md`,
-  checking only the existing `run-record.md` rules.
-- Whether that checker can also flag review-ledger comments not in the `review-ledger <run-id>
-  round <k>:` form.
-- Rules from a pending cost analysis of long implementers with a repeated error signature.
-- A re-read nudge hook, decided only after the new Bash re-read numbers (`reads` line, last
-  field) exist from real runs.
-- usage.py's error signature is too coarse: every failing Bash call becomes `Exit code N`.
-- Batching independent reads and searches into one turn.
-- Running the full test suite once at the end, not after every change.
-- Measuring the implementer's `autoCompactWindow`.
-- A late integration that forces a full re-validation.
+- Done: a standard-library run-record format checker, run at run close through
+  `final-report.md`, checking only the existing `run-record.md` rules.
+- Done: that checker also flags review-ledger comments not in the `review-ledger <run-id> round
+  <k>:` form, for lines that start with the ledger's name (a comment whose first words are
+  something else is not seen).
+- Done: rules from the cost analysis of long implementers (item 49: request economy, one full
+  validation at the end, exclusive resources).
+- Decision pending: a re-read nudge hook, decided only after the 0.9.30 Bash re-read numbers
+  (`reads` line, last field) exist from real runs. A review of 0.9.30 found that matching Bash
+  re-reads by exact command text under-detects modestly (the same range read through another
+  command text is not matched), so those numbers are a lower bound.
+- Done: usage.py's error signature no longer treats every failing Bash call's `Exit code N` as
+  one failure.
+- Done: batching independent reads and searches into one turn.
+- Done: running the full test suite once at the end, not after every change.
+- Measured, not changed: the implementer's `autoCompactWindow` (300000). In two long
+  implementers the mean context was about 160k, peaks about 268k before auto-compaction, three
+  compactions each, and every compaction was followed by re-orientation requests (re-reading the
+  plan, the brief and the files in work). A smaller window compacts more often and pays that
+  re-orientation more often; a larger one re-reads a larger context on every request. No change
+  is made without a measured comparison of the two on the same kind of work.
+- Done: a late integration gets targeted tests plus one full run, not repeated full runs.
+
+### 49. Request economy, reviewer validation, record checks (plugin 0.9.31)
+
+Why (measured in real sessions): long implementers made about one tool call per request, and
+most requests returned under 2k characters while re-reading a 150-165k context; expensive reviews
+spent most of their cache reads after the first validation request, in a serial install, suite and
+static-analysis chain with log polls between; one non-code worker polled a shared Docker lock held
+by another; 0.9.30 run records broke their own format.
+
+- **Request economy.** worker, researcher, reviewer, fallback, the implementer brief and the
+  code-map rules block (`v4`): plan reads first, batch independent reads and searches into one
+  command or one turn of parallel tool calls, cap output, edit with Edit or small patches; the
+  re-read rule holds again after a compaction. The implementer develops with targeted tests and
+  runs the full validation once at the end (and once after an integration). Implementer-brief
+  ceiling 1467 -> 1534 words (owner-approved, this text and the resource rule only).
+- **Reviewer validation.** Right after the SHA check one background script installs what is
+  needed and runs every required command (in parallel only when they share no port, stub,
+  install dir or DB) into one summary; the diff is read `--stat` first, then every hunk by path,
+  with a notes file to resume from after a compaction. Every earlier validation rule is kept.
+  The orchestrator settles environment-gated validation before the dispatch (`Validation env`
+  field). Reviewer-brief ceiling 1377 -> 1470 words (owner-approved).
+- **Orchestrator.** Agents needing the same exclusive resource run one at a time, and worker and
+  implementer hand back at once naming the holder; an integration gets targeted tests plus one
+  full run; a validation-only re-review of a large or cold reviewer goes to a new reviewer.
+- **usage.py.** A bare `Exit code N` first line is no error signature (the command's first word
+  and the next non-blank line are); Bash re-reads see a read's own later change in the same
+  command, `../` paths after an Edit and `cd x && cat f` as a read in `x`. On the local
+  transcripts (one session, 124 agents), with every flag, every line but `errors` is
+  byte-identical to 0.9.30; 36 of 124 `errors` lines changed, each with the same error count and
+  1 to 4 more distinct signatures and as many fewer repeats (53 repeats in all).
+- **record_check.py.** Flags run-record lines that break `run-record.md`'s rules, agents of a
+  `usage.py` output missing from the record and, with `--ledger`, drifted ledger comments; run at
+  run close from `final-report.md`.
+- **Review notes from 0.9.30.** The resume nudge keeps its record out of the repository and the
+  cwds, as the search nudge does; usage.py's docstring and item 47 say any word naming
+  `codemap.py` through a variable counts, not only calls.
