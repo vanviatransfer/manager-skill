@@ -2442,3 +2442,18 @@ validation script starts.
   (`available`, `not here`, `none`) are not defined in review-round.md; a read's own `> out` or
   `| tee` counts as a change of the file it reads (re-reads under-counted); a PR comment whose
   prose starts with "review ledger" is flagged; `numbers()` accepts a dangling or doubled `+`.
+
+### 52. Reviewer `(when:)` triggers before the validation script (plugin 0.9.34)
+
+Why: 0.9.33's review note. The reviewer starts its validation script before reading the diff,
+but a `(when: <trigger>)` command is required only if the diff matches the trigger.
+
+- reviewer-brief.md: the trigger is judged from the diff's `--stat` before the script starts;
+  still run it when in doubt, and run it later if a hunk read afterwards matches. Ceiling
+  1436 -> 1451 words (owner approved +20 for this).
+- Not changed: leaving the shared checkout detached. reviewer-brief.md already says never to move
+  the checkout; the case seen came from a hand-written review dispatch that asked for
+  `git checkout --detach`, not from the plugin's brief.
+- Still open: usage.py signs a traceback by the output's last line, which is not the exception
+  when output follows the traceback or the message spans lines (a real repeat can be missed);
+  the last unindented line after the final `File` frame would be exact.
