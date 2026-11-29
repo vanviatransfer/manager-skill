@@ -1159,15 +1159,19 @@ NORMAL = ((re.compile(r"\"[^\"]*\"|'[^']*'|`[^`]*`"), "Q"),  # quoted strings
 
 
 BARE_EXIT = re.compile(r"\s*Exit code -?\d+\s*$")  # how a failed Bash call's result begins
+TRACEBACK = re.compile(r"\s*Traceback \(most recent call last\):\s*$")  # says nothing either
 
 
-def signature(name, line, after="", command=None):
+def signature(name, line, after="", command=None, tail=""):
     """An error's signature: its tool and its first line without quoted strings, paths, hex ids
     and digits. A bare `Exit code N` first line (every failed Bash call's) says nothing of the
     failure: then the command's first word (as for searches) and the first non-blank line after
-    it, so unrelated failures are no repeats."""
+    it, so unrelated failures are no repeats; when that line only opens a Python traceback, the
+    output's last non-blank line (the exception) instead."""
     if BARE_EXIT.match(line):
         word = first(command) if isinstance(command, str) else []
+        if TRACEBACK.match(after) and tail:
+            after = tail
         line = " ".join([os.path.basename(word[0]) if word else "", after or line])
     for pattern, mark in NORMAL:
         line = pattern.sub(mark, line)
@@ -1185,7 +1189,7 @@ def error_line(agent, events):
             continue
         errors += 1
         mark = signature(names[event["id"]], event["head"], event["after"],
-                         commands.get(event["id"]))
+                         commands.get(event["id"]), event.get("tail", ""))
         if mark in seen:
             repeated += 1
             first_repeat = at if first_repeat is None else first_repeat

@@ -109,9 +109,9 @@ Known-flaky list = the project's documented list **at the base SHA** (entries th
 changes don't count). A failed command is acceptable only if every failing test in its summary is
 listed: record those as known flaky, don't chase them. One unlisted failure, or a listed test
 whose covered code the diff touches, is a real failure.
-Run in the first place that works, from one background script (in parallel only if sharing
-nothing) writing one summary of exit codes and logs; review meanwhile, read it when notified;
-never poll:
+Before the diff, start, in the first place that works, one background script (parallel only if
+sharing nothing) writing one summary of exit codes and logs; review meanwhile, read it when
+notified; never poll:
 1. the shared checkout, if `git rev-parse HEAD` = Candidate SHA and `git status --short` is empty;
    recheck both afterwards. Delete the untracked files your run created (only those) and list them.
    A modified tracked file invalidates the result: report `not run: validation changed <files>`,

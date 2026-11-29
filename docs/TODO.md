@@ -2424,3 +2424,21 @@ and all 7 rotated phases were flagged `integer` (exit 1) on a record with no vio
 
 - `impl context` is now split on `+` with any spaces around it, like `review context`; a bad part
   (`150000 + 90k`) is still flagged. On that record: 0.9.31 7 lines, exit 1; 0.9.32 silent, exit 0.
+
+### 51. Traceback signatures, reviewer validation start (plugin 0.9.33)
+
+Why: 0.9.32's review notes. A failed Python script's output opens with `Traceback (most recent
+call last):`, so 0.9.31's error signature still merged unrelated Python failures (on the local
+transcripts, 2 of the 3 remaining repeats); trimming the reviewer brief in 0.9.31 dropped when its
+validation script starts.
+
+- usage.py: when the line after a bare `Exit code N` only opens a traceback, the output's last
+  non-blank line (the exception) signs the error. On the local transcripts (one session, 128
+  agents) only those 2 `errors` lines change, each with one more distinct signature and no repeat;
+  every other line, with and without flags, is byte-identical to 0.9.32.
+- reviewer-brief.md: the background validation script starts before the diff is read. Ceiling
+  1435 -> 1436 words, the end of the owner-approved +60 over 0.9.30.
+- Still open (from the same reviews, low impact): the `Validation env` field's values
+  (`available`, `not here`, `none`) are not defined in review-round.md; a read's own `> out` or
+  `| tee` counts as a change of the file it reads (re-reads under-counted); a PR comment whose
+  prose starts with "review ledger" is flagged; `numbers()` accepts a dangling or doubled `+`.

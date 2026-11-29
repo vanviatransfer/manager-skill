@@ -1375,6 +1375,23 @@ class Release0931Test(Fixture):
         self.assertEqual(usage.signature("Bash", "Exit code 1 and more"),
                          ("Bash", "Exit code N and more"))  # not bare: as before
 
+    def test_a_traceback_is_signed_by_its_exception(self):
+        """Plugin 0.9.33: a Python traceback's first line says nothing either; its last line (the
+        exception) signs it, so unrelated Python failures are no repeats."""
+        def fail(at, key, said):
+            return ask(at, "q" + key, 100, 5, (key, "Bash", {"command": "python3 t.py"})) \
+                + reply(at + 1, key, said, error=True)
+        tb = "Exit code 1\nTraceback (most recent call last):\n  File \"t.py\", line %d\n%s\n"
+        out = self.out(
+            other(0), fail(10, "a", tb % (3, "KeyError: 'x'")),
+            fail(20, "b", tb % (9, "ValueError: bad")),
+            fail(30, "c", tb % (5, "KeyError: 'y'")),  # repeats a: quotes and digits aside
+            ask(40, "qz", 100, 5), flag="--streaks", kind="errors")
+        self.assertEqual(out, ["errors | w1 | 3 | 2 | 1 | 1"])
+        self.assertEqual(usage.signature("Bash", "Exit code 1", "Traceback (most recent call "
+                                         "last):", "python3 t.py"),
+                         ("Bash", "pythonN Traceback (most recent call last):"))  # no tail
+
     def test_a_reads_own_later_change(self):
         out = self.out(
             bash(10, "b1", "cat a.py; sed -i s/x/y/ a.py", "x"),
