@@ -4195,7 +4195,7 @@ def claude_hook(stdin_text, python):
 # code-map-check.md with it). A block whose marker has no version (plugin 0.8.2 and earlier) is 1,
 # unless its lines equal this template's: then it counts as current. One with a higher version
 # comes from a newer plugin and is left alone.
-RULES_VERSION = 2
+RULES_VERSION = 3
 RULES_BEGIN_PREFIX = "<!-- manager-plugin:code-map:begin"
 RULES_BEGIN = "%s v%d (managed by the code-map skill) -->" % (RULES_BEGIN_PREFIX, RULES_VERSION)
 # The begin marker of a file rules-hint created: only such a file is deleted by --remove.
@@ -4209,10 +4209,14 @@ RULES_BLOCK = [
     "  `.codemap.json`) and use the `manager-plugin:code-map` skill's `query`, not broad "
     "grep/glob;",
     "  without the Skill tool, run the exact `query` command the plugin's search hook prints.",
+    "  Its `explore` gives a file's or symbol's structure, `calls` a function's callers.",
+    "- Read files by line range; never re-read a file that has not changed since you read it.",
     "- After changing source files or vault pages, rebuild the map with that skill's `build` (its",
     "  git commit hook does it when installed).",
     "- Instead of `general-purpose`, use `manager-plugin:worker` for work that changes files,",
     "  `manager-plugin:researcher` for read-only research, `manager-plugin:reviewer` for a review.",
+    "  For long or costly work, write the brief to a file and send its path; prefer a fresh agent",
+    "  with that brief over resuming one whose context is large.",
     RULES_END,
 ]
 RULES_TITLES = {"AGENTS.md": "# Agent instructions", "CLAUDE.md": "# Project instructions"}
