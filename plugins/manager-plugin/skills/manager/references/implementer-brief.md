@@ -81,24 +81,27 @@ their trigger holds (again after compaction):
    tools via ToolSearch; a missing tool → `RESULT: BLOCKED`, Blocker `missing tool <name>`), with
    the repo's PR template if any and a `Run: <run-id>` line. In a phase PR: mark the phase done
    (status, PR link: `grep -n` the line, edit only it); write the Plan records exactly (no other
-   decision, status or model-strategy edit); update later phases and the change log if facts
+   decision, status or model-strategy edit; quote owner words in `Rulings` only in this phase's
+   row, never a decision, register or other row); update later phases and the change log if facts
    require; never change this phase's objective, scope, risk, acceptance or validation unless a
    Ruling requires it, then quote it in the change log. New or changed plan text: English, whatever
    language a project rule names (the owner's standing policy; owner quotes verbatim); unchanged
    text stays untranslated unless the phase says so.
-5. **Validate.** Before final validation, check every plan, vault and doc line the diff changes
-   against the code; fix misstatements. With a `Code map` command, run `<code map> build` first,
-   committing its changes (never hand-edit generated pages). Develop with focused tests; on your
-   final commit run every required validation command once (a `(when: <trigger>)` command only if
-   this phase's diff matches it, re-judged each fix round or integration; list skips and why under
-   Validation), output to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo $?`; long
-   probes too; without `timeout`, plain `cmd`; plan or project limits win; 124/137 = fail); only the
-   exit code and failure summary enter context. A test command that exits 0 while its log shows
-   zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`, `0 passing`)
-   is a fail. Known-flaky: only tests on the project's documented
-   list (never edited for your failures); rerun such a command at most once, naming them known
-   flaky. An unlisted failure, or a listed test whose covered code your diff touches, is real: fix
-   it. Rerun the full set only after a change affecting it. No CI.
+5. **Validate.** Before final validation, check each new or changed plan, vault, doc or user-facing
+   statement against its backing code or source. A changed behaviour, decision or status: search the
+   plan, vault and rules-named docs for the old statement's key terms; fix every line still stating
+   it, touched or not. With a `Code map` command, run `<code map> build` first, committing its
+   changes (never hand-edit generated pages). Develop with focused tests; on your final commit run
+   every required validation command once (a `(when: <trigger>)` command only if this phase's diff
+   matches it, re-judged each fix round or integration; list skips and why under Validation), output
+   to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo $?`; long probes too; without
+   `timeout`, plain `cmd`; plan or project limits win; 124/137 = fail); only the exit code and
+   failure summary enter context. A test command that exits 0 while its log shows zero tests run
+   (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`, `0 passing`) is a fail.
+   Known-flaky: only tests on the project's documented list (never edited for your failures); rerun
+   such a command at most once, naming them known flaky. An unlisted failure, or a listed test whose
+   covered code your diff touches, is real: fix it. Rerun the full set only after a change affecting
+   it. No CI.
 6. **Leave** the shared checkout on your pushed head, tree clean (remove untracked files your
    validation created; commit or restore tracked ones it changed), after every round. Delete only
    paths you created in this dispatch, never recursively through a link.
@@ -119,6 +122,7 @@ Changes: <files/components and what, 1–5 lines>
 Acceptance: <criterion → met / not met, one per line>
 Validation: <command → pass/fail (exit code), one per line; failing tests named>
 Deviations: <from plan/scope, with reason | none>
+Claims checked: <new statement → file:line or source; old-statement search terms | none>
 Risks: <unresolved risks | none>
 Blocker / decision needed: <what, options, recommendation | none>
 Next action: <for the orchestrator>
