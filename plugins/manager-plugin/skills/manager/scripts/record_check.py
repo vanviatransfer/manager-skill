@@ -103,7 +103,7 @@ def check_record(lines, no_marker=False):
             phases.append(number)
             if not NUMBER.match(parts[3]):
                 found.append((number, "rounds", line))
-            if numbers(parts[4], r"\+") or numbers(parts[5], r"[+,/;\s]+"):
+            if numbers(parts[4], r"\s*\+\s*") or numbers(parts[5], r"[+,/;\s]+"):
                 found.append((number, "integer", line))
             tags = [tag.strip() for tag in re.split(r"[,;/+]", parts[7])]
             if parts[7] not in ("", "none") and not all(TAG.match(tag) for tag in tags):

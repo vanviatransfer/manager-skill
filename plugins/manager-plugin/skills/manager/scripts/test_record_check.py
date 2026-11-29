@@ -57,6 +57,15 @@ class RecordCheckTest(unittest.TestCase):
         with open(path, encoding="utf-8") as fh:
             self.assertEqual(fh.read(), GOOD)  # never edited
 
+    def test_spaced_plus_in_impl_context_is_clean(self):
+        """`a + b` after a rotation is integers joined by `+` (run-record.md); a bad part still
+        counts."""
+        spaced = GOOD.replace("| 150000+90000 |", "| 150000 + 90000 |")
+        self.assertEqual(self.run_check(self.write("r.md", spaced)), (0, []))
+        bad = GOOD.replace("| 150000+90000 |", "| 150000 + 90k |")
+        code, out = self.run_check(self.write("r.md", bad))
+        self.assertEqual((code, [line.split(": ")[1] for line in out]), (1, ["integer"]))
+
     def test_free_text_and_numbers(self):
         bad = GOOD.replace(USAGE % ("orchestrator", "main"), "\n".join([
             "note: waiting for the owner on D3",  # free text

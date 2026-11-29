@@ -2415,3 +2415,12 @@ by another; 0.9.30 run records broke their own format.
 - **Review notes from 0.9.30.** The resume nudge keeps its record out of the repository and the
   cwds, as the search nudge does; usage.py's docstring and item 47 say any word naming
   `codemap.py` through a variable counts, not only calls.
+
+### 50. record_check.py: spaced `+` in `impl context` (plugin 0.9.32)
+
+Why (measured on a real corrected 0.9.29 record): every rotated phase writes `impl context` as
+`193242 + 47062`; 0.9.31 split that field on a bare `+`, so the spaces made each part a non-integer
+and all 7 rotated phases were flagged `integer` (exit 1) on a record with no violation.
+
+- `impl context` is now split on `+` with any spaces around it, like `review context`; a bad part
+  (`150000 + 90k`) is still flagged. On that record: 0.9.31 7 lines, exit 1; 0.9.32 silent, exit 0.
