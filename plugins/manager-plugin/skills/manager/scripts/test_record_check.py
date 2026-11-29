@@ -1,0 +1,154 @@
+"""record_check.py: flags run-record lines that break `references/run-record.md`'s format and
+ledger comments not in the ledger's form; silent with exit 0 on a clean record, never edits.
+python3 -m unittest discover -s <this folder>"""
+import contextlib
+import io
+import os
+import tempfile
+import unittest
+
+import record_check
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REFS = os.path.join(HERE, "..", "references")
+USAGE = ("usage | %s | %s | sonnet | 12 | 100 | 2000 | 300 | 0 | 50 | 45000 | 0 | 1 | 600")
+GOOD = "\n".join([
+    "# shop R2026-01-01-0900 · plugin 0.9.31 · model strategy: balanced",
+    record_check.COLUMNS[0],
+    record_check.COLUMNS[1],
+    "1 | standard | sonnet/opus | 2 | 150000+90000 | 120000, 80000 | CHANGES REQUIRED, PASS | "
+    "validation-gap, plan-record | none | none",
+    USAGE % ("a1b2", "manager-plugin:implementer"),
+    USAGE % ("c3d4", "manager-plugin:reviewer"),
+    "2 | high | sonnet/opus | 1 | unknown | 70000 | PASS WITH NOTES | none | e2e (no browser) "
+    "| fallback",
+    USAGE % ("orchestrator", "main"),
+    "summary: phases landed 2, blocked 0; context impl 240000 (+1 unknown), review 270000; "
+    "compactions 1; owner questions 0",
+]) + "\n"
+
+
+class RecordCheckTest(unittest.TestCase):
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def write(self, name, text):
+        path = os.path.join(self.tmp.name, name)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return path
+
+    def run_check(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = record_check.main(list(args))
+        return code, out.getvalue().splitlines()
+
+    def rules(self, text, *args):
+        code, out = self.run_check(self.write("r.md", text), *args)
+        return code, [line.split(": ")[1] for line in out]
+
+    def test_a_clean_record_is_silent(self):
+        path = self.write("r.md", GOOD)
+        self.assertEqual(self.run_check(path), (0, []))
+        with open(path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), GOOD)  # never edited
+
+    def test_free_text_and_numbers(self):
+        bad = GOOD.replace(USAGE % ("orchestrator", "main"), "\n".join([
+            "note: waiting for the owner on D3",  # free text
+            USAGE.replace("| 12 |", "| ~12 |") % ("orchestrator", "main")]))
+        bad = bad.replace("| 2 | 150000+90000 | 120000, 80000 |", "| 2.5 | ~150k | 120000, ? |")
+        code, out = self.run_check(self.write("r.md", bad))
+        self.assertEqual(code, 1)
+        self.assertEqual([line.split(": ")[1] for line in out],
+                         ["rounds", "integer", "free-text", "integer"])
+        self.assertTrue(out[0].startswith(os.path.join(self.tmp.name, "r.md") + ":4: rounds: "))
+        self.assertTrue(all(len(line.split(": ", 2)[2]) <= 80 for line in out))
+
+    def test_blocker_tags(self):
+        for tags, ok in (("locking", True), ("validation-gap, pii", True), ("none", True),
+                         ("data loss", False), ("locking (db)", False), ("Plan-Record", False),
+                         ("plan_record", False)):
+            text = GOOD.replace("validation-gap, plan-record", tags)
+            self.assertEqual(self.rules(text), (0, []) if ok else (1, ["blocker-tag"]), tags)
+
+    def test_summary_and_orchestrator_at_close(self):
+        no_close = "\n".join(line for line in GOOD.splitlines()
+                             if not line.startswith(("summary:", "usage | orchestrator")))
+        self.assertEqual(self.rules(no_close),
+                         (1, ["missing-summary", "missing-orchestrator"]))
+        later = GOOD + ("3 | standard | sonnet/opus | 1 | 50000 | 40000 | PASS | none | none | "
+                        "none\n")
+        self.assertEqual(self.rules(later), (1, ["phase-after-summary"]))
+        self.assertEqual(self.rules(GOOD.replace("compactions 1", "compactions ~1")),
+                         (1, ["integer"]))
+        self.assertEqual(self.rules(GOOD.replace("owner questions 0", "owner questions: none")),
+                         (1, ["summary-format"]))
+
+    def test_header_and_columns(self):
+        lines = GOOD.splitlines()
+        self.assertEqual(self.rules("\n".join(lines[1:]) + "\n"), (1, ["header"]))
+        self.assertEqual(self.rules("\n".join(lines[:2] + lines[3:]) + "\n"), (1, ["columns"]))
+
+    def test_agents_missing_from_the_record(self):
+        usage = self.write("u.txt", "\n".join([
+            USAGE % ("orchestrator", "main"), USAGE % ("a1b2", "manager-plugin:implementer"),
+            USAGE % ("e5f6", "manager-plugin:reviewer")]) + "\n")
+        code, out = self.run_check(self.write("r.md", GOOD), "--usage", usage)
+        self.assertEqual(code, 1)
+        self.assertEqual(len(out), 1)
+        self.assertTrue(out[0].startswith(usage + ":3: missing-agent: usage | e5f6 |"))
+
+    def test_ledger_comments(self):
+        ledger = self.write("l.txt", "\n".join([
+            "review-ledger R2026-01-01-0900 round 1: CHANGES REQUIRED at 0123abc; blockers: B1 "
+            "missing test",
+            "`review-ledger R2026-01-01-0900 round 2: PASS at 0123abcd; blockers: none; same`",
+            "review-ledger R2026-01-01-0900 round 3: INTEGRATE at 89abcdef; blockers: none",
+            "review-ledger R2026-01-01-0900 blocked: D4",
+            "Some reply that mentions the review ledger in passing.",
+            "Review ledger — round 4: PASS at 0123abc",  # drifted
+            "review-ledger round 5 (R2026-01-01-0900): PASS",  # drifted
+            "**review-ledger** R2026-01-01-0900 round 6: PASS at 0123abc; blockers: none",
+            "review-ledger R2026-01-01-0900 round 7: LGTM at 0123abc; blockers: none"]) + "\n")
+        code, out = self.run_check(self.write("r.md", GOOD), "--ledger", ledger)
+        self.assertEqual(code, 1)
+        self.assertEqual([line.split(":")[1] for line in out], ["6", "7", "8", "9"])
+        self.assertTrue(all(": ledger: " in line for line in out))
+
+    def test_unreadable_file(self):
+        self.assertEqual(self.run_check(os.path.join(self.tmp.name, "none.md"))[0], 2)
+
+    def test_the_rules_it_checks_are_run_records(self):
+        """The checker enforces run-record.md; it changes none of its rules. Its column lines
+        and integer rule are the file's own."""
+        with open(os.path.join(REFS, "run-record.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        for column in record_check.COLUMNS:
+            self.assertIn(column, text)
+        self.assertIn("Numbers are\nintegers (`193000`, not `193k`) or `unknown` (never `?`)", text)
+        self.assertIn("no spaces (`locking`, `pii`, `validation-gap`,\n`plan-record`)", text)
+
+    def test_wired_at_run_close(self):
+        def text(name):
+            with open(os.path.join(REFS, name), encoding="utf-8") as fh:
+                return " ".join(fh.read().split())
+        final = text("final-report.md")
+        self.assertIn('run `<python> "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <record> '
+                      '--usage <file> --ledger <file>`', final)
+        self.assertIn("in this run's record only (never an earlier run's)", final)
+        self.assertIn("At run close, `references/final-report.md` checks this format with "
+                      "`scripts/record_check.py`.", text("run-record.md"))
+
+    def test_lines_fit(self):
+        for name in ("record_check.py", "test_record_check.py"):
+            with open(os.path.join(HERE, name), encoding="utf-8") as fh:
+                for number, line in enumerate(fh, 1):
+                    self.assertLessEqual(len(line.rstrip("\n")), 100, "%s:%d" % (name, number))
+
+
+if __name__ == "__main__":
+    unittest.main()
