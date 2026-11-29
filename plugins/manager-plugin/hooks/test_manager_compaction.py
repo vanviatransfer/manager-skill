@@ -404,7 +404,7 @@ class SizeCeilingTest(unittest.TestCase):
         """0.9.14 added the 30-word zero-tests rule to each brief (1327 -> 1357, 1347 -> 1377).
         0.9.30 added the implementer's text-accuracy rules (step 4's `Rulings` scope, step 5's
         old-statement search and backing check, the `Claims checked` field, the `Fix round`
-        field's `earlier:` rounds, step 5's background runs and script files: 1337 -> 1467).
+        field's `earlier:` rounds, step 5's background runs and script files: 1357 -> 1467).
         0.9.31 added the implementer's request-economy line (planned, batched reads, capped
         output, small edits) and step 5's targeted tests (1467 -> 1509), and the reviewer's
         one-pass validation script and diff by path with a notes file (1377 -> 1445); then the

@@ -63,7 +63,8 @@ class Base(unittest.TestCase):
                 "hook_event_name": "PreToolUse", "tool_name": "SendMessage",
                 "tool_input": dict(tool_input, message="go on")}
 
-    def mark(self, key):
+    def mark(self, key, keep_out=()):
+        self.keep_out = keep_out
         if key in self.marks:
             return False
         self.marks.add(key)
@@ -87,6 +88,17 @@ class ThresholdTest(Base):
                        "send the same message again and it will be allowed"):
             self.assertIn(needle, text)
         self.assertEqual(len(text.splitlines()), 1)
+
+    def test_mark_keeps_out_the_repository_and_cwds(self):
+        """As the search nudge: the block's record is never written at or below the input cwd's
+        repository, the input cwd or the process cwd (0.9.30 review note)."""
+        repo = os.path.join(self.tmp, "repo")
+        os.makedirs(os.path.join(repo, ".git"))
+        os.makedirs(os.path.join(repo, "sub"))
+        self.agent([request("m1", 150000, 10)])
+        data = dict(self.data(), cwd=os.path.join(repo, "sub"))
+        self.assertIsNotNone(self.line(data))
+        self.assertEqual(self.keep_out, (repo, os.path.join(repo, "sub"), os.getcwd()))
 
     def test_below_full_and_warm_is_silent(self):
         self.agent([request("m1", 149999, 299)])
@@ -214,13 +226,15 @@ class TargetTest(Base):
 class HookTest(Base):
 
     def run_hook(self, data, **env):
-        state = os.path.join(self.tmp, "state")
+        state, work = os.path.join(self.tmp, "state"), os.path.join(self.tmp, "work")
         os.makedirs(state, exist_ok=True)
+        os.makedirs(work, exist_ok=True)  # the cwds: the state folder is kept out of them
         base = dict(ENV, TMPDIR=state, TEMP=state, TMP=state)
         base.pop("MANAGER_RESUME_NUDGE", None)
         env = dict(base, **env)
+        data = dict(data, cwd=work)
         p = subprocess.run(["sh", HOOK], input=json.dumps(data).encode(), capture_output=True,
-                           env=env, cwd=self.tmp, timeout=30)
+                           env=env, cwd=work, timeout=30)
         return p.returncode, p.stdout.decode(), p.stderr.decode()
 
     def test_blocks_once_then_allows(self):
@@ -229,6 +243,15 @@ class HookTest(Base):
         self.assertEqual((code, out), (2, ""), err)
         self.assertTrue(err.startswith("manager-plugin: agent a281780d1ca7b3626 "), err)
         self.assertEqual(self.run_hook(self.data()), (0, "", ""))
+
+    def test_no_record_inside_the_cwd(self):
+        """A temp folder inside the cwd gets no record, so nothing is blocked (fails open)."""
+        self.agent([{**request("m1", 170000), "timestamp": "2020-01-01T00:00:00Z"}])
+        inside = os.path.join(self.tmp, "work", "tmp")
+        os.makedirs(inside)
+        self.assertEqual(self.run_hook(self.data(), TMPDIR=inside, TEMP=inside, TMP=inside),
+                         (0, "", ""))
+        self.assertEqual(os.listdir(inside), [])
 
     def test_silent_without_a_transcript_or_when_off(self):
         self.assertEqual(self.run_hook(self.data()), (0, "", ""))
