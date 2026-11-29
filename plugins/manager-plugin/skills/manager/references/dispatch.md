@@ -58,15 +58,15 @@ dispatching anything). The message to the same implementer: `Integrate <default-
 #<n> by <method>.` (`references/brief-integration.md`).
 
 **Rotation.** `subagent_tokens` is an agent's context size at its last request, not cumulative
-usage; note it and the time (`date +%s`) at each implementer return. At a round boundary (fix
-round, integration, a series' next phase) a fresh implementer takes over when that context is
-about 150k or more, or above about 100k with the return over 5 minutes old or untimed (subagent
-cache expired: a resume re-writes it all). Mid-phase it gets the `Fix round` field (an
-integration: `blockers: none (integration)`, Base SHA = the default head to integrate), never a
-transcript. Within those 5 minutes, first ask the current one for the brief's note (`Handoff:
-write the note to <path>.`, outside every repository) and send `Handoff: <path>`; later, skip
-that: the field, the PR and git are the state. Keep `<phase>: rotated at round <k>` as a
-working-notes line.
+usage; note it and the time (`date +%s`) at each implementer return. At a round boundary (fix round,
+integration, a series' next phase) a fresh implementer takes over when that context is about 150k or
+more, or above about 100k with the return over 5 minutes old or untimed (subagent cache expired: a
+resume re-writes it all). Mid-phase it gets the `Fix round` field (an integration: `blockers: none
+(integration)`, Base SHA = the default head to integrate), never a transcript; its `earlier:` part:
+this phase's earlier rounds, from the review ledger and the PR's commits. Within those 5 minutes,
+first ask the current one for the brief's note (`Handoff: write the note to <path>.`, outside every
+repository) and send `Handoff: <path>`; later, skip that: the field, the PR and git are the state.
+Keep `<phase>: rotated at round <k>` as a working-notes line.
 
 **Series mode.** Up to 3 ready, independent, same-shape `standard` phases may run on one
 implementer in sequence: once one lands (step 5), resume it (SendMessage) with the next one's full

@@ -59,6 +59,13 @@ class TextAccuracyTest(unittest.TestCase):
                       "its Decided move in that dispatch's `Plan records`",
                       self.texts["owner-decisions.md"])
 
+    def test_fix_round_carries_earlier_rounds(self):
+        self.assertIn("Fix round: <PR #<n> at <sha>; blockers verbatim; earlier: <round k: "
+                      "blocker title → fix commit | none>; replacement implementer only>",
+                      self.brief)
+        self.assertIn("never a transcript; its `earlier:` part: this phase's earlier rounds, "
+                      "from the review ledger and the PR's commits.", self.texts["dispatch.md"])
+
     def test_reviewer_brief_unchanged_by_this_rule(self):
         self.assertNotIn("Claims checked", self.texts["reviewer-brief.md"])
 

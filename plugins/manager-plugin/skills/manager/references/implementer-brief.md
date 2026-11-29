@@ -18,7 +18,8 @@ Plan records: <exact entries: open decisions, Decided moves, new binding decisio
   corrections, model-strategy record | none>
 Plan change: <exact plan text, or a specification file path; plan-only PR only>
 Setup: <code map | code map + commit check; setup PR only>
-Fix round: <PR #<n> at <sha>; blockers verbatim; replacement implementer only>
+Fix round: <PR #<n> at <sha>; blockers verbatim; earlier: <round k: blocker title → fix commit |
+  none>; replacement implementer only>
 Handoff: <note path; rotation only>
 Code map: <python command and quoted codemap.py path | none>
 Report file: <full-report path outside the repo | none>
