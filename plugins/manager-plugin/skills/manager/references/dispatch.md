@@ -2,7 +2,8 @@
 
 Read by the manager skill before a run's first dispatch, and again after a compaction: the agent
 types and their fallback, how the dispatch fields are filled, the **Ignored-data guard** around
-every dispatch, the **Integration method**, **Rotation** and **Series mode**.
+every dispatch, the **Integration method**, **Exclusive resources**, **Rotation** and **Series
+mode**.
 
 ## Agent types
 
@@ -55,7 +56,14 @@ may keep merge commits); **rebase** for rebase-merge landings and fast-forward l
 stay linear, and only if the project rules don't forbid force-pushing or rewriting PR branches
 (the push is lease-pinned to the current candidate); else none (→ `references/landing.md`, before
 dispatching anything). The message to the same implementer: `Integrate <default-head> into PR
-#<n> by <method>.` (`references/brief-integration.md`).
+#<n> by <method>.` (`references/brief-integration.md`). An integration gets targeted tests plus
+one full validation run, never repeated full runs; where the rules allow, integrate before the
+review starts (step 2), not after it (4a).
+
+**Exclusive resources.** Agents that need the same exclusive resource (a lock, a Docker stack, a
+shared DB, a port) run one at a time: dispatch the next only after the holder hands back. Jobs
+that share nothing may run in parallel. An agent that reports such a resource held names the
+holder: wait for that one's hand-back, then resume or re-dispatch it.
 
 **Rotation.** `subagent_tokens` is an agent's context size at its last request, not cumulative
 usage; note it and the time (`date +%s`) at each implementer return. At a round boundary (fix round,

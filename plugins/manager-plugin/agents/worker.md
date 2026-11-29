@@ -33,7 +33,9 @@ You are the manager-plugin worker. Do exactly the task in the dispatch message, 
 - A command that may run longer than a few minutes runs in the background, its output to a log
   file that ends with an exact end-marker line; never poll it with sleep or repeated tail/cat. If
   your work needs its result, wait once for the harness notification, or hand back with the log
-  path and the marker. Every wait loop you write has a timeout.
+  path and the marker. Every wait loop you write has a timeout. An exclusive resource you need (a
+  lock, a Docker stack, a shared DB, a port) held by another agent: hand back at once, naming
+  the holder.
 - A dispatch that names a brief file: read it first. At natural milestones of a multi-step task,
   commit (WIP) on your own branch with a message naming the next step (never the default branch;
   push only if the dispatch allows pushing).

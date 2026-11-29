@@ -1,11 +1,14 @@
 """The manager texts' 0.9.30 rules: stopped or silent agents count as no report
 (`references/no-report.md`), and the implementer brief's text-accuracy rules with the
 `owner-decisions.md` Plan records rule for owner words quoted in `Rulings`; and 0.9.31's: the
-reviewer's one-pass validation and diff reading.
+reviewer's one-pass validation and diff reading, and the orchestration rules for
+environment-gated validation, exclusive resources, integrations and reviewer resumes.
 python3 -m unittest discover -s <this folder>"""
+import os
 import unittest
 
 from test_manager_compaction import manager_texts
+from test_trigger_clauses import AGENTS
 
 
 class NoReportTest(unittest.TestCase):
@@ -107,6 +110,50 @@ class ReviewerValidationTest(unittest.TestCase):
                        "that doesn't match Plan records exactly",
                        "Not PR comments or reviews, the PR description or commit messages."):
             self.assertIn(needle, self.brief)
+
+
+class OrchestrationTest(unittest.TestCase):
+    """0.9.31: validation availability settled before a review, exclusive resources one agent at
+    a time, one full run after an integration, a fresh reviewer over a large or cold resume."""
+
+    def setUp(self):
+        self.texts = manager_texts()
+
+    def test_validation_env_is_settled_before_dispatch(self):
+        self.assertIn("Validation env: <environment-gated commands (DB, Docker, services): "
+                      "available | not here: why | none>", self.texts["reviewer-brief.md"])
+        self.assertIn("A command `Validation env` marks `not here`: `not run: <its why>`.",
+                      self.texts["reviewer-brief.md"])
+        self.assertIn("Before the dispatch, settle whether each environment-gated required "
+                      "command (a DB, Docker, a service, credentials) can run here",
+                      self.texts["review-round.md"])
+
+    def test_exclusive_resources(self):
+        self.assertIn("Agents that need the same exclusive resource (a lock, a Docker stack, a "
+                      "shared DB, a port) run one at a time: dispatch the next only after the "
+                      "holder hands back. Jobs that share nothing may run in parallel.",
+                      self.texts["dispatch.md"])
+        self.assertIn("An exclusive resource (a lock, a Docker stack, a shared DB, a port) held "
+                      "by another agent → `RESULT: BLOCKED` at once, naming the holder.",
+                      self.texts["implementer-brief.md"])
+        with open(os.path.join(AGENTS, "worker.md"), encoding="utf-8") as fh:
+            worker = " ".join(fh.read().split())
+        self.assertIn("An exclusive resource you need (a lock, a Docker stack, a shared DB, a "
+                      "port) held by another agent: hand back at once, naming the holder.",
+                      worker)
+
+    def test_integration_runs_the_full_validation_once(self):
+        self.assertIn("An integration gets targeted tests plus one full validation run, never "
+                      "repeated full runs; where the rules allow, integrate before the review "
+                      "starts (step 2), not after it (4a).", self.texts["dispatch.md"])
+        self.assertIn("Run targeted tests for what the integration changed, then the full "
+                      "validation once;", self.texts["brief-integration.md"])
+
+    def test_large_or_cold_reviewer_is_not_resumed(self):
+        text = self.texts["review-round.md"]
+        self.assertIn("only while it is small and warm by **Rotation**'s thresholds", text)
+        self.assertIn("Larger or colder, or if it can't be resumed, dispatch a new reviewer "
+                      "(previous blockers by title, as in 4b).", text)
 
 
 if __name__ == "__main__":

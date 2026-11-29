@@ -13,5 +13,5 @@ in step 3):
 - none allowed, not actually allowed, or a conflict you can't resolve within scope → don't
   improvise; report `BLOCKED` with the reason.
 
-Re-run the full validation; report Base SHA = `<default-head>` and the new Candidate SHA (in step
-3: continue the phase, then report).
+Run targeted tests for what the integration changed, then the full validation once; report Base
+SHA = `<default-head>` and the new Candidate SHA (in step 3: continue the phase, then report).

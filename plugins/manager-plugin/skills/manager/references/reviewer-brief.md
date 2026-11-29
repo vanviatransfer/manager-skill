@@ -16,6 +16,8 @@ Plan records: <given to the implementer, verbatim | none | unknown (resumed)>
 Plan change: <exact text or specification file path; plan-only PR only>
 Setup: <code map | code map + commit check; setup PR only>
 Previous blockers: <B<n> titles; re-review only>
+Validation env: <environment-gated commands (DB, Docker, services): available | not here: why |
+  none>
 Code map: <python command and quoted codemap.py path | none>
 ```
 
@@ -118,7 +120,8 @@ Run in the first place that works:
 2. if a Worktree dir was given: `git worktree add --detach <worktree-dir> <candidate>`, run the
    validation there, then remove it as `brief-worktrees.md` says;
 3. otherwise `not run: <reason>` (e.g. HEAD ≠ candidate, dirty tree, command unavailable). Never
-   move the checkout to make it work, and never imply a pass.
+   move the checkout to make it work, and never imply a pass. A command `Validation env` marks
+   `not here`: `not run: <its why>`.
 
 **Validation-only resume:** keep the same Candidate SHA, redo these checks, run only the missing
 validation, re-report the full format. **Previous blockers:** only after your own review, check
