@@ -1,6 +1,7 @@
 """The manager texts' 0.9.30 rules: stopped or silent agents count as no report
 (`references/no-report.md`), and the implementer brief's text-accuracy rules with the
-`owner-decisions.md` Plan records rule for owner words quoted in `Rulings`.
+`owner-decisions.md` Plan records rule for owner words quoted in `Rulings`; and 0.9.31's: the
+reviewer's one-pass validation and diff reading.
 python3 -m unittest discover -s <this folder>"""
 import unittest
 
@@ -74,6 +75,38 @@ class TextAccuracyTest(unittest.TestCase):
 
     def test_reviewer_brief_unchanged_by_this_rule(self):
         self.assertNotIn("Claims checked", self.texts["reviewer-brief.md"])
+
+
+class ReviewerValidationTest(unittest.TestCase):
+    """0.9.31: the reviewer starts one background validation script right after the SHA check,
+    reads the diff by path with a notes file, and keeps every earlier validation rule."""
+
+    def setUp(self):
+        self.brief = manager_texts()["reviewer-brief.md"]
+
+    def test_one_background_script(self):
+        self.assertIn("After the SHA check below, one background script installs what is needed "
+                      "and runs every required command (in parallel only if they share no port, "
+                      "stub, install dir or DB) into one summary of exit codes and log paths; "
+                      "review meanwhile, read it once when notified; never poll.", self.brief)
+
+    def test_diff_by_path_with_notes(self):
+        self.assertIn("Diff: `--stat` first, then every hunk by path, keeping a notes file "
+                      "(findings, files done) to resume from after a compaction.", self.brief)
+
+    def test_earlier_rules_kept(self):
+        for needle in ("You are a new, independent reviewer of exactly the Candidate SHA",
+                       "**Validate independently:** run every validation command the plan and "
+                       "project require at the candidate",
+                       "once each (SKILL.md's retry after an invalid run excepted)",
+                       "exits 0 while its log shows zero tests run",
+                       "Known-flaky list = the project's documented list **at the base SHA**",
+                       "One unlisted failure, or a listed test whose covered code the diff "
+                       "touches, is a real failure.", "the full `git diff <base>...<candidate>`",
+                       "changed functions' callers: `<code map> calls <name>` plus grep",
+                       "that doesn't match Plan records exactly",
+                       "Not PR comments or reviews, the PR description or commit messages."):
+            self.assertIn(needle, self.brief)
 
 
 if __name__ == "__main__":

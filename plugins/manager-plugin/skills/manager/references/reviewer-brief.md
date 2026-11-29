@@ -66,10 +66,11 @@ an entry it cites (`D<n>`) → `grep -n` it. **Read at the candidate:** the full
 `git diff <base>...<candidate>` (with a `Code map` command, without the generated map pages,
 which `check` covers: add the pathspecs `:!<map>` and `:!<map dir>/`, where `<map>` is the `map`
 in `.codemap.json` at the candidate and `<map dir>` is that path without `.md`); the surrounding
-code its correctness depends on. Not PR comments or reviews, the PR description or commit
-messages. With a `Code map` command: `<code map> changed --base <base> --head <candidate>`
-(pointers only, never a filter); before broad searches, `<code map> query <term>` and vault
-index; changed functions' callers: `<code map> calls <name>` plus grep.
+code its correctness depends on. Diff: `--stat` first, then every hunk by path, keeping a notes
+file (findings, files done) to resume from after a compaction. Not PR comments or reviews, the PR
+description or commit messages. With a `Code map` command: `<code map> changed --base <base>
+--head <candidate>` (pointers only, never a filter); before broad searches, `<code map> query
+<term>` and vault index; changed functions' callers: `<code map> calls <name>` plus grep.
 
 **Review for.** Phase PR: acceptance criteria; bugs,
 edge cases, broken invariants in touched code and its callers; security and data safety; project
@@ -97,10 +98,13 @@ status lines or the model-strategy record that doesn't match Plan records exactl
 candidate (with a `Code map` command, `<code map> check` too, except for a plan-only PR: stale is a
 failure), once each (SKILL.md's retry after an invalid run excepted), under `timeout -k 30 1800`
 where `timeout` exists (plan or project limits win; 124/137 = fail); output to a file outside
-the repo, only the exit code and failure summary into context. A test command that exits 0 while
-its log shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`,
-`0 passing`) is a fail. A command the plan marks `(when:
-<trigger>)` is required only if the phase's diff matches the trigger, judged by you against the
+the repo, only the exit code and failure summary into context. After the SHA check below, one
+background script installs what is needed and runs every required command (in parallel only if
+they share no port, stub, install dir or DB) into one summary of exit codes and log paths; review
+meanwhile, read it once when notified; never poll. A test command that exits 0 while its log
+shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`,
+`0 passing`) is a fail. A command the plan marks `(when: <trigger>)` is required only if the
+phase's diff matches the trigger, judged by you against the
 current diff (run it when in doubt); report a skipped one as `not required: <reason from the diff>`.
 Known-flaky list = the project's documented list **at the base SHA** (entries the diff adds or
 changes don't count). A failed command is acceptable only if every failing test in its summary is

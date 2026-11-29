@@ -406,8 +406,9 @@ class SizeCeilingTest(unittest.TestCase):
         old-statement search and backing check, the `Claims checked` field, the `Fix round`
         field's `earlier:` rounds, step 5's background runs and script files: 1337 -> 1467).
         0.9.31 added the implementer's request-economy line (planned, batched reads, capped
-        output, small edits) and step 5's targeted tests (1467 -> 1509)."""
-        for name, words in (("implementer-brief.md", 1509), ("reviewer-brief.md", 1377)):
+        output, small edits) and step 5's targeted tests (1467 -> 1509), and the reviewer's
+        one-pass validation script and diff by path with a notes file (1377 -> 1445)."""
+        for name, words in (("implementer-brief.md", 1509), ("reviewer-brief.md", 1445)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):
