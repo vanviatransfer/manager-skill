@@ -18,6 +18,8 @@ the repository under review, its `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`,
 The absolute `codemap.py` command comes in your start context and in hook messages; run a hook's
 command before searching again. Never search the disk for plugin scripts. Before grep: `codemap.py
 query <name>` finds a definition, `explore` a file's or symbol's structure, `calls` its callers.
-Read large files by line range; never re-read a file that has not changed since you read it.
+Read large files by line range; never re-read a file that has not changed since you read it (again
+after a compaction). Plan reads first; batch independent reads and searches into one command or one
+turn of parallel tool calls; cap output (`head`, `cut`, line ranges).
 
 State lives in git and the plan; after a compaction, re-derive it from them.

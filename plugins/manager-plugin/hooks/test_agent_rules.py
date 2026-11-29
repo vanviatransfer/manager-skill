@@ -25,8 +25,28 @@ class AgentRulesTest(unittest.TestCase):
             for needle in ("`codemap.py query <name>` finds a definition",
                            "`explore` a file's or symbol's structure", "`calls` its callers",
                            "Before grep", "by line range",
-                           "never re-read a file that has not changed since you read it"):
+                           "never re-read a file that has not changed since you read it (again "
+                           "after a compaction)"):
                 self.assertIn(needle, text, name)
+
+    def test_request_economy(self):
+        """0.9.31: one wording in every agent, the implementer brief and the rules block (the
+        code-map tests check the block); the edit clause wherever the role edits files."""
+        brief = os.path.join(os.path.dirname(AGENTS), "skills", "manager", "references",
+                             "implementer-brief.md")
+        with open(brief, encoding="utf-8") as fh:
+            texts = {"implementer-brief.md": " ".join(fh.read().split())}
+        texts.update((name, body(name)) for name in MAP_AGENTS)
+        reads = ("Plan reads first; batch independent reads and searches into one command or one "
+                 "turn of parallel tool calls; cap output (`head`, `cut`, line ranges).")
+        edits = "Edit with Edit or small patches, not whole-file rewrites through inline scripts."
+        for name, text in texts.items():
+            self.assertEqual(text.count(reads), 1, name)
+            self.assertEqual(text.count(edits),
+                             0 if name in ("researcher.md", "reviewer.md") else 1, name)
+        self.assertIn("Develop with targeted tests only; on your final commit (and once after an "
+                      "integration) run every required validation command once",
+                      texts["implementer-brief.md"])
 
     def test_worker_long_job_rule(self):
         text = body("worker.md")

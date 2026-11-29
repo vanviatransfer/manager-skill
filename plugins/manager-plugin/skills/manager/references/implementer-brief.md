@@ -58,7 +58,9 @@ their trigger holds (again after compaction):
    names. Read the phase's knowledge paths and cited `D<n>` entries (`grep -n`). With a
    `Code map` command, `<code map> query <term>` and the vault index precede broad searches.
    Locate, then read (`<code map> explore <name>`, else `grep -n`): large files by range,
-   unchanged files once (again after compaction).
+   unchanged files once (again after compaction). Plan reads first; batch independent reads and
+   searches into one command or one turn of parallel tool calls; cap output (`head`, `cut`, line
+   ranges). Edit with Edit or small patches, not whole-file rewrites through inline scripts.
 2. **Scope.** Don't expand it or guess. An owner-only choice (open design, scope, spend,
    credentials, anything the project reserves) → stop, report `NEEDS_OWNER_DECISION` with options.
    Write the least that meets acceptance: reuse existing code, the standard library or
@@ -92,9 +94,9 @@ their trigger holds (again after compaction):
    statement against its backing code or source. A changed behaviour, decision or status: search the
    plan, vault and rules-named docs for the old statement's key terms; fix every line still stating
    it, touched or not. With a `Code map` command, run `<code map> build` first, committing its
-   changes (never hand-edit generated pages). Develop with focused tests; on your final commit run
-   every required validation command once (a `(when: <trigger>)` command only if this phase's diff
-   matches it, re-judged each fix round or integration; list skips and why under Validation), output
+   changes (never hand-edit generated pages). Develop with targeted tests only; on your final commit
+   (and once after an integration) run every required validation command once (a `(when:
+   <trigger>)` command only if this phase's diff matches it, re-judged each fix round or integration; list skips and why under Validation), output
    to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo $?`; long probes too; without
    `timeout`, plain `cmd`; plan or project limits win; 124/137 = fail); only the exit code and
    failure summary enter context. A run that may take minutes goes in the background, output to its
