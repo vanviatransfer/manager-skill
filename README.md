@@ -178,7 +178,10 @@ gives what it spent after its last edit passed a test command. All heuristics ar
 script's docstring; none prints inputs or paths. Since 0.9.28 a Bash edit (`sed -i`, a redirect or
 heredoc into a file, a Python write) counts as an edit, and the `--prefix` share is the first
 request times the requests over the input (an upper bound, at most 100; the line had no consumer).
-Since 0.9.29 a Bash call is its own green only when its test runs after its edit.
+Since 0.9.29 a Bash call is its own green only when its test runs after its edit. Since 0.9.30
+the `reads` line ends with Bash re-reads of an unchanged file (the same `cat`, `sed -n` or `tail`
+text again, no edit of that path between), and the `map` line counts a `codemap.py` call made
+through a variable set earlier in the same command (`CM="py -3 .../codemap.py"; $CM query x`).
 
 Two things learn from the record:
 
@@ -344,7 +347,10 @@ project only; `/mcp enable <name>` undoes it).
 Outside the manager loop too, with or without a living plan: when a session sends an agent, the
 plugin's restricted agents replace `general-purpose` — `manager-plugin:worker` for a task that
 changes files (implement, fix, refactor, docs, tests, a PR), `manager-plugin:researcher` for
-read-only research, `manager-plugin:reviewer` for an independent review. Measured once in one
+read-only research, `manager-plugin:reviewer` for an independent review. For long or costly work,
+write the worker's brief to a file and send its path: a stopped worker can be relaunched with it
+verbatim, and the worker commits WIP at milestones on its own branch, runs long commands in the
+background with a log and an end marker, and reads the brief first. Measured once in one
 session: `worker` started with about 9k tokens, `reviewer` about 10k, `fallback` about 14k and
 `general-purpose` about 77k.
 
@@ -518,6 +524,12 @@ Update later in two steps: `claude plugin marketplace update vanvia-manager` ref
 listing only, and `claude plugin update manager-plugin@vanvia-manager` installs the new version
 (add `--scope project` or `--scope local` for an install at that scope; without `--scope` it
 detects the scope), then asks for a restart.
+
+**0.9.30** adds a hook (the SendMessage resume nudge) and changes the agents and the code-map rules
+block (`v3`): after updating, restart open sessions ([below](#restart-after-update)); a session
+started in a repository with an older block then names the `rules-hint` command that updates it.
+
+<a id="restart-after-update"></a>
 
 **After an update, restart open sessions.** A session loads the plugin's hooks and agents when it
 starts; one that was already open keeps the old ones (a session started before 0.9.6 had no scan
