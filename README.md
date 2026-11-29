@@ -186,7 +186,7 @@ text again, no edit of that path between), and the `map` line counts a `codemap.
 through a variable set earlier in the same command (`CM="py -3 .../codemap.py"; $CM query x`).
 Since 0.9.31 a failed Bash call's bare `Exit code N` line no longer makes unrelated failures
 repeats in the `errors` line, and Bash re-reads see a read's own later change, `../` paths and
-`cd x && cat f`.
+`cd x && cat f`; since 0.9.33 a Python traceback is signed by its last line, usually the exception.
 
 Two things learn from the record:
 

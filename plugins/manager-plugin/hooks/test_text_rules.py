@@ -89,10 +89,10 @@ class ReviewerValidationTest(unittest.TestCase):
         self.brief = manager_texts()["reviewer-brief.md"]
 
     def test_one_background_script(self):
-        self.assertIn("Run in the first place that works, from one background script (in parallel "
-                      "only if sharing nothing) writing one summary of exit codes and logs; "
-                      "review meanwhile, read it when notified; never poll: 1. the shared "
-                      "checkout,", self.brief)
+        self.assertIn("Before the diff, start, in the first place that works, one background "
+                      "script (parallel only if sharing nothing) writing one summary of exit "
+                      "codes and logs; review meanwhile, read it when notified; never poll: 1. "
+                      "the shared checkout,", self.brief)  # 0.9.33: started before the diff
         self.assertNotIn("SHA check below", self.brief)
 
     def test_diff_by_path_with_notes(self):
