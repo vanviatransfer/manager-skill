@@ -95,6 +95,14 @@ class ReviewerValidationTest(unittest.TestCase):
                       "the shared checkout,", self.brief)  # 0.9.33: started before the diff
         self.assertNotIn("SHA check below", self.brief)
 
+    def test_when_triggers_settled_before_the_script(self):
+        """0.9.34: the script starts before the diff, so `(when:)` triggers are judged from
+        `--stat` first, and one a later hunk matches is still run."""
+        self.assertIn("judged by you against the current diff (its `--stat` before the script "
+                      "starts; run it when in doubt; a hunk found later that matches: run it "
+                      "then); report a skipped one as `not required: <reason from the diff>`.",
+                      self.brief)
+
     def test_diff_by_path_with_notes(self):
         self.assertIn("Diff: `--stat` first, then every hunk by path; resume after a compaction "
                       "from notes outside the repo (findings, files done).", self.brief)

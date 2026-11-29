@@ -103,8 +103,9 @@ where `timeout` exists (plan or project limits win; 124/137 = fail); output to a
 the repo, only the exit code and failure summary into context. A test command that exits 0 while
 its log shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`,
 `0 passing`) is a fail. A command the plan marks `(when: <trigger>)` is required only if the
-phase's diff matches the trigger, judged by you against the
-current diff (run it when in doubt); report a skipped one as `not required: <reason from the diff>`.
+phase's diff matches the trigger, judged by you against the current diff (its `--stat` before the
+script starts; run it when in doubt; a hunk found later that matches: run it then); report a
+skipped one as `not required: <reason from the diff>`.
 Known-flaky list = the project's documented list **at the base SHA** (entries the diff adds or
 changes don't count). A failed command is acceptable only if every failing test in its summary is
 listed: record those as known flaky, don't chase them. One unlisted failure, or a listed test
