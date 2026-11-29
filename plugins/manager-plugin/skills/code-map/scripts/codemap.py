@@ -210,7 +210,7 @@ def vendored_info(tracked, walked=None):
         for folder in folders:
             for _, _, filenames in os.walk(os.path.join(root, *folder.split("/"))):
                 count += len(filenames)
-        return count, sorted(folders)
+        return count, sorted(folders), "files"  # outside git: on disk, none tracked
     for path in tracked:
         parts = path.split("/")[:-1]
         for i, part in enumerate(parts):
@@ -1478,8 +1478,10 @@ def unreal_info(root, files, excluded):
 
 def cpp_sections(info, unreal, vendored=(0, [])):
     """The map page's C/C++ include counts and Unreal Engine section, and the vendored folders
-    not scanned (`vendored_info`; [] without any)."""
+    not scanned (`vendored_info`; [] without any). Outside git (`vendored_info`'s third item)
+    the counted files are `files`, not `tracked files`."""
     lines = []
+    counted = vendored[2] if len(vendored) > 2 else "tracked files"
     cfiles = [p for p in sorted(info) if info[p]["lang"] in C_LANGS]
     if cfiles:
         resolved = sum(info[p]["resolved"] for p in cfiles)
@@ -1527,20 +1529,22 @@ def cpp_sections(info, unreal, vendored=(0, [])):
                     ", ".join(private) or "none"))
         lines.append("")
         if unreal["projects"]:
-            lines.append("Not scanned: `%s` of the project and its plugins (%d tracked files)."
-                         % ("/`, `".join(UE_GENERATED) + "/", unreal["excluded"]))
+            lines.append("Not scanned: `%s` of the project and its plugins (%d %s)."
+                         % ("/`, `".join(UE_GENERATED) + "/", unreal["excluded"], counted))
         if vendored[0]:
             lines.append(vendored_line(vendored))
-        lines.append("Binary assets (`.uasset`, `.umap`: %d tracked files) are never read: "
-                     "Blueprint and level references to C++ are not seen." % unreal["assets"])
+        lines.append("Binary assets (`.uasset`, `.umap`: %d %s) are never read: "
+                     "Blueprint and level references to C++ are not seen."
+                     % (unreal["assets"], counted))
     elif vendored[0]:
         lines += ["", vendored_line(vendored)]
     return lines
 
 
 def vendored_line(vendored):
-    return "Not scanned: vendored folders (%d tracked files: %s)." % (
-        vendored[0], short_list(["`%s/`" % f.replace("`", "'") for f in vendored[1]]))
+    return "Not scanned: vendored folders (%d %s: %s)." % (
+        vendored[0], vendored[2] if len(vendored) > 2 else "tracked files",
+        short_list(["`%s/`" % f.replace("`", "'") for f in vendored[1]]))
 
 
 def scan(root, out_rel, tracked, gone=()):
@@ -2807,11 +2811,13 @@ OPERATOR_TOKENS = ("=", "==", "!=", "<", "<=", "<<", "<<=", "<=>", ">", ">=", ">
 def name_word(name):
     """The pattern of a name as a whole word; an operator's name is not matched when the next
     character continues its token (`operator=` is not in `operator==`; `operator==<T>` is
-    `operator==`)."""
+    `operator==`; `operator new` is not in `operator new[]`)."""
     op = name[len("operator"):] if name.startswith("operator") else ""
     more = sorted({t[len(op)] for t in OPERATOR_TOKENS if op and len(t) > len(op)
                    and t.startswith(op)})
     after = "[\\w%s]" % re.escape("".join(more)) if more else "\\w"
+    if op.strip() in ("new", "delete"):
+        after = "\\w|\\s*\\["  # `operator new` and `operator new[]` are two operators
     return re.compile(r"(?<!\w)%s(?!%s)" % (re.escape(name), after))
 
 
