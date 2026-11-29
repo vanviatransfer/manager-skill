@@ -37,7 +37,8 @@ QUIET_TOOL = {"Bash": {"command": "git status"}, "PowerShell": {"command": "Get-
               "Agent": {"subagent_type": "manager-plugin:worker", "description": "d",
                         "prompt": "p"},
               "Task": {"subagent_type": "manager-plugin:worker", "description": "d",
-                       "prompt": "p"}}
+                       "prompt": "p"},
+              "SendMessage": {"to": "a1b2c3", "message": "m"}}
 # What would name a way to turn a guard off: an environment variable, a config key, a settings
 # file or an off-switch wording.
 OFF_SWITCH = re.compile(
@@ -106,6 +107,7 @@ class SilenceContractTest(unittest.TestCase):
                         CLAUDE_PLUGIN_ROOT=PLUGIN)
         self.env.pop("USERPROFILE", None)
         self.env.pop("MANAGER_CONTEXT_BUDGET", None)
+        self.env.pop("MANAGER_RESUME_NUDGE", None)
         self.outputs = []
 
     def payload(self, event, alt, cwd, tool_input=None):
@@ -193,8 +195,22 @@ class SilenceContractTest(unittest.TestCase):
                 "codemap-search-nudge.sh": ("Grep", self.mapped_repo(), {"pattern": "foo"}),
                 "codemap-commit-check.sh": ("Bash", self.stale_repo(),
                                             {"command": "git commit -m x"}),
+                "manager-resume-nudge.sh": ("SendMessage", self.plain,
+                                            {"to": self.large_agent(), "message": "m"}),
             }
         return self._blocking
+
+    def large_agent(self):
+        """A subagent of session s1 that ended its turn at 160,000 tokens: its id."""
+        folder = os.path.join(self.tmp, "s1", "subagents")
+        os.makedirs(folder, exist_ok=True)
+        record = {"type": "assistant", "timestamp": "2026-01-01T00:00:00Z",
+                  "message": {"id": "m1", "model": "x", "stop_reason": "end_turn",
+                              "content": [{"type": "text", "text": "done"}],
+                              "usage": {"input_tokens": 10, "cache_read_input_tokens": 159990}}}
+        with open(os.path.join(folder, "agent-a9f00d.jsonl"), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(record) + "\n")
+        return "a9f00d"
 
     def mapped_repo(self):
         """A repository with a map, whose first broad search the nudge blocks."""
@@ -253,7 +269,8 @@ class DenialTextTest(unittest.TestCase):
     def test_messages_name_no_off_switch(self):
         names = sorted({script_of(c) for _, _, c, _ in ENTRIES if blocks(script_of(c))})
         self.assertEqual(names, ["codemap-commit-check.sh", "codemap-search-nudge.sh",
-                                 "prefer-plugin-agents.sh", "scan-guard.sh"])
+                                 "manager-resume-nudge.sh", "prefer-plugin-agents.sh",
+                                 "scan-guard.sh"])
         messages = []
         for name in names:
             messages += [(name, m) for m in sh_messages(name)]
@@ -263,6 +280,9 @@ class DenialTextTest(unittest.TestCase):
                                   ("scan_guard.py", None), ("search_nudge.py", None)):
             messages += [(script, m) for m in py_messages(os.path.join(SCRIPTS, script),
                                                           functions)]
+        messages += [("resume_nudge.py", m) for m in py_messages(os.path.join(
+            PLUGIN, "skills", "manager", "scripts", "resume_nudge.py"))]
+        self.assertTrue(any("re-writes its whole prompt cache" in m for _, m in messages))
         self.assertTrue(any("general-purpose is blocked" in m for _, m in messages))
         self.assertTrue(any("scan refused" in m for _, m in messages))
         self.assertTrue(any("map first" in m for _, m in messages))

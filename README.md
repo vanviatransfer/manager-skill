@@ -407,6 +407,23 @@ Elsewhere it prints nothing. The line carries only paths, no instruction about t
 doesn't touch a reviewer's independence. The rules block in `AGENTS.md`/`CLAUDE.md` keeps naming
 the skill, never a path: a plugin path is machine- and version-specific.
 
+**Resume nudge** (`PreToolUse` on SendMessage; `hooks/manager-resume-nudge.sh` with
+`skills/manager/scripts/resume_nudge.py`; every session, not only manager runs). A subagent writes
+only the 5-minute prompt cache, so a message that resumes one after its turn ended can re-write its
+whole context. When the message's target agent (`tool_input.to`, else `recipient`) has ended its
+turn (its last request calls SubagentHandback or stopped for a reason other than a tool call) and
+that request held 150,000 tokens or more, or more than 100,000 with the return over 5 minutes old
+or untimed (the manager's **Rotation** numbers), the hook blocks the message once per session and
+target (exit 2, one line: the target's context and age, that a resume re-writes its cache, and to
+prefer a fresh agent with a brief file or handoff note); sending the same message again goes
+through. A message that starts with `Handoff:` (the Rotation rule's request for a handoff note)
+always passes. It reads only the end of the target's transcript
+(`<session transcript>/subagents/agent-<id>.jsonl`, a layout seen on Linux and Windows, not in
+Claude Code's docs), keeps its once-per-target marker in the search nudge's folder under the OS
+temp dir, and is silent with no Python, no transcript, a running target, a non-agent target (a
+pipe, a session, a name) or any error. `MANAGER_RESUME_NUDGE=off` among the environment's
+variables turns it off.
+
 Three more hooks act only inside a manager run. Once a run's model strategy is settled, the
 manager writes a marker file, `~/.claude/manager-runs/active/<session id>`, and keeps the run's
 working-notes lines in `~/.claude/manager-runs/notes/<session id>.md` (both outside every
@@ -604,7 +621,8 @@ rules and secret-file patterns follow ideas from
 Tests for the code-map script:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/code-map/scripts`.
 Tests for the plugin hooks (subagent spawns, code-map commit check, map-first nudge, scan guard and
-start paths, rules-block version hint, the manager-run compaction and context hooks), for the size
+start paths, rules-block version hint, the manager-run compaction and context hooks, the
+SendMessage resume nudge, the agents' default rules), for the size
 ceilings of the manager skill, both briefs and the code-map skill, and for the shell commands the
 manager skill, its references and its briefs give:
 `python3 -m unittest discover -s plugins/manager-plugin/hooks`.

@@ -18,7 +18,8 @@ import portability  # noqa: E402
 
 WRAPPERS = sorted(glob.glob(os.path.join(HERE, "*.sh")))
 FINDS_ITS_FOLDER = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-version.sh",
-                    "codemap-search-nudge.sh", "manager-context-watch.sh", "scan-guard.sh")
+                    "codemap-search-nudge.sh", "manager-context-watch.sh",
+                    "manager-resume-nudge.sh", "scan-guard.sh")
 TAKES_ITS_ROOT = ("agent-paths.sh", "codemap-search-nudge.sh", "scan-guard.sh")
 
 
@@ -255,7 +256,8 @@ class WindowsAppsStubTest(unittest.TestCase):
     real one there). Stand-ins on PATH: a stub folder first, a `py` that runs this Python."""
 
     WRAPPERS = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-version.sh",
-                "codemap-search-nudge.sh", "manager-context-watch.sh", "scan-guard.sh")
+                "codemap-search-nudge.sh", "manager-context-watch.sh",
+                "manager-resume-nudge.sh", "scan-guard.sh")
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -311,6 +313,8 @@ class WindowsAppsStubTest(unittest.TestCase):
             ("manager-context-watch.sh", dict(tool, hook_event_name="PostToolUse",
                                               tool_name="Bash", tool_input={"command": "ls"}),
              []),
+            ("manager-resume-nudge.sh", dict(tool, tool_name="SendMessage",
+                                             tool_input={"to": "a1", "message": "m"}), []),
             ("scan-guard.sh", dict(tool, tool_name="Bash", tool_input={"command": "ls -la"}), []))
 
     def run_all(self):

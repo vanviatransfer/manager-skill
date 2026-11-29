@@ -94,6 +94,17 @@
         ]
       },
       {
+        "matcher": "SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/manager-resume-nudge.sh\"",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
         "matcher": "Bash|PowerShell|Glob|Grep",
         "hooks": [
           {
