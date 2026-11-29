@@ -760,17 +760,17 @@ class ToolsTest(Fixture):
     def test_off_by_default_the_lines_are_unchanged(self):
         self.assertEqual(lines(SESSION), [ORCHESTRATOR, REVIEWER, IMPLEMENTER, UNTIMED])
         self.assertEqual(lines(SESSION, "--tools"), [
-            ORCHESTRATOR, "reads | orchestrator | 0 | 0 | 0 | 0 | 0",
+            ORCHESTRATOR, "reads | orchestrator | 0 | 0 | 0 | 0 | 0 | 0",
             "map | orchestrator | 0 | 0 | 0",
-            REVIEWER, "reads | b2 | 0 | 0 | 0 | 0 | 0", "map | b2 | 0 | 0 | 0",
-            IMPLEMENTER, "reads | a1 | 0 | 0 | 0 | 0 | 0", "map | a1 | 0 | 0 | 0",
-            UNTIMED, "reads | c3 | 0 | 0 | 0 | 0 | 0", "map | c3 | 0 | 0 | 0"])
+            REVIEWER, "reads | b2 | 0 | 0 | 0 | 0 | 0 | 0", "map | b2 | 0 | 0 | 0",
+            IMPLEMENTER, "reads | a1 | 0 | 0 | 0 | 0 | 0 | 0", "map | a1 | 0 | 0 | 0",
+            UNTIMED, "reads | c3 | 0 | 0 | 0 | 0 | 0 | 0", "map | c3 | 0 | 0 | 0"])
 
     def test_a_transcript_that_cannot_be_read_is_unknown(self):
         self.assertEqual(lines(SESSION, "zz", "--tools"), [
             "usage | zz | unknown" + UNKNOWN,
             "tools | zz | unknown | unknown | unknown | unknown | unknown",
-            "reads | zz | unknown | unknown | unknown | unknown | unknown",
+            "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
             "map | zz | unknown | unknown | unknown"])
 
     def test_both_flags_streaks_first(self):
@@ -778,7 +778,7 @@ class ToolsTest(Fixture):
                                           failing(30, "x3")))
         self.assertEqual(lines(SESSION, "t1", "--tools", "--streaks")[1:], [
             "streaks | t1 | 1 | 3 | Bash", "errors | t1 | 3 | 1 | 2 | 0",
-            "tools | t1 | Bash | 3 | 51 | 3 | 0", "reads | t1 | 0 | 0 | 0 | 0 | 0",
+            "tools | t1 | Bash | 3 | 51 | 3 | 0", "reads | t1 | 0 | 0 | 0 | 0 | 0 | 0",
             "map | t1 | 0 | 0 | 0"])
 
     def test_calls_chars_errors_most_chars_first(self):
@@ -814,7 +814,7 @@ class ToolsTest(Fixture):
             reading(50, "r5", "/b.py", error=True),  # failed: what follows is no re-read
             reading(60, "r6", "/b.py"),
             kind="reads")
-        self.assertEqual(out, ["reads | t1 | 6 | 2 | 2 | 0 | 0"])
+        self.assertEqual(out, ["reads | t1 | 6 | 2 | 2 | 0 | 0 | 0"])
 
     def test_an_edit_between_two_reads(self):
         for tool, key in (("Edit", "file_path"), ("Write", "file_path"),
@@ -824,7 +824,7 @@ class ToolsTest(Fixture):
                              used(20, "e1", tool, {key: "/a.py"}),
                              reading(30, "r3", "/a.py"), reading(40, "r4", "/b.py"),
                              reading(50, "r5", "/a.py"), name=name, kind="reads")
-            self.assertEqual(out, ["reads | %s | 5 | 2 | 2 | 0 | 0" % name], tool)
+            self.assertEqual(out, ["reads | %s | 5 | 2 | 2 | 0 | 0 | 0" % name], tool)
 
     def test_map_queries_other_map_calls_and_searches(self):
         out = self.tools(
@@ -865,12 +865,12 @@ class ToolsTest(Fixture):
         for since, expected in (
                 (stamp(0), ["tools | t1 | Read | 2 | 6 | 0 | 0",
                             "tools | t1 | Bash | 1 | 5 | 0 | 0",
-                            "reads | t1 | 2 | 1 | 1 | 0 | 0", "map | t1 | 0 | 0 | 1"]),
+                            "reads | t1 | 2 | 1 | 1 | 0 | 0 | 0", "map | t1 | 0 | 0 | 1"]),
                 (stamp(15), ["tools | t1 | Bash | 1 | 5 | 0 | 0",
                              "tools | t1 | Read | 1 | 3 | 0 | 0",
-                             "reads | t1 | 1 | 1 | 0 | 0 | 0", "map | t1 | 0 | 0 | 1"]),
+                             "reads | t1 | 1 | 1 | 0 | 0 | 0 | 0", "map | t1 | 0 | 0 | 1"]),
                 (stamp(31), [  # only b1's result: not counted
-                 "reads | t1 | 0 | 0 | 0 | 0 | 0", "map | t1 | 0 | 0 | 0"])):
+                 "reads | t1 | 0 | 0 | 0 | 0 | 0 | 0", "map | t1 | 0 | 0 | 0"])):
             self.assertEqual(lines(SESSION, "t1", "--tools", "--since", since)[1:], expected,
                              since)
 
@@ -955,7 +955,7 @@ class MeasureTest(Fixture):
             groups.append(bash(10 + 2 * n, "b%d" % n, command, "z" * (n + 1)))
         out = self.out(*groups, kind="reads")
         chars = sum(n + 1 for n, (_, shown) in enumerate(commands) if shown)
-        self.assertEqual(out, ["reads | m1 | 0 | 0 | 0 | %d | %d" % (
+        self.assertEqual(out, ["reads | m1 | 0 | 0 | 0 | %d | %d | 0" % (
             sum(shown for _, shown in commands), chars)])
         self.assertEqual(usage.bash_read("echo x; cat a.py"), False)
 
@@ -1217,12 +1217,12 @@ class MeasureTest(Fixture):
         self.assertEqual(lines(SESSION, "m1", *flags)[1:], [
             "streaks | m1 | 0 | 0 | none", "errors | m1 | 2 | 1 | 1 | 3",
             "tools | m1 | Edit | 3 | 10 | 2 | 32", "tools | m1 | Bash | 1 | 2 | 0 | 2",
-            "reads | m1 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0",
+            "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0",
             "prefix | m1 | 100 | 1500 | 33.3", "after green | m1 | 4 of 5 | 1 | 0 | 50 | 500"])
         self.assertEqual(lines(SESSION, "m1", *flags, "--since", stamp(3))[1:], [
             "streaks | m1 | 0 | 0 | none", "errors | m1 | 1 | 1 | 0 | 0",
             "tools | m1 | Edit | 2 | 6 | 1 | 16", "tools | m1 | Bash | 1 | 2 | 0 | 2",
-            "reads | m1 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0",
+            "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0",
             "prefix | m1 | 200 | 1400 | 57.1", "after green | m1 | 3 of 4 | 1 | 0 | 50 | 500"])
 
     def test_unknown_transcript_all_flags(self):
@@ -1232,7 +1232,7 @@ class MeasureTest(Fixture):
             "streaks | zz | unknown | unknown | unknown",
             "errors | zz | unknown | unknown | unknown | unknown",
             "tools | zz | unknown | unknown | unknown | unknown | unknown",
-            "reads | zz | unknown | unknown | unknown | unknown | unknown",
+            "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
             "map | zz | unknown | unknown | unknown",
             "prefix | zz | unknown | unknown | unknown", "after green | zz | unknown"])
 
@@ -1248,6 +1248,98 @@ class MeasureTest(Fixture):
                             "--after-green"], capture_output=True, env=env, cwd=self.tmp)
         self.assertEqual((p.returncode, p.stderr), (0, b""))
         self.assertEqual(p.stdout.decode("ascii").splitlines()[0], IMPLEMENTER)
+
+
+class Release0930Test(Fixture):
+    """Plugin 0.9.30: map calls through a variable, Bash re-reads, and the 0.9.29 review notes
+    (tee of a test run, echoed test words, `/c/temp/`, wrapper option values, `perl -V:i`,
+    bounded variable expansion)."""
+
+    def out(self, *groups, flag="--tools", kind="map", name="v1"):
+        self.agent(self.new, name, "manager-plugin:worker", groups)
+        return [line for line in lines(SESSION, name, flag) if line.startswith(kind + " ")]
+
+    def test_map_calls_through_a_variable(self):
+        for command, query in (
+                ('CM="py -3 /x/codemap.py"; $CM query y', True),
+                ('CM="py -3 /x/codemap.py" ; "$CM" explore z', False),
+                ("CM=/x/codemap.py; python3 \"$CM\" explore z", False),
+                ('CM="python3 /x/codemap.py"\n${CM} mentions f', True),
+                ("export CM=/x/codemap.py && python3 $CM calls f", False),
+                ("CM=/x/codemap.py", None),  # assigned, never run
+                ("echo $CM query", None),  # not assigned in this command
+                ("python3 /x/codemap.py build; python3 /x/codemap.py query x", True),
+                ("python3 /x/codemap.py query x; python3 /x/codemap.py build", True)):
+            self.assertEqual(usage.mapped(command), query, command)
+        out = self.out(bash(10, "b1", 'CM="py -3 /x/codemap.py"; $CM query y'),
+                       bash(11, "b2", 'CM="py -3 /x/codemap.py"; "$CM" explore z'),
+                       bash(12, "b3", "python3 /x/codemap.py build && "
+                                      "python3 /x/codemap.py check"))  # one call, not two
+        self.assertEqual(out, ["map | v1 | 1 | 2 | 0"])
+
+    def test_bash_re_reads_unchanged(self):
+        out = self.out(
+            bash(10, "b1", "cat src/a.py", "x"), bash(11, "b2", "cat src/a.py", "x"),  # again
+            bash(12, "b3", "sed -n '1,9p' src/a.py", "x"),  # another range: no re-read
+            bash(13, "b4", "sed -n '1,9p' src/a.py", "x"),  # a re-read
+            used(14, "e1", "Edit", {"file_path": "/r/src/a.py"}),  # a change of a.py
+            bash(15, "b5", "cat src/a.py", "x"), bash(16, "b6", "tail -5 run.log", "x"),
+            bash(17, "b7", "echo more >> run.log"),  # a Bash write to it
+            bash(18, "b8", "tail -5 run.log", "x"), bash(19, "b9", "cat src/a.py", "x"),
+            bash(20, "b10", "git stash"),  # every path may have changed
+            bash(21, "b11", "cat src/a.py", "x"), bash(22, "b12", "head -n 3 b.py", "x"),
+            used(23, "w1", "Write", {"file_path": "/r/b.py"}),
+            bash(24, "b13", "head -n 3 b.py", "x"), kind="reads")
+        # b2, b4, b9 are re-reads; b5 (after Edit), b8 (after the append), b11 (after
+        # git stash) and b13 (after Write) are not.
+        self.assertEqual(out, ["reads | v1 | 0 | 0 | 0 | 11 | 11 | 3"])
+
+    def test_read_paths(self):
+        for command, paths in (("cat /s/a.py", ["/s/a.py"]), ("head -n 5 a.py", ["a.py"]),
+                               ("sed -n '1,5p' a.py", ["a.py"]),
+                               ("sed -n -e 1p a.py b.py", ["a.py", "b.py"]),
+                               ("tail -20 x.log 2>/dev/null", ["x.log"]), ("cat < f", ["f"]),
+                               ("cd /r && nl a.py | head", ["a.py"])):
+            self.assertEqual(usage.read_paths(command), paths, command)
+
+    def test_tee_of_a_test_run_is_its_own_green(self):
+        self.assertTrue(usage.tested_after("sed -i s/a/b/ a.py && pytest | tee out.txt"))
+        self.assertFalse(usage.tested_after("pytest | tee out.txt; sed -i s/a/b/ a.py"))
+        self.assertTrue(usage.bash_change("cat a | tee out.txt"))
+
+    def test_echoed_test_words_are_no_test_run(self):
+        self.assertFalse(usage.tested_after('echo "import pytest" > test_x.py'))
+        result = {"error": False, "tail": "x"}
+        for command, passed in (('echo "import pytest" > test_x.py', False),
+                                ("printf 'pytest' > notes.md", False),
+                                ("cd x && python3 -m pytest -q", True), ("make test | tail", True)):
+            event = {"name": "Bash", "input": {"command": command}}
+            self.assertEqual(usage.green(event, result), passed, command)
+
+    def test_git_bash_temp_and_wrapper_option_values(self):
+        self.assertFalse(usage.bash_change("echo x > /c/temp/a.py"))
+        self.assertFalse(usage.bash_change("echo x > /C/Tmp/a.py"))
+        self.assertTrue(usage.bash_change("echo x > /c/src/a.py"))
+        self.assertEqual([run[0] for run, _ in usage.simple("env -u X sed -i s/a/b/ f")],
+                         ["sed"])
+        self.assertEqual([run[0] for run, _ in usage.simple("xargs -I {} cp {} /r/src")],
+                         ["cp"])
+        self.assertEqual([run[0] for run, _ in usage.simple("env -C /r -u X tee f")], ["tee"])
+        self.assertFalse(usage.bash_change("perl -V:i"))
+        self.assertTrue(usage.bash_change("perl -w -i -pe s/a/b/ f"))
+
+    def test_adversarial_commands_stay_quick(self):
+        many = "; ".join("A%d=x" % n for n in range(16000)) + "; cat > $A1/a.py"
+        double = "A=xx; " + "; ".join(["A=$A$A"] * 60) + "; cat > $A/a.py"
+        glued = " ".join("A%d=x" % n for n in range(16000)) + " cat f"
+        started = time.monotonic()
+        usage.bash_change(many)
+        usage.bash_change(double)
+        usage.bash_read(glued)
+        usage.mapped(many + "; python3 /x/codemap.py query y")
+        self.assertLess(time.monotonic() - started, 10)
+        values = usage.assign(["A=" + "x" * (usage.MAX_VALUE + 1)], {})
+        self.assertNotIn("A", values)
 
 
 if __name__ == "__main__":

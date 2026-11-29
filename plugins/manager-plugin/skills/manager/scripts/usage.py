@@ -70,11 +70,13 @@ With `--tools`, each agent's lines (`usage`, then `streaks` if asked) are follow
 context went (off by default):
 
   tools | agent | tool | calls | result chars | errors | carried chars
-  reads | agent | Read calls | distinct files | re-reads unchanged | bash reads | bash read chars
+  reads | agent | Read calls | distinct files | re-reads unchanged | bash reads | bash read chars |
+    bash re-reads unchanged
   map | agent | map queries | other map calls | searches
 
 (`carried chars`, `bash reads` and `bash read chars` are new in plugin 0.9.24, which also
-changed the order of the `tools` lines; the lines had no consumer.)
+changed the order of the `tools` lines; the lines had no consumer. `bash re-reads unchanged` is
+new in 0.9.30, a trailing field: the fields before it are unchanged.)
 
 - tools: one line per tool the agent called, the most carried characters first (then the most
   result characters, the most calls, by name); none for an agent that called none. result
@@ -95,9 +97,26 @@ changed the order of the `tools` lines; the lines had no consumer.)
   Edit, MultiEdit, Write or NotebookEdit call (failed or not) of that path by this agent between
   them. A Read of another range of the file is no re-read. Changes made by another agent, by a
   Bash command or outside the transcript are not seen, so such a Read counts as a re-read.
+- bash re-reads unchanged: bash reads (below) with the same command text as an earlier bash read
+  by this agent that did not fail and named a path (`cat f`, `sed -n '1,9p' f`, `tail -5 f.log`:
+  another range is another text), with no change of that path between them: an Edit, MultiEdit,
+  Write or NotebookEdit of it (its path equal to the read's, or ending in `/` and the read's
+  relative path), a Bash change (as `--after-green` finds one) whose command text holds the path
+  or a redirection into it (`>> run.log`: here a log is a change too), or a git `checkout`,
+  `reset`, `rebase`, `merge`, `pull`, `stash`, `switch` or `restore` (every path). The paths: the
+  first command's words that are no option, option value (`head -n 5`), redirection or `sed`
+  script. A heuristic, like the Read count: a change by another agent or a script is not seen (a
+  re-read too many); the same text reads the same range, a different text of the same range is not
+  matched (a re-read too few).
 - map: map queries, Bash calls whose command runs `codemap.py` with the action `query` or
   `mentions` (the first action word after `codemap.py`); other map calls, those with another
-  action or none found; searches, Grep and Glob calls and Bash calls whose first command is
+  action or none found. One Bash call is one map call at most, judged at its first `codemap.py`
+  word: `codemap.py build && codemap.py query x` is one, a query (the first action word after
+  it). Since plugin 0.9.30 an assignment's word (`CM=/x/codemap.py`) is no call, and a call
+  through a variable assigned earlier in the same command counts (`CM="py -3 /x/codemap.py";
+  $CM query y`, `"$CM" explore z`, `${CM}`; variables of earlier Bash calls are not followed: a
+  call's shell starts without them). Any word naming `codemap.py` counts, a `sed -n` of the
+  script too; searches, Grep and Glob calls and Bash calls whose first command is
   `grep`, `rg`, `find` or `git grep`. The first command is the first word after any leading
   `cd ... &&`, variable assignments (`A=b`, `A=b;`) and `timeout [options] N` (with an option's
   value word: `-s KILL`, `-k 5`, `--signal KILL`, `--kill-after 5`); a search later in a
@@ -138,41 +157,46 @@ With `--after-green`, after them (off by default):
   whose result is no error. Green: the first later Bash call (or that Bash call itself when a
   simple command after its last change runs the test: `sed -i ... && pytest`, not `pytest &&
   sed -i ...`; a test run is not its last change, whether it writes its output to a file or
-  the whole-text Python rule below takes it for one; since plugin 0.9.29) that ran a test or
-  validation command and did not error: its command has the word `unittest`, `pytest` or
-  `ctest` (not before a `.`: `pytest.ini`), or `npm test`, `npm run test`, `yarn test`, `pnpm
-  test`, `go test`, `cargo test`, `mvn test`, `gradle test`, `make test` or `make check`; or
+  the whole-text Python rule below takes it for one; since plugin 0.9.29; a `tee` right after
+  the test run, `pytest | tee out.txt`, writes its output: no change either, since 0.9.30) that
+  ran a test or validation command and did not error: its command has the word `unittest`,
+  `pytest` or `ctest` (not before a `.`: `pytest.ini`), or `npm test`, `npm run test`, `yarn
+  test`, `pnpm test`, `go test`, `cargo test`, `mvn test`, `gradle test`, `make test` or `make
+  check`, in a simple command that runs it (not `echo`, `printf`, `sed`, `perl`, `tee`, `mv`,
+  `cp`, `git` or `patch`: `echo "import pytest" > test_x.py` is no test run; since 0.9.30); or
   it redirects output to a `.log` file and later runs `echo $?`, and then its result's last
   non-blank line must be `0` (the call itself does not fail). A command that hides a failure
   otherwise (`| tail`) counts as passed.
 - k: the requests up to the one that made that call, of the agent's n; after: the requests,
   tool calls and tokens (input as for `--prefix`) after the call, the request that read its
   result included. `none` when there is no change or no green call after the last one.
-- A Bash change (since plugin 0.9.28; before, Bash edits were not seen): the command, split
-  into simple commands at unquoted `;`, `|`, `&`, `&&`, `||`, parentheses and newlines (quotes
+- A Bash change (since plugin 0.9.28; before, Bash edits were not seen): the command, split into
+  simple commands at unquoted `;`, `|`, `&`, `&&`, `||`, parentheses and newlines (quotes
   respected; here-document bodies are skipped), has one that runs `sed` or `gsed` with `-i`
-  (`-ni`, `-i.bak`) or `--in-place`, or `perl` with `-i` in an option cluster before its
-  script (`-pi`, `-i.bak`; not a letter of a `-M`, `-I` or `-e` argument: `perl -Mstrict -ne`
-  is no change); writes standard output to a file (`>`, `>>`, `>|`, `&>`, `1>`, `>&f`, also a
-  leading `> f.py` or `exec > f.py`; `2>` and `>&2` do not), or `tee` (`-a`) into one, the
-  target written; runs `python`, `python3`, `python3.N` or `py` while the whole command
-  text (a `-c` string or a here-document body included) has `open(` with a `w`, `a`, `x` or
-  `r+` mode string, `write_text(` or `write_bytes(`; runs `git apply` (not `--check`, `--stat`)
-  or `patch` (not `--dry-run`); or runs `mv` or `cp` with two or more operands onto a target
-  (the last operand, or `-t`'s value). A target counts unless it is under `/dev/`, ends in
-  `.log` or `.out`, or is under a temp folder (`/tmp`, `/var/tmp`, `$TMPDIR`, `$TMP`,
-  `${TMPDIR:-...}`, `%TEMP%`, `%TMP%`, `C:\\Temp\\`, `...\\AppData\\Local\\Temp\\`,
-  any case): a heredoc into a source file (`cat > a.py <<EOF`) is a change, one into `/tmp/x`
-  is not. A `$VAR` or `${VAR}` in a target is first replaced by the value an earlier simple
-  command of the same call assigned it (`S=/tmp/x; cat > "$S/a.py"`, `export S=...`). The
-  command words are judged after leading assignments, `timeout`, `env`, `sudo` (and the value
-  of its `-u`, `-g`, `-C` ... options), `nohup`, `command`, `exec` and `xargs` (and their
-  option words). `git commit`, `git add`, `git push`, `git rebase` and any other command are no
-  change. A heuristic: it over-counts (a Python write of a report file, the whole command
-  text judged; a copy into the repository of what is not a source; a target still holding a
-  `$VAR` not assigned in the call, `$(mktemp -d)` too, judged as written) and under-counts (a
-  script file that writes, `bash -c '...'`, `find -exec sed -i`, `git checkout`, `git
-  restore`, `rm`).
+  (`-ni`, `-i.bak`) or `--in-place`, or `perl` with `-i` in an option cluster before its script
+  (`-pi`, `-i.bak`; not a letter of a `-M`, `-I` or `-e` argument: `perl -Mstrict -ne` is no
+  change); writes standard output to a file (`>`, `>>`, `>|`, `&>`, `1>`, `>&f`, also a leading `>
+  f.py` or `exec > f.py`; `2>` and `>&2` do not), or `tee` (`-a`) into one, the target written;
+  runs `python`, `python3`, `python3.N` or `py` while the whole command text (a `-c` string or a
+  here-document body included) has `open(` with a `w`, `a`, `x` or `r+` mode string, `write_text(`
+  or `write_bytes(`; runs `git apply` (not `--check`, `--stat`) or `patch` (not `--dry-run`); or
+  runs `mv` or `cp` with two or more operands onto a target (the last operand, or `-t`'s value). A
+  target counts unless it is under `/dev/`, ends in `.log` or `.out`, or is under a temp folder
+  (`/tmp`, `/var/tmp`, `$TMPDIR`, `$TMP`, `${TMPDIR:-...}`, `%TEMP%`, `%TMP%`, `C:\\Temp\\`, Git
+  Bash's `/c/temp/`, `...\\AppData\\Local\\Temp\\`, any case): a heredoc into a source file (`cat
+  > a.py <<EOF`) is a change, one into `/tmp/x` is not. A `$VAR` or `${VAR}` in a target is first
+  replaced by the value an earlier simple command of the same call assigned it (`S=/tmp/x; cat >
+  "$S/a.py"`, `export S=...`). The command words are judged after leading assignments, `timeout`,
+  `env` (and the value of its `-u`, `-C`), `sudo` (and the value of its `-u`, `-g`, `-C` ...
+  options), `nohup`, `command`, `exec` and `xargs` (and the value of its `-I`, `-L`, `-n`, `-P`,
+  `-s`, `-d`, `-E`, `-a` ...) (and their option words). Up to 256 variables of 4,096 characters
+  each are followed per command (`A=$A$A` doubling, thousands of assignments: the rest are
+  unknown), so an adversarial command stays quick. `perl -V:i` (a `-V` argument) is no `-i`. `git
+  commit`, `git add`, `git push`, `git rebase` and any other command are no change. A heuristic:
+  it over-counts (a Python write of a report file, the whole command text judged; a copy into the
+  repository of what is not a source; a target still holding a `$VAR` not assigned in the call,
+  `$(mktemp -d)` too, judged as written) and under-counts (a script file that writes, `bash -c
+  '...'`, `find -exec sed -i`, `git checkout`, `git restore`, `rm`).
 
 The order after each `usage` line: `streaks`, `errors`, the `tools` lines, `reads`, `map`,
 `prefix`, `after green`, each only with its flag. `--since` bounds them all; each is
@@ -455,21 +479,22 @@ def first(command, found=None):
     """The first command's words, without a leading `cd ... &&`, assignments and `timeout`
     (`found`: the command's words already split)."""
     found = words(command) if found is None else found
-    while found:
-        if found[0] == "cd" and "&&" in found:
-            found = found[found.index("&&") + 1:]
-        elif ASSIGNED.match(found[0]):
-            found = found[1:]
-            if found and found[0] in (";", "&&", "\n"):  # `S=x; cat f`: cat is the first
-                found = found[1:]
-        elif found[0] == "timeout":
-            found = found[1:]
-            while found and found[0].startswith("-"):
-                found = found[2 if found[0] in TIMEOUT_VALUED else 1:]  # `-s KILL`: two words
-            found = found[1:]  # the duration
+    at, end = 0, len(found)  # an index, not slices: 16,000 leading assignments stay linear
+    while at < end:
+        if found[at] == "cd" and "&&" in found[at:]:
+            at = found.index("&&", at) + 1
+        elif ASSIGNED.match(found[at]):
+            at += 1
+            if at < end and found[at] in (";", "&&", "\n"):  # `S=x; cat f`: cat is the first
+                at += 1
+        elif found[at] == "timeout":
+            at += 1
+            while at < end and found[at].startswith("-"):
+                at += 2 if found[at] in TIMEOUT_VALUED else 1  # `-s KILL`: two words
+            at += 1  # the duration
         else:
             break
-    return found
+    return found[at:]
 
 
 def search(command):
@@ -539,11 +564,19 @@ HEREDOC = re.compile(r"<<(?!<)-?\s*([\"']?)([A-Za-z0-9_.-]+)\1")
 WRITES = re.compile(r"\bopen\([^)]*?[\"'](?:[wax]|r\+)[bt+]*[\"']|\bwrite_(?:text|bytes)\(")
 PYTHON = re.compile(r"(?:python[0-9.]*|py)(?:\.exe)?$")
 TEMP = ("/tmp", "/var/tmp", "$TMPDIR", "${TMPDIR", "$TMP", "${TMP", "%TEMP%", "%TMP%")
-WINDOWS_TEMP = re.compile(r"^[a-z]:[\\/]+te?mp[\\/]|[\\/]appdata[\\/]+local[\\/]+temp[\\/]", re.I)
+WINDOWS_TEMP = re.compile(r"^(?:[a-z]:|/[a-z])[\\/]+te?mp[\\/]"  # C:\Temp\, Git Bash /c/temp/
+                          r"|[\\/]appdata[\\/]+local[\\/]+temp[\\/]", re.I)
 WRAPPERS = ("env", "sudo", "nohup", "command", "exec", "xargs")  # run the next word's command
 SUDO_VALUED = ("-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-T", "-U", "-R", "--user",
                "--group", "--close-from", "--chdir", "--host", "--prompt", "--role", "--type",
                "--command-timeout", "--other-user", "--chroot")  # `sudo` options with a value
+ENV_VALUED = ("-u", "--unset", "-C", "--chdir")  # `env -u X cmd`: X is no command
+XARGS_VALUED = ("-I", "-L", "-n", "-P", "-s", "-d", "-E", "-a", "--arg-file", "--delimiter",
+                "--max-args", "--max-procs", "--max-chars", "--max-lines", "--eof",
+                "--process-slot-var")  # `xargs -I {} cmd`: {} is no command
+VALUED = {"sudo": SUDO_VALUED, "env": ENV_VALUED, "xargs": XARGS_VALUED}
+MAX_VALUES = 256  # assigned variables tracked per command; more are unknown
+MAX_VALUE = 4096  # characters of one tracked value (`A=$A$A` doubles): longer is unknown
 DECLARES = ("export", "declare", "typeset", "local", "readonly")  # `export S=x`: an assignment
 VARIABLE = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
 ENDS = (";", "|", "&", "&&", "||", "|&", ";;", "(", ")", "\n")  # end a simple command
@@ -580,7 +613,9 @@ def assign(current, values):
         if ASSIGNED.match(word):
             name, _, value = word.partition("=")
             value = expand(value, values)
-            if "`" in value or re.search(r"\$(?![{A-Za-z_])", value):
+            if "`" in value or re.search(r"\$(?![{A-Za-z_])", value) \
+                    or len(value) > MAX_VALUE or (name not in values
+                                                  and len(values) >= MAX_VALUES):
                 values.pop(name, None)
             else:
                 values[name] = value
@@ -596,10 +631,10 @@ def simple(command):
         if token in ENDS or (operator(token) and not token.startswith(("<", ">", "&>"))):
             run = first("", current)
             while run and os.path.basename(run[0]) in WRAPPERS:
-                sudo = os.path.basename(run[0]) == "sudo"
+                valued = VALUED.get(os.path.basename(run[0]), ())
                 run = first("", run[1:])
                 while run and run[0].startswith("-"):
-                    run = run[2 if sudo and run[0] in SUDO_VALUED else 1:]
+                    run = run[2 if run[0] in valued else 1:]
             if run:
                 found.append((run, values))
             values = assign(current, values)
@@ -637,7 +672,7 @@ def perl_in_place(own):
             if char in "eE":  # the code: the rest of the word, or the next one
                 at += k == len(word) - 2
                 break
-            if char in "MmIFxdDC":  # the rest of the word is its argument
+            if char in "MmIFxdDCV":  # the rest of the word is its argument (`-V:i`)
                 break
         at += 1
     return False
@@ -693,13 +728,93 @@ def bash_change(command):
 
 
 def mapped(command):
-    """None for a command that does not run `codemap.py`, else whether it runs a query."""
+    """None for a command that does not run `codemap.py`, else whether it runs a query: the
+    first `codemap.py` word decides, one map call per command (see `--tools`)."""
+    if "codemap.py" not in command:
+        return None
     found = words(command)
     for at, word in enumerate(found):
-        if os.path.basename(word) == "codemap.py":
+        if os.path.basename(word) == "codemap.py" and not ASSIGNED.match(word):
             action = next((w for w in found[at + 1:] if w in ACTIONS), None)
             return action in ("query", "mentions")
+    for run, values in simple(command):  # `CM="py -3 /x/codemap.py"; $CM query y`
+        expanded, made = [], set()  # made: the words a variable's value gave
+        for word in run:
+            value = expand(word, values) if "$" in word else word
+            if value != word:
+                made.update(range(len(expanded), len(expanded) + len(words(value))))
+            expanded += words(value) if value != word else [word]
+        for at, word in enumerate(expanded):
+            if at in made and os.path.basename(word) == "codemap.py":
+                action = next((w for w in expanded[at + 1:] if w in ACTIONS), None)
+                return action in ("query", "mentions")
     return None
+
+
+GIT_RESETS = ("checkout", "reset", "rebase", "merge", "pull", "stash", "switch", "restore")
+LINE_VALUED = ("-n", "-c", "--lines", "--bytes")  # `head -n 5 f`: 5 is no path
+
+
+def read_paths(command):
+    """The paths the first command of a Bash read (`bash_read`) names: its words that are no
+    option, operator or option value (`head -n 5`), and for `sed` not its script (the first
+    such word, unless an `-e` or `-f` gives it)."""
+    found = first(command, tokens(command))
+    name = os.path.basename(found[0]) if found else ""
+    own = []
+    for token in found[1:]:
+        if operator(token) and not token.startswith((">", "<", "&>")):
+            break
+        own.append(token)
+    paths, skip, script = [], False, name in SEDS
+    for at, word in enumerate(own):
+        if skip:
+            skip = False
+            continue
+        if operator(word):
+            skip = not word.startswith("<")  # `> out`, `2>/dev/null`: no read; `< f`: one
+            continue
+        if word.isdigit() and at + 1 < len(own) and own[at + 1].startswith((">", "<")):
+            continue  # a descriptor: the `2` of `2>/dev/null`
+        if word.startswith("-") and word != "-":
+            skip = word in LINE_VALUED and name in ("head", "tail")
+            if name in SEDS and word in ("-e", "-f", "--expression", "--file"):
+                skip, script = True, False
+            continue
+        if script:
+            script = False  # sed's script, not a path
+            continue
+        paths.append(word)
+    return paths
+
+
+def same_file(edited, read):
+    """True when an edit tool's path (absolute) is a Bash read's path (as written: absolute
+    or relative to some folder)."""
+    read = read[2:] if read.startswith("./") else read
+    return bool(read) and (edited == read or edited.endswith("/" + read)
+                           or edited.endswith("\\" + read))
+
+
+def rewrites(command, path, change):
+    """True when a Bash command may change a read path: a Bash change (`change`) whose text
+    holds the path, or a redirection into it (`>> run.log` too: a log is a change here)."""
+    return path in command and (change or re.search(
+        r">\|?\s*[\"']?" + re.escape(path) + r"(?![^\s;&|)\"'])", command) is not None)
+
+
+def resets(command):
+    """True for a command with a git simple command that can change any file of the checkout
+    (`checkout`, `reset`, `rebase`, `merge`, `pull`, `stash`, `switch`, `restore`)."""
+    for run, _ in simple(command):
+        if os.path.basename(run[0]) != "git":
+            continue
+        rest = run[1:]
+        while rest and rest[0].startswith("-"):
+            rest = rest[2 if rest[0] in ("-C", "-c") else 1:]
+        if rest[:1] and rest[0] in GIT_RESETS:
+            return True
+    return False
 
 
 def tools(paths, since=None):
@@ -738,6 +853,7 @@ def tools(paths, since=None):
         return None
     by_tool = {}
     reads, files, again, read = 0, set(), 0, set()  # read: (path, offset, limit) since a change
+    shown_again, shown_read = 0, {}  # a Bash read's command text -> its paths, since a change
     queries = others = searches = shown = shown_chars = 0
     for key, (name, given) in calls.items():  # in the order the calls were made
         entry = by_tool.setdefault(tag(name), [0, 0, 0])
@@ -756,6 +872,8 @@ def tools(paths, since=None):
                     read.add(span)
         elif name in EDITS and isinstance(target, str):
             read = {span for span in read if span[0] != target}
+            shown_read = {text: paths for text, paths in shown_read.items()
+                          if not any(same_file(target, path) for path in paths)}
         elif name in ("Grep", "Glob"):
             searches += 1
         command = given.get("command")
@@ -767,13 +885,26 @@ def tools(paths, since=None):
             if bash_read(command):
                 shown += 1
                 shown_chars += chars
-    return by_tool, (reads, len(files), again, shown, shown_chars), (queries, others, searches)
+                if command in shown_read:
+                    shown_again += 1
+                elif not error:
+                    paths = read_paths(command)
+                    if paths:
+                        shown_read[command] = paths
+            elif shown_read and resets(command):
+                shown_read = {}
+            elif shown_read:
+                change = bash_change(command)
+                shown_read = {text: paths for text, paths in shown_read.items()
+                              if not any(rewrites(command, path, change) for path in paths)}
+    return by_tool, (reads, len(files), again, shown, shown_chars, shown_again), \
+        (queries, others, searches)
 
 
 def tool_lines(agent, found, events=None):
     if found is None:
         return [" | ".join(["tools", tag(agent)] + ["unknown"] * 5),
-                " | ".join(["reads", tag(agent)] + ["unknown"] * 5),
+                " | ".join(["reads", tag(agent)] + ["unknown"] * 6),
                 " | ".join(["map", tag(agent)] + ["unknown"] * 3)]
     by_tool, reads, maps = found
     held = carried(events) if events is not None else {}
@@ -923,15 +1054,23 @@ def green(event, result):
         return False
     if LOGGED.search(command):  # the status is printed, the call itself does not fail
         return not result["error"] and result["tail"] == "0"
-    return bool(TESTS.search(command)) and not result["error"]
+    return bool(TESTS.search(command)) and not result["error"] \
+        and any(test_run(run) for run, _ in simple(command))
 
 
 def test_run(run):
     """True for a simple command (`simple`'s) that runs a test: `TESTS` in its words before a
     redirection, not one of the commands that change a file by their own words."""
     words = next((run[:at] for at, w in enumerate(run) if operator(w)), run)
-    return os.path.basename(run[0]) not in SEDS + ("perl", "tee", "mv", "cp", "git", "patch") \
+    return os.path.basename(run[0]) not in SEDS + ("perl", "tee", "mv", "cp", "git", "patch",
+                                                   "echo", "printf") \
         and bool(TESTS.search(" ".join(words)))
+
+
+def tee_of_test(found, at):
+    """True for a `tee` simple command right after a test run: `pytest | tee out.txt` writes
+    the test's output, no change of its own."""
+    return at > 0 and os.path.basename(found[at][0][0]) == "tee" and test_run(found[at - 1][0])
 
 
 def tested_after(command):
@@ -941,7 +1080,7 @@ def tested_after(command):
     (`python3 -m pytest` beside a Python edit)."""
     found = simple(command)
     at = max((at for at, (run, values) in enumerate(found) if changed(run, values, command)
-              and not test_run(run)), default=-1)
+              and not test_run(run) and not tee_of_test(found, at)), default=-1)
     rest = " ; ".join(" ".join(run) for run, _ in found[at + 1:])
     return bool(TESTS.search(rest) or LOGGED.search(rest))
 
