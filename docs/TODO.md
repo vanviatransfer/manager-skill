@@ -2298,3 +2298,73 @@ Why: every action rescans every C/C++ file, about 6 to 8 MB of source a second o
   linking, class detection and the near-match fallback).
 - **Measured.** In an open-source game engine, its vendored folder is 4,597 of 8,371 C/C++
   files; with it skipped, `query` goes from 27.3 s to about 10 s.
+
+### 47. Agent continuity and text accuracy (plugin 0.9.30)
+
+Why (measured in real sessions): subagents write only the 5-minute prompt cache, so a resume of a
+large agent after more than 5 minutes re-writes its whole context (one implementer was resumed at
+159k after 16 minutes); hundreds of re-reads of unchanged files, mostly through Bash, cost more
+than the code map saved; an accidental stop cancelled background workers for good and another
+ended `completed` with no hand-back; 11 of 18 CHANGES REQUIRED phases in 0.9.x records were about
+written text, not code, and owner words from a brief's `Rulings` leaked into plan decisions.
+
+- **Agents.** worker, researcher, reviewer and fallback: `query` / `explore` / `calls` before
+  grep, read by line range, never re-read an unchanged file. worker: long commands in the
+  background with a log and an exact end marker, no polling, every wait loop with a timeout; WIP
+  commits at milestones on its own branch, naming the next step; a named brief file read first.
+  worker's and researcher's descriptions ask for the brief as a file path.
+- **No report.** `references/no-report.md` names a resume refused because the agent "was stopped
+  and won't be resumed" and a `completed` agent with no hand-back and an empty output file; after
+  an interrupted orchestrator turn, check which agents are alive and tell the owner first.
+- **Implementer brief** (ceiling 1357 -> 1467 words, owner-approved): step 5 searches the plan,
+  vault and rules-named docs for an old statement the diff changes and checks each new statement
+  against its source; a `Claims checked` report field; owner words in `Rulings` are quoted only in
+  the phase's own row (`owner-decisions.md`: a quoted answer's Decided move goes in that
+  dispatch's `Plan records`); the `Fix round` field carries `earlier:` rounds from the review
+  ledger and the PR's commits (one clause in dispatch.md's Rotation); a long validation runs in
+  the background and is waited for once, never polled, and multi-line scripts are written to a
+  file and run, not inlined as a heredoc (one implementer spent about 3,000 s in poll loops).
+- **Resume nudge** (default on, `MANAGER_RESUME_NUDGE=off`): a PreToolUse hook on SendMessage
+  blocks once per session and target a message to an agent that ended its turn at 150k or more,
+  or above 100k with a return over 5 minutes old (the Rotation numbers); a `Handoff:` message
+  always passes. The input fields (`tool_input.to`, the `subagents/agent-<id>.jsonl` layout) were
+  measured on real sessions, not documented.
+- **usage.py.** The `map` line counts a `codemap.py` call through a variable assigned earlier in
+  the same command; an assignment word alone is no call; one Bash call is one map call at most,
+  judged at its first `codemap.py` word. The `reads` line gets a trailing `bash re-reads
+  unchanged` field. Review notes from 0.9.29: `pytest | tee out.txt` is its own green; an echoed
+  test word (`echo "import pytest" > test_x.py`) is no test run; `/c/temp/` is temp; `env -u X`
+  and `xargs -I {}` option values are no commands; `perl -V:i` is no `-i`; variable expansion is
+  capped (256 variables, 4,096 characters each) and leading assignments are walked linearly. On
+  this repository's own transcripts (one session, 122 agents): output without flags
+  byte-identical; with every flag, every line but `map` and `reads` identical; every `reads` line
+  is the old one plus the new field; 24 of 122 `map` lines changed, all from calls through a
+  variable (`S=.../codemap.py; python3 $S build`) now counted, and assignment words or
+  here-document script text naming `codemap.py` no longer counted.
+- **Code map.** `operator new` and `operator delete` no longer match `operator new[]` /
+  `operator delete[]`; outside git the vendored and Unreal counts say `files`, not `tracked
+  files`. The rules block is `v3`: `explore` and `calls`, reads by range, a brief file for long
+  work and a fresh agent over a large resume; the start hook names the `rules-hint` update.
+  Old against new `build`/`query`/`explore`/`calls` output on seven local trees: five
+  identical (one outside git, without vendored folders, so the `files` wording is not shown
+  there; a test covers it); this repository and a 14k-file C++ tree differ only in `operator
+  new`/`delete` occurrence counts and one possible line (5 and 2 diff lines).
+- **Known misses.** usage.py follows no variable across Bash calls (a call's shell starts without
+  them), counts a `sed -n` of `codemap.py` itself as a map call, and matches Bash re-reads by
+  exact command text; the resume nudge cannot see a message's cost when the target transcript
+  sits elsewhere, and a target interrupted mid-tool reads as running.
+
+### 48. Planned for 0.9.31
+
+- A standard-library run-record format checker, run at run close through `final-report.md`,
+  checking only the existing `run-record.md` rules.
+- Whether that checker can also flag review-ledger comments not in the `review-ledger <run-id>
+  round <k>:` form.
+- Rules from a pending cost analysis of long implementers with a repeated error signature.
+- A re-read nudge hook, decided only after the new Bash re-read numbers (`reads` line, last
+  field) exist from real runs.
+- usage.py's error signature is too coarse: every failing Bash call becomes `Exit code N`.
+- Batching independent reads and searches into one turn.
+- Running the full test suite once at the end, not after every change.
+- Measuring the implementer's `autoCompactWindow`.
+- A late integration that forces a full re-validation.

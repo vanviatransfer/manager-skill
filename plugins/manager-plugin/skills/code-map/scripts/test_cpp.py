@@ -553,6 +553,12 @@ class CppTest(unittest.TestCase):
         self.assertEqual(codemap.name_word("operator-").findall(
             "operator--() operator->() operator-=(a) operator-(a)"), ["operator-"])
         self.assertEqual(codemap.name_word("f").pattern, r"(?<!\w)f(?!\w)")
+        # 0.9.30: `operator new` and `operator new[]` (also `delete`) are two operators.
+        self.assertEqual(codemap.name_word("operator new").findall(
+            "operator new(n) operator new[](n) operator new [](n) operator newer"),
+            ["operator new"])
+        self.assertEqual(codemap.name_word("operator delete[]").findall(
+            "operator delete(p) operator delete[](p)"), ["operator delete[]"])
 
     def test_macro_call_before_the_name(self):
         cf = codemap.CppFile("hb.c", "static inline void HB_PRINTF_FUNC(7, 8)\n"
@@ -1019,6 +1025,29 @@ class VendoredTest(unittest.TestCase):
         self.assertNotIn("vendored", page)
 
 
+    def test_outside_git_the_files_are_not_tracked(self):
+        """0.9.30: outside git the vendored and Unreal counts say `files`, not `tracked
+        files` (counted on disk)."""
+        tmp = portability.temp_dir()
+        self.addCleanup(tmp.cleanup)
+        root = tmp.name
+        for rel in ("vendor/a.c", "vendor/b/c.c"):
+            write(root, rel, "int x;\n")
+        found = codemap.vendored_info([], (root, ["vendor"]))
+        self.assertEqual(found, (2, ["vendor"], "files"))
+        self.assertEqual(codemap.vendored_line(found),
+                         "Not scanned: vendored folders (2 files: `vendor/`).")
+        unreal = {"projects": ["G.uproject"], "plugins": [], "modules": [], "assets": 3,
+                  "excluded": 4}
+        lines = codemap.cpp_sections({}, unreal, found)
+        self.assertIn("Not scanned: `Binaries/`, `Intermediate/`, `Saved/`, "
+                      "`DerivedDataCache/`, `.vs/` of the project and its plugins (4 files).",
+                      lines)
+        self.assertIn("Binary assets (`.uasset`, `.umap`: 3 files) are never read: Blueprint "
+                      "and level references to C++ are not seen.", lines)
+        self.assertNotIn("tracked", " ".join(codemap.cpp_sections({}, unreal, found)))
+        self.assertIn("(4 tracked files)", " ".join(codemap.cpp_sections({}, unreal, (0, []))))
+
     def test_nested_in_a_skipped_folder(self):
         page = self.build((("app/main.py", "import os\n"), ("dist/vendor/x.js", "var x;\n"),
                            ("lib/vendor/y.c", "int y;\n")))
@@ -1038,8 +1067,8 @@ class VendoredTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         with open(os.path.join(tmp.name, "docs", "code-map.md"), encoding="utf-8") as fh:
             page = fh.read()
-        self.assertIn("Not scanned: vendored folders (4 tracked files: `app/vendor/`, "
-                      "`third_party/`, `vendor/`).", page)
+        self.assertIn("Not scanned: vendored folders (4 files: `app/vendor/`, "
+                      "`third_party/`, `vendor/`).", page)  # on disk: none tracked (0.9.30)
 
 
 class ScaleTest(unittest.TestCase):

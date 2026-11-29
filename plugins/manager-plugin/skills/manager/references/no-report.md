@@ -1,9 +1,18 @@
 # No report from an implementer
 
 Read by the manager skill at loop step 2 when an implementer ends with no report at all (an error,
-a crash or a usage limit).
+a crash, a stop or a usage limit).
 
-Resume it once. If that
+No report also covers two cases that look like an ending: a resume the harness refuses because the
+agent "was stopped and won't be resumed" (an interrupt, e.g. the owner's stop button), and an agent
+that ends `completed` with no hand-back or report and an empty output file. Neither is ever
+counted as done. Any replacement below gets the same brief file.
+
+After an interrupted orchestrator turn, before acting: check which in-flight agents are still
+alive (ListAgents, or one resume each), tell the owner which stopped and what each relaunch will
+be, then follow this file for each stopped one.
+
+Resume it once (skip this when the harness says it won't be resumed). If that
 fails, judge from facts, not its last words. Fetch `<branch>` (`github-backends.md`, **Fetching a
 branch**), then the shared checkout:
 a dirty tree (whoever left it) or local commits on no remote ref (`git log --oneline HEAD

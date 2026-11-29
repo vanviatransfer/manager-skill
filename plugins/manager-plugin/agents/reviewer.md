@@ -15,4 +15,9 @@ ones the dispatch's `Project rules` field lists, as the brief says (a manual rev
 the repository under review, its `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`,
 `.claude/rules/*.md` and the files they import with `@path`).
 
+The absolute `codemap.py` command comes in your start context and in hook messages; run a hook's
+command before searching again. Never search the disk for plugin scripts. Before grep: `codemap.py
+query <name>` finds a definition, `explore` a file's or symbol's structure, `calls` its callers.
+Read large files by line range; never re-read a file that has not changed since you read it.
+
 State lives in git and the plan; after a compaction, re-derive it from them.

@@ -178,7 +178,10 @@ gives what it spent after its last edit passed a test command. All heuristics ar
 script's docstring; none prints inputs or paths. Since 0.9.28 a Bash edit (`sed -i`, a redirect or
 heredoc into a file, a Python write) counts as an edit, and the `--prefix` share is the first
 request times the requests over the input (an upper bound, at most 100; the line had no consumer).
-Since 0.9.29 a Bash call is its own green only when its test runs after its edit.
+Since 0.9.29 a Bash call is its own green only when its test runs after its edit. Since 0.9.30
+the `reads` line ends with Bash re-reads of an unchanged file (the same `cat`, `sed -n` or `tail`
+text again, no edit of that path between), and the `map` line counts a `codemap.py` call made
+through a variable set earlier in the same command (`CM="py -3 .../codemap.py"; $CM query x`).
 
 Two things learn from the record:
 
@@ -344,7 +347,10 @@ project only; `/mcp enable <name>` undoes it).
 Outside the manager loop too, with or without a living plan: when a session sends an agent, the
 plugin's restricted agents replace `general-purpose` — `manager-plugin:worker` for a task that
 changes files (implement, fix, refactor, docs, tests, a PR), `manager-plugin:researcher` for
-read-only research, `manager-plugin:reviewer` for an independent review. Measured once in one
+read-only research, `manager-plugin:reviewer` for an independent review. For long or costly work,
+write the worker's brief to a file and send its path: a stopped worker can be relaunched with it
+verbatim, and the worker commits WIP at milestones on its own branch, runs long commands in the
+background with a log and an end marker, and reads the brief first. Measured once in one
 session: `worker` started with about 9k tokens, `reviewer` about 10k, `fallback` about 14k and
 `general-purpose` about 77k.
 
@@ -406,6 +412,23 @@ self-training skill, it adds one line to the session's and every subagent's cont
 Elsewhere it prints nothing. The line carries only paths, no instruction about the work, so it
 doesn't touch a reviewer's independence. The rules block in `AGENTS.md`/`CLAUDE.md` keeps naming
 the skill, never a path: a plugin path is machine- and version-specific.
+
+**Resume nudge** (`PreToolUse` on SendMessage; `hooks/manager-resume-nudge.sh` with
+`skills/manager/scripts/resume_nudge.py`; every session, not only manager runs). A subagent writes
+only the 5-minute prompt cache, so a message that resumes one after its turn ended can re-write its
+whole context. When the message's target agent (`tool_input.to`, else `recipient`) has ended its
+turn (its last request calls SubagentHandback or stopped for a reason other than a tool call) and
+that request held 150,000 tokens or more, or more than 100,000 with the return over 5 minutes old
+or untimed (the manager's **Rotation** numbers), the hook blocks the message once per session and
+target (exit 2, one line: the target's context and age, that a resume re-writes its cache, and to
+prefer a fresh agent with a brief file or handoff note); sending the same message again goes
+through. A message that starts with `Handoff:` (the Rotation rule's request for a handoff note)
+always passes. It reads only the end of the target's transcript
+(`<session transcript>/subagents/agent-<id>.jsonl`, a layout seen on Linux and Windows, not in
+Claude Code's docs), keeps its once-per-target marker in the search nudge's folder under the OS
+temp dir, and is silent with no Python, no transcript, a running target, a non-agent target (a
+pipe, a session, a name) or any error. `MANAGER_RESUME_NUDGE=off` among the environment's
+variables turns it off.
 
 Three more hooks act only inside a manager run. Once a run's model strategy is settled, the
 manager writes a marker file, `~/.claude/manager-runs/active/<session id>`, and keeps the run's
@@ -501,6 +524,12 @@ Update later in two steps: `claude plugin marketplace update vanvia-manager` ref
 listing only, and `claude plugin update manager-plugin@vanvia-manager` installs the new version
 (add `--scope project` or `--scope local` for an install at that scope; without `--scope` it
 detects the scope), then asks for a restart.
+
+**0.9.30** adds a hook (the SendMessage resume nudge) and changes the agents and the code-map rules
+block (`v3`): after updating, restart open sessions ([below](#restart-after-update)); a session
+started in a repository with an older block then names the `rules-hint` command that updates it.
+
+<a id="restart-after-update"></a>
 
 **After an update, restart open sessions.** A session loads the plugin's hooks and agents when it
 starts; one that was already open keeps the old ones (a session started before 0.9.6 had no scan
@@ -604,7 +633,8 @@ rules and secret-file patterns follow ideas from
 Tests for the code-map script:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/code-map/scripts`.
 Tests for the plugin hooks (subagent spawns, code-map commit check, map-first nudge, scan guard and
-start paths, rules-block version hint, the manager-run compaction and context hooks), for the size
+start paths, rules-block version hint, the manager-run compaction and context hooks, the
+SendMessage resume nudge, the agents' default rules), for the size
 ceilings of the manager skill, both briefs and the code-map skill, and for the shell commands the
 manager skill, its references and its briefs give:
 `python3 -m unittest discover -s plugins/manager-plugin/hooks`.

@@ -20,7 +20,9 @@ repository's `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`, `.claude/rules/*.md`
 they import with `@path`).
 
 The absolute `codemap.py` and `skilltrain.py` commands come in your start context and in hook
-messages; run a hook's command before searching again. Never search the disk for plugin
-scripts.
+messages; run a hook's command before searching again. Never search the disk for plugin scripts.
+Before grep: `codemap.py query <name>` finds a definition, `explore` a file's or symbol's structure,
+`calls` its callers. Read large files by line range; never re-read a file that has not changed since
+you read it.
 
 State lives in git and the plan; after a compaction, re-derive it from them.
