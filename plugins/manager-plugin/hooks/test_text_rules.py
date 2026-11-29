@@ -66,6 +66,12 @@ class TextAccuracyTest(unittest.TestCase):
         self.assertIn("never a transcript; its `earlier:` part: this phase's earlier rounds, "
                       "from the review ledger and the PR's commits.", self.texts["dispatch.md"])
 
+    def test_long_validation_runs_in_the_background(self):
+        self.assertIn("A run that may take minutes goes in the background, output to its log; "
+                      "wait once for its completion notification, never a sleep, `until` or "
+                      "`tail` poll. Write a multi-line script with Write and run the file, not an "
+                      "inline heredoc.", self.brief)
+
     def test_reviewer_brief_unchanged_by_this_rule(self):
         self.assertNotIn("Claims checked", self.texts["reviewer-brief.md"])
 

@@ -404,8 +404,8 @@ class SizeCeilingTest(unittest.TestCase):
         """0.9.14 added the 30-word zero-tests rule to each brief (1327 -> 1357, 1347 -> 1377).
         0.9.30 added the implementer's text-accuracy rules (step 4's `Rulings` scope, step 5's
         old-statement search and backing check, the `Claims checked` field, the `Fix round`
-        field's `earlier:` rounds: 1337 -> 1426)."""
-        for name, words in (("implementer-brief.md", 1426), ("reviewer-brief.md", 1377)):
+        field's `earlier:` rounds, step 5's background runs and script files: 1337 -> 1467)."""
+        for name, words in (("implementer-brief.md", 1467), ("reviewer-brief.md", 1377)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):
