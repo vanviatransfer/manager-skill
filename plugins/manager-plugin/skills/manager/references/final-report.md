@@ -12,12 +12,14 @@ return's `Risks:` line is not `none` (the working-notes line step 2 keeps).
 Retro switch `on` and a run record written: after its last `summary:` line, run `<python>
 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <record> --usage <file> --ledger <file>` (`--usage`:
 `usage.py`'s output for this run's agents; `--ledger`: this run's PR comment bodies from the
-GitHub backend; both files outside every repository). It prints one line per break of
+GitHub backend; both files outside every repository; add `--no-marker` only when this run wrote
+no **Run marker** file, so no `orchestrator` line is due). It prints one line per break of
 `references/run-record.md`'s format (and ledger comments not in `review-ledger <run-id> round
 <k>:` form), nothing when clean. Fix each record line it names, through Bash, in this run's
 record only (never an earlier run's), and run it once more. A ledger comment it names goes under
 unresolved risks (the brakes count those lines; post no second copy), as does what still stays
 (no run marker: no `orchestrator` line).
+
 Final report, compact: phases landed (PR, merged SHA); phases blocked and why; the model strategy
 used and any model concerns; the plugin version; by the retro switch's line (step 0 item 1):
 `on` → the run record path, or that no record was written and why; `off` → nothing about a

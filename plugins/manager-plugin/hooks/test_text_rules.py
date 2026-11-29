@@ -81,21 +81,23 @@ class TextAccuracyTest(unittest.TestCase):
 
 
 class ReviewerValidationTest(unittest.TestCase):
-    """0.9.31: the reviewer starts one background validation script right after the SHA check,
-    reads the diff by path with a notes file, and keeps every earlier validation rule."""
+    """0.9.31: the reviewer runs the validation from one background script in the place it
+    chose, reads the diff by path with notes outside the repo, and keeps every earlier
+    validation rule."""
 
     def setUp(self):
         self.brief = manager_texts()["reviewer-brief.md"]
 
     def test_one_background_script(self):
-        self.assertIn("After the SHA check below, one background script installs what is needed "
-                      "and runs every required command (in parallel only if they share no port, "
-                      "stub, install dir or DB) into one summary of exit codes and log paths; "
-                      "review meanwhile, read it once when notified; never poll.", self.brief)
+        self.assertIn("Run in the first place that works, from one background script (in parallel "
+                      "only if sharing nothing) writing one summary of exit codes and logs; "
+                      "review meanwhile, read it when notified; never poll: 1. the shared "
+                      "checkout,", self.brief)
+        self.assertNotIn("SHA check below", self.brief)
 
     def test_diff_by_path_with_notes(self):
-        self.assertIn("Diff: `--stat` first, then every hunk by path, keeping a notes file "
-                      "(findings, files done) to resume from after a compaction.", self.brief)
+        self.assertIn("Diff: `--stat` first, then every hunk by path; resume after a compaction "
+                      "from notes outside the repo (findings, files done).", self.brief)
 
     def test_earlier_rules_kept(self):
         for needle in ("You are a new, independent reviewer of exactly the Candidate SHA",
@@ -120,10 +122,10 @@ class OrchestrationTest(unittest.TestCase):
         self.texts = manager_texts()
 
     def test_validation_env_is_settled_before_dispatch(self):
-        self.assertIn("Validation env: <environment-gated commands (DB, Docker, services): "
-                      "available | not here: why | none>", self.texts["reviewer-brief.md"])
-        self.assertIn("A command `Validation env` marks `not here`: `not run: <its why>`.",
+        self.assertIn("Validation env: <available | not here: why | none>",
                       self.texts["reviewer-brief.md"])
+        self.assertIn("(e.g. HEAD ≠ candidate, dirty tree, command unavailable, `Validation env`: "
+                      "not here)", self.texts["reviewer-brief.md"])
         self.assertIn("Before the dispatch, settle whether each environment-gated required "
                       "command (a DB, Docker, a service, credentials) can run here",
                       self.texts["review-round.md"])
@@ -141,6 +143,13 @@ class OrchestrationTest(unittest.TestCase):
         self.assertIn("An exclusive resource you need (a lock, a Docker stack, a shared DB, a "
                       "port) held by another agent: hand back at once, naming the holder.",
                       worker)
+
+    def test_a_held_resource_is_no_blocked_phase(self):
+        """The implementer's hand-back for a held resource goes to **Exclusive resources**."""
+        self.assertIn("`BLOCKED` (technical) → a resource held by another agent: "
+                      "`references/dispatch.md` **Exclusive resources** (wait for the holder, "
+                      "then resume), never a blocked phase;", self.texts["verify-candidate.md"])
+        self.assertIn("wait for that one's hand-back, then resume", self.texts["dispatch.md"])
 
     def test_integration_runs_the_full_validation_once(self):
         self.assertIn("An integration gets targeted tests plus one full validation run, never "

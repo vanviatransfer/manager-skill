@@ -2,7 +2,7 @@
 """record_check: flags where a run record breaks the format `references/run-record.md` sets.
 
 Usage:
-  record_check.py RECORD [--usage FILE] [--ledger FILE]
+  record_check.py RECORD [--usage FILE] [--ledger FILE] [--no-marker]
 
 Reads the files, writes nothing and never edits the record: it checks only the rules that file
 already states, at run close (`references/final-report.md`), and invents none. One line per
@@ -27,8 +27,9 @@ The rules, by name:
   questions <n>`).
 - missing-summary: no `summary:` line; phase-after-summary: a phase line after the last one (the
   rules ask for a new `summary:` line then).
-- missing-orchestrator: no `usage | orchestrator | ...` line (the rules' exception, no run
-  marker, is still reported: say so in the final report).
+- missing-orchestrator: no `usage | orchestrator | ...` line, unless `--no-marker` says the run
+  wrote no **Run marker** file (the rules' exception: no marker, no `orchestrator` line). The
+  record itself has no sign of that, so the caller says it.
 - missing-agent (`--usage FILE`: `usage.py` output for the run's agents): an agent of a `usage`
   line there with no `usage` line in the record; the line number is the usage file's.
 - ledger (`--ledger FILE`: the run's PR comment bodies, pasted): a line that starts, after
@@ -37,6 +38,8 @@ The rules, by name:
   REQUIRED | INTEGRATE> at <sha>; blockers: <...>[; same]` nor `review-ledger <run-id> blocked:
   <...>`. A ledger comment whose first words are something else (`Round 2: review-ledger ...`)
   is not seen: the check finds drifted ledger lines, not every comment that should be one.
+Every pattern is anchored or starts only where a run of digits starts, so a long line (pasted
+comments) costs time linear in its length.
 """
 import argparse
 import re
@@ -53,6 +56,9 @@ TAG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*$")
 TOTAL = r"(?:\d+(?: \(\+\d+ unknown\))?|unknown)"
 SUMMARY = re.compile(r"summary: phases landed \d+, blocked \d+; context impl %s, review %s; "
                      r"compactions \d+; owner questions \d+$" % (TOTAL, TOTAL))
+# `(?<!\d)`: a digit run is tried from its first digit only (linear on a long run of digits).
+SUMMARY_BAD = re.compile(r"~|\?|(?<!\d)\d+(?:\.\d+)?[kKmM]\b|\d\.\d")
+LEDGER_END = "`*_"
 LEDGER_START = re.compile(r"[\s>*_`#]*review[- ]ledger\b", re.I)
 LEDGER = re.compile(r"review-ledger \S+ (?:round \d+: (?:PASS|PASS WITH NOTES|CHANGES REQUIRED|"
                     r"INTEGRATE) at [0-9a-f]{7,40}; blockers: \S.*?(?:; same)?|blocked: \S.*)$")
@@ -69,8 +75,9 @@ def numbers(value, splitter):
     return [part for part in parts if not NUMBER.match(part)] if parts else [value]
 
 
-def check_record(lines):
-    """[(line number, rule, text)] for a record's lines (without line ends)."""
+def check_record(lines, no_marker=False):
+    """[(line number, rule, text)] for a record's lines (without line ends); `no_marker`: the run
+    wrote no run marker, so no `orchestrator` line is due."""
     found, summaries, phases, agents = [], [], [], set()
     if not lines or not HEADER.match(lines[0]):
         found.append((1, "header", lines[0] if lines else ""))
@@ -84,7 +91,7 @@ def check_record(lines):
         if line.startswith("summary:"):
             summaries.append(number)
             if not SUMMARY.match(line):
-                bad = re.search(r"~|\?|\d+(?:\.\d+)?[kKmM]\b|\d\.\d", line)
+                bad = SUMMARY_BAD.search(line)
                 found.append((number, "integer" if bad else "summary-format", line))
         elif parts[0] == "usage" and len(parts) == USAGE_FIELDS:
             agents.add(parts[1])
@@ -107,7 +114,7 @@ def check_record(lines):
         found.append((len(lines) or 1, "missing-summary", "no summary: line"))
     elif phases and phases[-1] > summaries[-1]:
         found.append((phases[-1], "phase-after-summary", lines[phases[-1] - 1]))
-    if "orchestrator" not in agents:
+    if "orchestrator" not in agents and not no_marker:
         found.append((len(lines) or 1, "missing-orchestrator", "no usage | orchestrator line"))
     return found, agents
 
@@ -129,8 +136,11 @@ def check_ledger(lines):
     for number, line in enumerate(lines, 1):
         if not LEDGER_START.match(line):
             continue
-        text = re.sub(r"[\s`*_]+$", "", re.sub(r"^[\s>*_`#]+", "", line))
-        if not LEDGER.match(text):
+        text = re.sub(r"^[\s>*_`#]+", "", line)
+        end = len(text)  # trailing spaces and Markdown signs, by hand: `[...]+$` is quadratic
+        while end and (text[end - 1].isspace() or text[end - 1] in LEDGER_END):
+            end -= 1
+        if not LEDGER.match(text[:end]):
             found.append((number, "ledger", line.strip()))
     return found
 
@@ -147,6 +157,8 @@ def main(argv=None):
     ap.add_argument("record", metavar="RECORD")
     ap.add_argument("--usage", metavar="FILE", help="usage.py output for the run's agents")
     ap.add_argument("--ledger", metavar="FILE", help="the run's PR comment bodies, pasted")
+    ap.add_argument("--no-marker", action="store_true",
+                    help="the run wrote no run marker: no orchestrator line is due")
     args = ap.parse_args(argv)
     try:
         record = load(args.record)
@@ -155,7 +167,7 @@ def main(argv=None):
     except OSError as error:
         print("record_check.py: %s" % error, file=sys.stderr)
         return 2
-    found, agents = check_record(record)
+    found, agents = check_record(record, args.no_marker)
     report = [(args.record, item) for item in found]
     if usage is not None:
         report += [(args.usage, item) for item in check_usage(usage, agents)]

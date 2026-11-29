@@ -1417,6 +1417,18 @@ class Release0931Test(Fixture):
             bash(16, "b5", "cd /r/x && cat f.py", "x"))  # changed by b4: no re-read
         self.assertEqual(out, ["reads | w1 | 0 | 0 | 0 | 4 | 4 | 1"])
 
+    def test_cd_to_a_variable_is_unknown(self):
+        """`cd "$D"` (or a backtick, `$(...)`) names no known folder: the read keeps the path as
+        written, so an Edit of any folder's `f.py` is its change, as before 0.9.31."""
+        for target in ('"$D"', "$D/sub", "$(pwd)", "`pwd`", "/r/${X}"):
+            self.assertEqual(usage.cd_dir("cd %s && cat f.py" % target), "", target)
+        self.assertEqual(usage.cd_dir('cd /r && cd "$D" && cat f'), "")
+        out = self.out(
+            bash(10, "b1", 'cd "$D" && cat f.py', "x"),
+            used(11, "e1", "Edit", {"file_path": "/real/dir/f.py"}),
+            bash(12, "b2", 'cd "$D" && cat f.py', "x"))  # changed: no re-read
+        self.assertEqual(out, ["reads | w1 | 0 | 0 | 0 | 2 | 2 | 0"])
+
     def test_any_word_naming_the_script_through_a_variable(self):
         for command in ("S=/x/codemap.py; grep -n def $S", "S=/x/codemap.py; sed -n 1,5p $S",
                         "S=/x/codemap.py; echo $S"):

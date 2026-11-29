@@ -5,6 +5,7 @@ import contextlib
 import io
 import os
 import tempfile
+import time
 import unittest
 
 import record_check
@@ -80,6 +81,38 @@ class RecordCheckTest(unittest.TestCase):
                              if not line.startswith(("summary:", "usage | orchestrator")))
         self.assertEqual(self.rules(no_close),
                          (1, ["missing-summary", "missing-orchestrator"]))
+        self.assertEqual(self.rules(no_close, "--no-marker"), (1, ["missing-summary"]))
+
+    def test_no_marker_lets_a_record_without_orchestrator_pass(self):
+        """run-record.md: no run marker -> no `orchestrator` line; the record shows no sign of
+        it, so `--no-marker` says it, and only then the record is clean."""
+        unmarked = GOOD.replace(USAGE % ("orchestrator", "main") + "\n", "")
+        self.assertEqual(self.rules(unmarked), (1, ["missing-orchestrator"]))
+        self.assertEqual(self.rules(unmarked, "--no-marker"), (0, []))
+        self.assertEqual(self.rules(GOOD, "--no-marker"), (0, []))
+
+    def test_long_lines_take_linear_time(self):
+        """A 200k-character line (pasted comments, a runaway field) is checked well under 1 s:
+        no pattern backtracks quadratically."""
+        size = 200000
+        cases = (
+            (record_check.check_record, ["summary: " + "1" * size], True),
+            (record_check.check_record, ["summary: " + "1." * (size // 2)], True),
+            (record_check.check_ledger, ["review-ledger " + " " * size + "x"], True),
+            (record_check.check_ledger, ["review-ledger " + "_* `" * (size // 4) + "x"], True),
+            (record_check.check_ledger,
+             ["review-ledger r round 1: PASS at abcdef1; blockers: " + "; same" * (size // 6)
+              + " x"], False),
+        )
+        for check, lines, flagged in cases:
+            start = time.time()
+            found = check(lines)
+            self.assertLess(time.time() - start, 0.5, lines[0][:30])
+            self.assertEqual(bool(found), flagged, lines[0][:30])
+        self.assertEqual(record_check.check_ledger(
+            ["review-ledger R1 round 1: PASS at 0123abc; blockers: none" + " `*_" * 1000]), [])
+        self.assertEqual(self.rules(GOOD.replace("compactions 1", "compactions 1.5k")),
+                         (1, ["integer"]))
         later = GOOD + ("3 | standard | sonnet/opus | 1 | 50000 | 40000 | PASS | none | none | "
                         "none\n")
         self.assertEqual(self.rules(later), (1, ["phase-after-summary"]))
@@ -139,6 +172,10 @@ class RecordCheckTest(unittest.TestCase):
         final = text("final-report.md")
         self.assertIn('run `<python> "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <record> '
                       '--usage <file> --ledger <file>`', final)
+        self.assertIn("add `--no-marker` only when this run wrote no **Run marker** file, so no "
+                      "`orchestrator` line is due", final)
+        with open(os.path.join(REFS, "final-report.md"), encoding="utf-8") as fh:
+            self.assertIn("`orchestrator` line).\n\nFinal report, compact:", fh.read())
         self.assertIn("in this run's record only (never an earlier run's)", final)
         self.assertIn("At run close, `references/final-report.md` checks this format with "
                       "`scripts/record_check.py`.", text("run-record.md"))

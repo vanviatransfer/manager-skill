@@ -110,11 +110,11 @@ new in 0.9.30, a trailing field: the fields before it are unchanged.)
   (every path). Since plugin 0.9.31 such a change later in the read's own command counts too
   (`cat f; sed -i s/a/b/ f` is no read of an unchanged `f` next time). The paths: the first
   command's words that are no option, option value (`head -n 5`), redirection or `sed` script;
-  after a leading `cd x &&`, relative ones are taken in `x` (`cd x && cat f` reads `x/f`; `cd -` and
-  `cd ~...` leave them as written). A heuristic, like the Read count: a change by another agent or a
-  script is not seen (a re-read too many); the same text reads the same range, a different text of
-  the same range is not
-  matched (a re-read too few).
+  after a leading `cd x &&`, relative ones are taken in `x` (`cd x && cat f` reads `x/f`; `cd -`,
+  `cd ~...` and a target with `$` or a backtick, `cd "$D"`, leave them as written). A heuristic,
+  like the Read count: a change by another agent or a script is not seen (a re-read too many);
+  the same text reads the same range, a different text of the same range is not matched (a
+  re-read too few).
 - map: map queries, Bash calls whose command runs `codemap.py` with the action `query` or
   `mentions` (the first action word after `codemap.py`); other map calls, those with another
   action or none found. One Bash call is one map call at most, judged at its first `codemap.py`
@@ -800,10 +800,11 @@ def read_paths(command):
 
 def cd_dir(command):
     """The folder a leading `cd ... &&` (or several) moves the first command to (`cd x && cat
-    f` reads `x/f`), `` without one; `cd` alone or `cd -` is unknown: ``."""
+    f` reads `x/f`), `` without one; `cd` alone, `cd -`, `cd ~...` or a target with `$` or a
+    backtick (`cd "$D"`, `cd $(pwd)`) is unknown: ``."""
     found, place = words(command), ""
     while len(found) > 2 and found[0] == "cd" and found[2] == "&&":
-        if found[1] == "-" or found[1].startswith("~"):
+        if found[1] == "-" or found[1].startswith("~") or "$" in found[1] or "`" in found[1]:
             return ""
         place = found[1] if found[1].startswith("/") else posixpath.join(place, found[1])
         found = found[3:]

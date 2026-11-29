@@ -24,7 +24,8 @@ After an integration (4a), the base SHA becomes the default head the implementer
 `git merge-base --is-ancestor` confirms it is in the candidate; list the rules files again as on
 it (`references/establish-state.md`, item 3).
 
-`BLOCKED` (technical) → if it is an environment or tooling problem you can repair, repair once and
-resume the same implementer; otherwise mark the phase blocked with a one-line reason (kept for the
-final report and the plan's next PR). A fixable verification problem → send the implementer back
-once with the exact problem.
+`BLOCKED` (technical) → a resource held by another agent: `references/dispatch.md`
+**Exclusive resources** (wait for the holder, then resume), never a blocked phase; an environment
+or tooling problem you can repair: repair once and resume the same implementer; otherwise mark
+the phase blocked with a one-line reason (kept for the final report and the plan's next PR). A
+fixable verification problem → send the implementer back once with the exact problem.

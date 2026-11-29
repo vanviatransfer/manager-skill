@@ -2394,12 +2394,12 @@ by another; 0.9.30 run records broke their own format.
   re-read rule holds again after a compaction. The implementer develops with targeted tests and
   runs the full validation once at the end (and once after an integration). Implementer-brief
   ceiling 1467 -> 1534 words (owner-approved, this text and the resource rule only).
-- **Reviewer validation.** Right after the SHA check one background script installs what is
-  needed and runs every required command (in parallel only when they share no port, stub,
-  install dir or DB) into one summary; the diff is read `--stat` first, then every hunk by path,
-  with a notes file to resume from after a compaction. Every earlier validation rule is kept.
-  The orchestrator settles environment-gated validation before the dispatch (`Validation env`
-  field). Reviewer-brief ceiling 1377 -> 1470 words (owner-approved).
+- **Reviewer validation.** In the place the validation runs, one background script runs every
+  required command (in parallel only when they share nothing) into one summary; the diff is
+  read `--stat` first, then every hunk by path, with notes outside the repo to resume from after
+  a compaction. Every earlier validation rule is kept. The orchestrator settles
+  environment-gated validation before the dispatch (`Validation env` field). Reviewer-brief
+  ceiling 1377 -> 1435 words (owner-approved, about +60).
 - **Orchestrator.** Agents needing the same exclusive resource run one at a time, and worker and
   implementer hand back at once naming the holder; an integration gets targeted tests plus one
   full run; a validation-only re-review of a large or cold reviewer goes to a new reviewer.
