@@ -1342,5 +1342,87 @@ class Release0930Test(Fixture):
         self.assertNotIn("A", values)
 
 
+class Release0931Test(Fixture):
+    """Plugin 0.9.31: a bare `Exit code N` first line is no error signature, and the 0.9.30
+    review notes on Bash re-reads (a read's own later change, `../` paths, `cd x && cat f`) and
+    on map words through a variable."""
+
+    def out(self, *groups, flag="--tools", kind="reads", name="w1"):
+        self.agent(self.new, name, "manager-plugin:worker", groups)
+        return [line for line in lines(SESSION, name, flag) if line.startswith(kind + " ")]
+
+    def test_bare_exit_code_is_no_signature(self):
+        def fail(at, key, command, said):
+            return ask(at, "q" + key, 100, 5, (key, "Bash", {"command": command})) \
+                + reply(at + 1, key, said, error=True)
+        out = self.out(
+            other(0),
+            fail(10, "a", "pytest -q", "Exit code 1\nE   ImportError: no module x"),
+            fail(20, "b", "pytest -q", "Exit code 2\n\nNameError: y is not defined"),
+            fail(30, "c", "npm test", "Exit code 1\nE   ImportError: no module x"),  # another word
+            fail(40, "d", "cd /r && pytest -x", "Exit code 1\nE   ImportError: no module x"),
+            fail(50, "e", "git push", "Exit code 128"), fail(60, "f", "git pull", "Exit code 1"),
+            fail(70, "g", "make", "make: *** [all] Error 2"),
+            fail(80, "h", "make -k", "make: *** [all] Error 3"),  # a repeat: no bare first line
+            ask(90, "qz", 100, 5), flag="--streaks", kind="errors")
+        # d repeats a (`pytest` and the same line, digits and names aside); f repeats e (`git`,
+        # no line after); h repeats g. Requests after the first repeat's result (at 41): qe..qz.
+        self.assertEqual(out, ["errors | w1 | 8 | 5 | 3 | 5"])
+        self.assertEqual(usage.signature("Bash", "Exit code 1", "Error: 'x' at /a/b.py:3",
+                                         "timeout 60 /usr/bin/python3 t.py"),
+                         ("Bash", "pythonN Error: Q at P:N"))
+        self.assertEqual(usage.signature("Bash", "Exit code 1"), ("Bash", "Exit code N"))
+        self.assertEqual(usage.signature("Bash", "Exit code 1 and more"),
+                         ("Bash", "Exit code N and more"))  # not bare: as before
+
+    def test_a_reads_own_later_change(self):
+        out = self.out(
+            bash(10, "b1", "cat a.py; sed -i s/x/y/ a.py", "x"),
+            bash(11, "b2", "cat a.py; sed -i s/x/y/ a.py", "x"),  # a.py changed since b1
+            bash(12, "b3", "cat b.py && echo z >> b.py", "x"),
+            bash(13, "b4", "cat b.py && echo z >> b.py", "x"),  # b.py changed since b3
+            bash(14, "b5", "cat c.py; git stash", "x"),
+            bash(15, "b6", "cat c.py; git stash", "x"),  # every path may have changed
+            bash(16, "b7", "cat d.py; ls", "x"), bash(17, "b8", "cat d.py; ls", "x"))  # again
+        self.assertEqual(out, ["reads | w1 | 0 | 0 | 0 | 8 | 8 | 1"])
+
+    def test_parent_relative_paths_after_an_edit(self):
+        out = self.out(
+            bash(10, "b1", "cat ../src/a.py", "x"),
+            used(11, "e1", "Edit", {"file_path": "/r/src/a.py"}),
+            bash(12, "b2", "cat ../src/a.py", "x"),  # changed since b1: no re-read
+            bash(13, "b3", "cat ./../../src/a.py", "x"),
+            used(14, "e2", "Edit", {"file_path": "C:\\r\\src\\a.py"}),
+            bash(15, "b4", "cat ./../../src/a.py", "x"))  # changed since b3
+        self.assertEqual(out, ["reads | w1 | 0 | 0 | 0 | 4 | 4 | 0"])
+        self.assertTrue(usage.same_file("/r/src/a.py", "../src/a.py"))
+        self.assertTrue(usage.same_file("/r/src/a.py", "lib/../src/a.py"))
+        self.assertFalse(usage.same_file("/r/src/a.py", "../src/b.py"))
+        self.assertFalse(usage.same_file("/r/src/a.py", ".."))
+
+    def test_cd_then_read_is_a_read_in_that_folder(self):
+        self.assertEqual(usage.cd_dir("cd /r/x && cat f"), "/r/x")
+        self.assertEqual(usage.cd_dir("cd /r && cd x && cat f"), "/r/x")
+        self.assertEqual(usage.cd_dir("cd - && cat f"), "")
+        self.assertEqual(usage.cd_dir("cat f"), "")
+        self.assertEqual(usage.placed("f", "/r/x"), "/r/x/f")
+        self.assertEqual(usage.placed("/s/f", "/r/x"), "/s/f")
+        out = self.out(
+            bash(10, "b1", "cd /r/x && cat f.py", "x"),
+            used(11, "e1", "Edit", {"file_path": "/r/y/f.py"}),  # another folder's f.py
+            bash(12, "b2", "cd /r/x && cat f.py", "x"),  # a re-read
+            used(13, "e2", "Edit", {"file_path": "/r/x/f.py"}),
+            bash(14, "b3", "cd /r/x && cat f.py", "x"),  # changed: no re-read
+            bash(15, "b4", "cd /r/x && sed -i s/a/b/ f.py"),
+            bash(16, "b5", "cd /r/x && cat f.py", "x"))  # changed by b4: no re-read
+        self.assertEqual(out, ["reads | w1 | 0 | 0 | 0 | 4 | 4 | 1"])
+
+    def test_any_word_naming_the_script_through_a_variable(self):
+        for command in ("S=/x/codemap.py; grep -n def $S", "S=/x/codemap.py; sed -n 1,5p $S",
+                        "S=/x/codemap.py; echo $S"):
+            self.assertIs(usage.mapped(command), False, command)  # other map calls
+        self.assertIsNone(usage.mapped("S=/x/codemap.py"))
+
+
 if __name__ == "__main__":
     unittest.main()

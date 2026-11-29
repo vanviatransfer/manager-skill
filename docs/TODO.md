@@ -2329,16 +2329,17 @@ written text, not code, and owner words from a brief's `Rulings` leaked into pla
   or above 100k with a return over 5 minutes old (the Rotation numbers); a `Handoff:` message
   always passes. The input fields (`tool_input.to`, the `subagents/agent-<id>.jsonl` layout) were
   measured on real sessions, not documented.
-- **usage.py.** The `map` line counts a `codemap.py` call through a variable assigned earlier in
-  the same command; an assignment word alone is no call; one Bash call is one map call at most,
-  judged at its first `codemap.py` word. The `reads` line gets a trailing `bash re-reads
-  unchanged` field. Review notes from 0.9.29: `pytest | tee out.txt` is its own green; an echoed
-  test word (`echo "import pytest" > test_x.py`) is no test run; `/c/temp/` is temp; `env -u X`
-  and `xargs -I {}` option values are no commands; `perl -V:i` is no `-i`; variable expansion is
-  capped (256 variables, 4,096 characters each) and leading assignments are walked linearly. On
-  this repository's own transcripts (one session, 122 agents): output without flags
-  byte-identical; with every flag, every line but `map` and `reads` identical; every `reads` line
-  is the old one plus the new field; 24 of 122 `map` lines changed, all from calls through a
+- **usage.py.** The `map` line counts a word naming `codemap.py` through a variable assigned
+  earlier in the same command, whatever reads it (a call, a `grep` or `sed` of the script, an
+  `echo` too; corrected in 0.9.31: not only calls); an assignment word alone is no call; one Bash
+  call is one map call at most, judged at its first `codemap.py` word. The `reads` line gets a
+  trailing `bash re-reads unchanged` field. Review notes from 0.9.29: `pytest | tee out.txt` is its
+  own green; an echoed test word (`echo "import pytest" > test_x.py`) is no test run; `/c/temp/` is
+  temp; `env -u X` and `xargs -I {}` option values are no commands; `perl -V:i` is no `-i`; variable
+  expansion is capped (256 variables, 4,096 characters each) and leading assignments are walked
+  linearly. On this repository's own transcripts (one session, 122 agents): output without flags
+  byte-identical; with every flag, every line but `map` and `reads` identical; every `reads` line is
+  the old one plus the new field; 24 of 122 `map` lines changed, all from calls through a
   variable (`S=.../codemap.py; python3 $S build`) now counted, and assignment words or
   here-document script text naming `codemap.py` no longer counted.
 - **Code map.** `operator new` and `operator delete` no longer match `operator new[]` /
