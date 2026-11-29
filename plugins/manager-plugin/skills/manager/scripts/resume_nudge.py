@@ -150,12 +150,16 @@ def line(data, now=None, mark=None):
     age = None if returned is None else now - returned
     if not (size >= FULL or (size > COLD and (age is None or age > CACHE_SECONDS))):
         return None
-    if mark is None:
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "code-map",
-                                        "scripts"))
-        import search_nudge
-        mark = search_nudge.mark
-    if not mark("resume-nudge\0%s\0%s" % (session, agent)):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "code-map",
+                                    "scripts"))
+    import search_nudge
+    mark = search_nudge.mark if mark is None else mark
+    cwd = data.get("cwd")
+    if not isinstance(cwd, str) or not cwd:
+        cwd = os.getcwd()
+    # As the search nudge: no record at or below the repository, the input cwd or this cwd.
+    keep_out = tuple(d for d in (search_nudge.find_top(cwd), cwd, os.getcwd()) if d)
+    if not mark("resume-nudge\0%s\0%s" % (session, agent), keep_out):
         return None
     return LINE.format(agent=agent, age=age_text(age), size=size)
 

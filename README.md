@@ -139,6 +139,8 @@ compactions and owner questions) to `~/.claude/manager-runs/` in your home direc
 your machine, shared by all your projects, outside every repository, and holds no code or file
 contents; delete the folder to reset it (between runs: its `active/` subfolder holds the markers of
 runs in progress, and `notes/` their working notes). It may not persist in cloud sessions.
+At run close the manager checks the record with `record_check.py` (standard library; it only reads),
+which names each line that breaks the record's format and drifted review-ledger comments.
 
 **What a run spent.** An agent's context size is not what it cost, so the record also holds `usage`
 lines. The manager skill's `usage.py` (standard-library Python; it only reads) takes them from the
@@ -182,6 +184,9 @@ Since 0.9.29 a Bash call is its own green only when its test runs after its edit
 the `reads` line ends with Bash re-reads of an unchanged file (the same `cat`, `sed -n` or `tail`
 text again, no edit of that path between), and the `map` line counts a `codemap.py` call made
 through a variable set earlier in the same command (`CM="py -3 .../codemap.py"; $CM query x`).
+Since 0.9.31 a failed Bash call's bare `Exit code N` line no longer makes unrelated failures
+repeats in the `errors` line, and Bash re-reads see a read's own later change, `../` paths and
+`cd x && cat f`.
 
 Two things learn from the record:
 
@@ -202,7 +207,8 @@ Two things learn from the record:
 The main session becomes a thin orchestrator that runs the plan one phase per PR:
 
 1. a fresh **implementer** subagent implements the phase and opens a PR;
-2. a fresh, independent **reviewer** subagent reviews that PR at its exact head SHA;
+2. a fresh, independent **reviewer** subagent reviews that PR at its exact head SHA, running
+   every required validation itself in one background script while it reads the diff by path;
 3. on CHANGES REQUIRED, the same implementer fixes (until it rotates, below) and a new reviewer
    re-reviews;
 4. on PASS, the manager merges, pinned to the reviewed commit, and moves to the next phase. If the
@@ -529,6 +535,9 @@ detects the scope), then asks for a restart.
 block (`v3`): after updating, restart open sessions ([below](#restart-after-update)); a session
 started in a repository with an older block then names the `rules-hint` command that updates it.
 
+**0.9.31** changes the agents and the code-map rules block (`v4`: plan and batch reads, cap
+output, small edits): after updating, restart open sessions and run `rules-hint` again.
+
 <a id="restart-after-update"></a>
 
 **After an update, restart open sessions.** A session loads the plugin's hooks and agents when it
@@ -640,7 +649,7 @@ manager skill, its references and its briefs give:
 `python3 -m unittest discover -s plugins/manager-plugin/hooks`.
 Tests for the self-training-skills script:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/self-training-skills/scripts`.
-Tests for the manager's `usage.py`, on synthetic transcripts:
+Tests for the manager's `usage.py`, on synthetic transcripts, and its `record_check.py`:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/manager/scripts`.
 Tests for the living-plan skill's `plan.py`:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/living-plan/scripts`.

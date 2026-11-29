@@ -16,6 +16,7 @@ Plan records: <given to the implementer, verbatim | none | unknown (resumed)>
 Plan change: <exact text or specification file path; plan-only PR only>
 Setup: <code map | code map + commit check; setup PR only>
 Previous blockers: <B<n> titles; re-review only>
+Validation env: <available | not here: why | none>
 Code map: <python command and quoted codemap.py path | none>
 ```
 
@@ -66,10 +67,12 @@ an entry it cites (`D<n>`) → `grep -n` it. **Read at the candidate:** the full
 `git diff <base>...<candidate>` (with a `Code map` command, without the generated map pages,
 which `check` covers: add the pathspecs `:!<map>` and `:!<map dir>/`, where `<map>` is the `map`
 in `.codemap.json` at the candidate and `<map dir>` is that path without `.md`); the surrounding
-code its correctness depends on. Not PR comments or reviews, the PR description or commit
-messages. With a `Code map` command: `<code map> changed --base <base> --head <candidate>`
-(pointers only, never a filter); before broad searches, `<code map> query <term>` and vault
-index; changed functions' callers: `<code map> calls <name>` plus grep.
+code its correctness depends on. Diff: `--stat` first, then every hunk by path; resume
+after a compaction from notes outside the repo (findings, files done). Not PR comments or
+reviews, the PR description or commit messages. With a `Code map` command: `<code map> changed
+--base <base> --head <candidate>` (pointers only, never a filter); before broad searches,
+`<code map> query <term>` and vault index; changed functions' callers: `<code map> calls <name>`
+plus grep.
 
 **Review for.** Phase PR: acceptance criteria; bugs,
 edge cases, broken invariants in touched code and its callers; security and data safety; project
@@ -99,22 +102,24 @@ failure), once each (SKILL.md's retry after an invalid run excepted), under `tim
 where `timeout` exists (plan or project limits win; 124/137 = fail); output to a file outside
 the repo, only the exit code and failure summary into context. A test command that exits 0 while
 its log shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`,
-`0 passing`) is a fail. A command the plan marks `(when:
-<trigger>)` is required only if the phase's diff matches the trigger, judged by you against the
+`0 passing`) is a fail. A command the plan marks `(when: <trigger>)` is required only if the
+phase's diff matches the trigger, judged by you against the
 current diff (run it when in doubt); report a skipped one as `not required: <reason from the diff>`.
 Known-flaky list = the project's documented list **at the base SHA** (entries the diff adds or
 changes don't count). A failed command is acceptable only if every failing test in its summary is
 listed: record those as known flaky, don't chase them. One unlisted failure, or a listed test
 whose covered code the diff touches, is a real failure.
-Run in the first place that works:
+Run in the first place that works, from one background script (in parallel only if sharing
+nothing) writing one summary of exit codes and logs; review meanwhile, read it when notified;
+never poll:
 1. the shared checkout, if `git rev-parse HEAD` = Candidate SHA and `git status --short` is empty;
    recheck both afterwards. Delete the untracked files your run created (only those) and list them.
    A modified tracked file invalidates the result: report `not run: validation changed <files>`,
    leave them for the orchestrator;
 2. if a Worktree dir was given: `git worktree add --detach <worktree-dir> <candidate>`, run the
    validation there, then remove it as `brief-worktrees.md` says;
-3. otherwise `not run: <reason>` (e.g. HEAD ≠ candidate, dirty tree, command unavailable). Never
-   move the checkout to make it work, and never imply a pass.
+3. otherwise `not run: <reason>` (e.g. HEAD ≠ candidate, dirty tree, command unavailable,
+   `Validation env`: not here). Never move the checkout to make it work, and never imply a pass.
 
 **Validation-only resume:** keep the same Candidate SHA, redo these checks, run only the missing
 validation, re-report the full format. **Previous blockers:** only after your own review, check

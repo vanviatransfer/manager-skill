@@ -61,10 +61,13 @@ Since plugin 0.9.24 each `streaks` line is followed by an `errors` line:
 
 - errors: the tool results with `is_error` (of calls counted). A signature is the tool's name
   and the result's first line with quoted strings, paths, hex ids (6 or more hex digits, with a
-  digit and a letter) and digits replaced by a placeholder; signatures are never printed.
-  repeated errors: those whose signature an earlier error of this agent had (consecutive or
-  not); requests after first repeat: the agent's requests after the first one's result (0
-  without a repeat).
+  digit and a letter) and digits replaced by a placeholder; signatures are never printed. A
+  first line that is only `Exit code N` (how every failed Bash call's result begins) tells no
+  failure from another, so since plugin 0.9.31 such a signature is the tool, the command's first
+  word (found as for searches, below) and the first non-blank line after it (none: that word and the
+  `Exit code N` line). repeated errors: those whose signature an earlier error of this agent had
+  (consecutive or not); requests after first repeat: the agent's requests after the first one's
+  result (0 without a repeat).
 
 With `--tools`, each agent's lines (`usage`, then `streaks` if asked) are followed by where its
 context went (off by default):
@@ -101,13 +104,17 @@ new in 0.9.30, a trailing field: the fields before it are unchanged.)
   by this agent that did not fail and named a path (`cat f`, `sed -n '1,9p' f`, `tail -5 f.log`:
   another range is another text), with no change of that path between them: an Edit, MultiEdit,
   Write or NotebookEdit of it (its path equal to the read's, or ending in `/` and the read's
-  relative path), a Bash change (as `--after-green` finds one) whose command text holds the path
-  or a redirection into it (`>> run.log`: here a log is a change too), or a git `checkout`,
-  `reset`, `rebase`, `merge`, `pull`, `stash`, `switch` or `restore` (every path). The paths: the
-  first command's words that are no option, option value (`head -n 5`), redirection or `sed`
-  script. A heuristic, like the Read count: a change by another agent or a script is not seen (a
-  re-read too many); the same text reads the same range, a different text of the same range is not
-  matched (a re-read too few).
+  relative path, leading `../` steps dropped), a Bash change (as `--after-green` finds one) whose
+  command text holds the path or a redirection into it (`>> run.log`: here a log is a change
+  too), or a git `checkout`, `reset`, `rebase`, `merge`, `pull`, `stash`, `switch` or `restore`
+  (every path). Since plugin 0.9.31 such a change later in the read's own command counts too
+  (`cat f; sed -i s/a/b/ f` is no read of an unchanged `f` next time). The paths: the first
+  command's words that are no option, option value (`head -n 5`), redirection or `sed` script;
+  after a leading `cd x &&`, relative ones are taken in `x` (`cd x && cat f` reads `x/f`; `cd -`,
+  `cd ~...` and a target with `$` or a backtick, `cd "$D"`, leave them as written). A heuristic,
+  like the Read count: a change by another agent or a script is not seen (a re-read too many);
+  the same text reads the same range, a different text of the same range is not matched (a
+  re-read too few).
 - map: map queries, Bash calls whose command runs `codemap.py` with the action `query` or
   `mentions` (the first action word after `codemap.py`); other map calls, those with another
   action or none found. One Bash call is one map call at most, judged at its first `codemap.py`
@@ -115,9 +122,11 @@ new in 0.9.30, a trailing field: the fields before it are unchanged.)
   it). Since plugin 0.9.30 an assignment's word (`CM=/x/codemap.py`) is no call, and a call
   through a variable assigned earlier in the same command counts (`CM="py -3 /x/codemap.py";
   $CM query y`, `"$CM" explore z`, `${CM}`; variables of earlier Bash calls are not followed: a
-  call's shell starts without them). Any word naming `codemap.py` counts, a `sed -n` of the
-  script too; searches, Grep and Glob calls and Bash calls whose first command is
-  `grep`, `rg`, `find` or `git grep`. The first command is the first word after any leading
+  call's shell starts without them). Any word naming `codemap.py` counts, as written or through such
+  a variable, whatever reads it: a `sed -n` or `grep` of the script (`S=/x/codemap.py; grep -n def
+  $S`) and an `echo $S` too, not only calls; searches, Grep and Glob calls and Bash calls whose
+  first command is `grep`, `rg`, `find` or `git grep`. The first command is the first word after any
+  leading
   `cd ... &&`, variable assignments (`A=b`, `A=b;`) and `timeout [options] N` (with an option's
   value word: `-s KILL`, `-k 5`, `--signal KILL`, `--kill-after 5`); a search later in a
   pipeline or after another command is not seen.
@@ -221,6 +230,7 @@ import datetime
 import glob
 import json
 import os
+import posixpath
 import re
 import shlex
 import sys
@@ -788,12 +798,35 @@ def read_paths(command):
     return paths
 
 
+def cd_dir(command):
+    """The folder a leading `cd ... &&` (or several) moves the first command to (`cd x && cat
+    f` reads `x/f`), `` without one; `cd` alone, `cd -`, `cd ~...` or a target with `$` or a
+    backtick (`cd "$D"`, `cd $(pwd)`) is unknown: ``."""
+    found, place = words(command), ""
+    while len(found) > 2 and found[0] == "cd" and found[2] == "&&":
+        if found[1] == "-" or found[1].startswith("~") or "$" in found[1] or "`" in found[1]:
+            return ""
+        place = found[1] if found[1].startswith("/") else posixpath.join(place, found[1])
+        found = found[3:]
+    return place
+
+
+def placed(path, place):
+    """A read's path as seen from the folder its command moved to (`cd_dir`)."""
+    if not place or path.startswith(("/", "~", "\\")) or re.match(r"[A-Za-z]:", path):
+        return path
+    return posixpath.join(place, path)
+
+
 def same_file(edited, read):
     """True when an edit tool's path (absolute) is a Bash read's path (as written: absolute
-    or relative to some folder)."""
-    read = read[2:] if read.startswith("./") else read
-    return bool(read) and (edited == read or edited.endswith("/" + read)
-                           or edited.endswith("\\" + read))
+    or relative to some folder; `../` steps up from some folder too)."""
+    read = posixpath.normpath(read.replace("\\", "/")) if read else read
+    while read.startswith("../"):
+        read = read[3:]
+    edited = edited.replace("\\", "/")
+    return bool(read) and read not in (".", "..") and (edited == read
+                                                       or edited.endswith("/" + read))
 
 
 def rewrites(command, path, change):
@@ -873,7 +906,7 @@ def tools(paths, since=None):
         elif name in EDITS and isinstance(target, str):
             read = {span for span in read if span[0] != target}
             shown_read = {text: paths for text, paths in shown_read.items()
-                          if not any(same_file(target, path) for path in paths)}
+                          if not any(same_file(target, where) for _, where in paths)}
         elif name in ("Grep", "Glob"):
             searches += 1
         command = given.get("command")
@@ -888,15 +921,17 @@ def tools(paths, since=None):
                 if command in shown_read:
                     shown_again += 1
                 elif not error:
-                    paths = read_paths(command)
+                    place = cd_dir(command)
+                    paths = [(path, placed(path, place)) for path in read_paths(command)]
                     if paths:
                         shown_read[command] = paths
-            elif shown_read and resets(command):
+            # A read's own later change counts too: `cat f; sed -i s/a/b/ f`.
+            if shown_read and resets(command):
                 shown_read = {}
             elif shown_read:
                 change = bash_change(command)
                 shown_read = {text: paths for text, paths in shown_read.items()
-                              if not any(rewrites(command, path, change) for path in paths)}
+                              if not any(rewrites(command, path, change) for path, _ in paths)}
     return by_tool, (reads, len(files), again, shown, shown_chars, shown_again), \
         (queries, others, searches)
 
@@ -942,7 +977,8 @@ def timeline(paths, since=None):
     """One conversation's transcript files as events in time order (records without a time
     last, then in file order), or None when no file can be read. Each event is a dict with
     `kind`: `request` (`prompt`, `output`), `call` (`id`, `name`, `input`), `result` (`id`,
-    `chars`, `error`, `head`: its first line, `tail`: its last non-blank line, `uuid`: its
+    `chars`, `error`, `head`: its first line, `after`: the first non-blank line after that,
+    `tail`: its last non-blank line, `uuid`: its
     record's) or `compact` (`kept`: the uuids it preserved). A request, call or result in two
     files counts once, at its first record; `since` as in `read`."""
     requests, calls, results, compactions, opened, seq = {}, {}, {}, [], False, 0
@@ -988,6 +1024,8 @@ def timeline(paths, since=None):
                             "kind": "result", "id": key, "chars": size(done.get("content")),
                             "error": done.get("is_error") is True,
                             "head": said.splitlines()[0] if said else "",
+                            "after": next((part for part in said.splitlines()[1:]
+                                           if part.strip()), ""),
                             "tail": rest[-1].strip() if rest else "", "uuid": record.get("uuid")})
         except OSError:
             continue
@@ -1120,9 +1158,17 @@ NORMAL = ((re.compile(r"\"[^\"]*\"|'[^']*'|`[^`]*`"), "Q"),  # quoted strings
           (re.compile(r"\d+"), "N"))
 
 
-def signature(name, line):
+BARE_EXIT = re.compile(r"\s*Exit code -?\d+\s*$")  # how a failed Bash call's result begins
+
+
+def signature(name, line, after="", command=None):
     """An error's signature: its tool and its first line without quoted strings, paths, hex ids
-    and digits."""
+    and digits. A bare `Exit code N` first line (every failed Bash call's) says nothing of the
+    failure: then the command's first word (as for searches) and the first non-blank line after
+    it, so unrelated failures are no repeats."""
+    if BARE_EXIT.match(line):
+        word = first(command) if isinstance(command, str) else []
+        line = " ".join([os.path.basename(word[0]) if word else "", after or line])
     for pattern, mark in NORMAL:
         line = pattern.sub(mark, line)
     return tag(name), " ".join(line.split())
@@ -1132,12 +1178,14 @@ def error_line(agent, events):
     if events is None:
         return " | ".join(["errors", tag(agent)] + ["unknown"] * 4)
     names, before = counted(events)
+    commands = {e["id"]: e["input"].get("command") for e in events if e["kind"] == "call"}
     seen, errors, repeated, first_repeat = set(), 0, 0, None
     for at, event in enumerate(events):
         if event["kind"] != "result" or not event["error"] or event["id"] not in names:
             continue
         errors += 1
-        mark = signature(names[event["id"]], event["head"])
+        mark = signature(names[event["id"]], event["head"], event["after"],
+                         commands.get(event["id"]))
         if mark in seen:
             repeated += 1
             first_repeat = at if first_repeat is None else first_repeat

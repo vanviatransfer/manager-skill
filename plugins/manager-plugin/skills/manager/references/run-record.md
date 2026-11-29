@@ -60,6 +60,8 @@ Blocker classes are short generic kebab-case tags, no spaces (`locking`, `pii`, 
 and the model strategy in the header, record numbers and tags only: no secrets, code, file contents
 or the owner's words.
 
+At run close, `references/final-report.md` checks this format with `scripts/record_check.py`.
+
 ## Usage lines
 
 A script reads this session's transcripts (writing nothing) and prints one `usage` line per agent,

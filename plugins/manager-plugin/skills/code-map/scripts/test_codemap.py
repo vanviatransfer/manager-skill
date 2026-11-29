@@ -1205,18 +1205,24 @@ class HookTest(unittest.TestCase):
         self.assertNotIn("codemap.py", block, "no path to the script: it differs per machine")
         self.assertTrue(all(len(line) <= 100 for line in codemap.RULES_BLOCK))
 
-    def test_block_v3_lines(self):
+    def test_block_v4_lines(self):
         """0.9.30 (v3): `explore` and `calls` beside `query`, reads by range and no re-read of an
-        unchanged file, a brief file for long work and a fresh agent over a large resume."""
-        self.assertEqual(codemap.RULES_VERSION, 3)
+        unchanged file, a brief file for long work and a fresh agent over a large resume.
+        0.9.31 (v4): the re-read rule holds again after a compaction; reads planned and batched,
+        output capped, edits by Edit or small patches."""
+        self.assertEqual(codemap.RULES_VERSION, 4)
         block = " ".join(" ".join(codemap.RULES_BLOCK).split())
         for needle in ("Its `explore` gives a file's or symbol's structure, `calls` a function's "
                        "callers.", "Read files by line range; never re-read a file that has not "
-                       "changed since you read it.", "For long or costly work, write the brief "
+                       "changed since you read it (again after a compaction).",
+                       "Plan reads first; batch independent reads and searches into one command "
+                       "or one turn of parallel tool calls; cap output (`head`, `cut`, line "
+                       "ranges).", "Edit with Edit or small patches, not whole-file rewrites "
+                       "through inline scripts.", "For long or costly work, write the brief "
                        "to a file and send its path; prefer a fresh agent with that brief over "
                        "resuming one whose context is large."):
             self.assertIn(needle, block)
-        self.assertEqual(len(codemap.RULES_BLOCK), 13)  # 9 in v2
+        self.assertEqual(len(codemap.RULES_BLOCK), 16)  # 9 in v2, 13 in v3
 
     def test_assume_unchanged_and_skip_worktree_never_hide_a_change(self):
         self.opt_in()
