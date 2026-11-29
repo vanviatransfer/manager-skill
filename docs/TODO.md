@@ -2433,7 +2433,7 @@ transcripts, 2 of the 3 remaining repeats); trimming the reviewer brief in 0.9.3
 validation script starts.
 
 - usage.py: when the line after a bare `Exit code N` only opens a traceback, the output's last
-  non-blank line (the exception) signs the error. On the local transcripts (one session, 128
+  non-blank line (usually the exception) signs the error. On the local transcripts (one session, 128
   agents) only those 2 `errors` lines change, each with one more distinct signature and no repeat;
   every other line, with and without flags, is byte-identical to 0.9.32.
 - reviewer-brief.md: the background validation script starts before the diff is read. Ceiling

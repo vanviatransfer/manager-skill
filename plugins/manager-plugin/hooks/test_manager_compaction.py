@@ -408,8 +408,9 @@ class SizeCeilingTest(unittest.TestCase):
         0.9.31 added the implementer's request-economy line (planned, batched reads, capped
         output, small edits) and step 5's targeted tests (1467 -> 1509), then the
         exclusive-resource hand-back (1509 -> 1534); and the reviewer's one-pass validation
-        script, diff by path with notes and the `Validation env` field (1377 -> 1435; owner
-        approved ~+60). 0.9.33 starts that script before the diff (1435 -> 1436, the +60)."""
+        script, diff by path with notes and the `Validation env` field (1376 -> 1435, counted at
+        0.9.30; owner approved ~+60). 0.9.33 starts that script before the diff (1435 -> 1436,
+        the +60)."""
         for name, words in (("implementer-brief.md", 1534), ("reviewer-brief.md", 1436)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 

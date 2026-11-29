@@ -65,9 +65,10 @@ Since plugin 0.9.24 each `streaks` line is followed by an `errors` line:
   first line that is only `Exit code N` (how every failed Bash call's result begins) tells no
   failure from another, so since plugin 0.9.31 such a signature is the tool, the command's first
   word (found as for searches, below) and the first non-blank line after it (none: that word and the
-  `Exit code N` line). repeated errors: those whose signature an earlier error of this agent had
-  (consecutive or not); requests after first repeat: the agent's requests after the first one's
-  result (0 without a repeat).
+  `Exit code N` line); since 0.9.33, when that line only opens a Python traceback, the output's
+  last non-blank line instead (usually the exception). repeated errors: those whose signature an
+  earlier error of this agent had (consecutive or not); requests after first repeat: the agent's
+  requests after the first one's result (0 without a repeat).
 
 With `--tools`, each agent's lines (`usage`, then `streaks` if asked) are followed by where its
 context went (off by default):
@@ -1167,7 +1168,7 @@ def signature(name, line, after="", command=None, tail=""):
     and digits. A bare `Exit code N` first line (every failed Bash call's) says nothing of the
     failure: then the command's first word (as for searches) and the first non-blank line after
     it, so unrelated failures are no repeats; when that line only opens a Python traceback, the
-    output's last non-blank line (the exception) instead."""
+    output's last non-blank line (usually the exception) instead."""
     if BARE_EXIT.match(line):
         word = first(command) if isinstance(command, str) else []
         if TRACEBACK.match(after) and tail:
