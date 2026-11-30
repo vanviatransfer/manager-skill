@@ -1,6 +1,7 @@
 """The agents' default rules from 0.9.30: the code-map line (query / explore / calls before grep,
 read by range, never re-read an unchanged file), the worker's long-job and checkpoint rules, and the
-brief-file clause in the worker's and researcher's descriptions.
+brief-file clause in the worker's and researcher's descriptions; 0.9.35's researcher brief parts
+and self-check.
 python3 -m unittest discover -s <this folder>"""
 import os
 import re
@@ -69,6 +70,36 @@ class AgentRulesTest(unittest.TestCase):
             description = frontmatter(os.path.join(AGENTS, name))["description"]
             self.assertRegex(description, r"brief (?:to|as) a file", name)
             self.assertIn("a stopped %s can be relaunched with it verbatim" % who, description)
+
+    def test_researcher_brief_and_self_check(self):
+        """0.9.35: the description names the brief's parts and the measure-first check; the
+        body says up front when research can't answer the task or it won't fit one report."""
+        description = frontmatter(os.path.join(AGENTS, "researcher.md"))["description"]
+        for needle in ("Give it one main question, the decision it feeds, what is known or ruled "
+                       "out, and a scope one report can hold",
+                       "what only code execution or a computation beyond read-only commands can "
+                       "answer needs a worker, not research"):
+            self.assertIn(needle, description)
+        self.assertIn("If research can't answer its main question (it needs code execution or a "
+                      "computation beyond read-only commands) or its questions won't fit one "
+                      "report, say so in the report's first line with what would "
+                      "answer it, then answer the main question first.",
+                      body("researcher.md"))
+
+    def test_descriptions_are_plain_yaml_scalars(self):
+        """0.9.35: an unquoted frontmatter value holding `: ` or ` #` is not valid YAML (a
+        strict loader fails or cuts it); every agent and skill description stays free of both."""
+        paths = [os.path.join(AGENTS, n) for n in os.listdir(AGENTS) if n.endswith(".md")]
+        skills = os.path.join(os.path.dirname(AGENTS), "skills")
+        paths += [os.path.join(skills, n, "SKILL.md") for n in os.listdir(skills)
+                  if os.path.isfile(os.path.join(skills, n, "SKILL.md"))]
+        self.assertGreaterEqual(len(paths), 10)
+        for path in paths:
+            value = frontmatter(path)["description"]
+            if value.startswith(("'", '"')):
+                continue
+            self.assertNotIn(": ", value, path)
+            self.assertNotIn(" #", value, path)
 
     def test_lines_fit(self):
         for name in os.listdir(AGENTS):

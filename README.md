@@ -356,9 +356,13 @@ changes files (implement, fix, refactor, docs, tests, a PR), `manager-plugin:res
 read-only research, `manager-plugin:reviewer` for an independent review. For long or costly work,
 write the worker's brief to a file and send its path: a stopped worker can be relaunched with it
 verbatim, and the worker commits WIP at milestones on its own branch, runs long commands in the
-background with a log and an end marker, and reads the brief first. Measured once in one
-session: `worker` started with about 9k tokens, `reviewer` about 10k, `fallback` about 14k and
-`general-purpose` about 77k.
+background with a log and an end marker, and reads the brief first. A researcher's brief beyond
+a one-line lookup goes to a file too: one main question, the decision it feeds, what is known and
+a scope one report can hold; what only code execution or a computation beyond read-only
+commands can answer goes to a worker instead, and a researcher says up front when research can't
+answer it.
+Measured once in one session: `worker` started with about 9k tokens, `reviewer` about 10k,
+`fallback` about 14k and `general-purpose` about 77k.
 
 A `PreToolUse` hook (`hooks/`) enforces this in every session where the plugin is enabled: a
 `general-purpose` spawn (also one with no agent type, which defaults to it) is blocked, and the
