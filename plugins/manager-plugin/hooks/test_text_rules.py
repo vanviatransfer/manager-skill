@@ -188,18 +188,22 @@ class DispatchFitTest(unittest.TestCase):
                        "is a cheaper or more decisive path open (code execution or a computation "
                        "over the project's data before research, through a worker or one "
                        "read-only command)",
-                       "(in the owner's language: `Measure X first instead?",
+                       "(`Measure X first instead? Research can't answer it because ...`)",
                        "what needs a measurement's result waits for it",
                        "never asked when a command or an agent can find them; put only "
                        "decisions to the owner.",
                        "keep one working-notes line for it until answered",
-                       "worded so `yes` takes your recommendation",
-                       "`no` sends it as asked.",
+                       "worded in the owner's language so a plain yes takes your recommendation",
+                       "a no sends it as asked.",
+                       "Unanswered at the final report: list it in that report's batch of owner "
+                       "decisions",
                        "The question blocks only that dispatch: keep every other ready phase "
                        "running (no stop, unlike **Stop conditions**).",
                        "without a `D<n>` number, A = your recommendation, B = send as asked."):
             self.assertIn(needle, text)
         self.assertIn("**Stop conditions**", texts["SKILL.md"])
+        self.assertIn("unresolved owner decisions (with any dispatch held by "
+                      "`references/dispatch.md` **Dispatch fit check**).", texts["final-report.md"])
         corpus = " ".join(texts.values())
         self.assertNotIn("**Pre-dispatch check**", corpus)
 

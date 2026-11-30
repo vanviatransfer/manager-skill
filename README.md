@@ -352,15 +352,17 @@ project only; `/mcp enable <name>` undoes it).
 
 Outside the manager loop too, with or without a living plan: when a session sends an agent, the
 plugin's restricted agents replace `general-purpose` — `manager-plugin:worker` for a task that
-changes files (implement, fix, refactor, docs, tests, a PR), `manager-plugin:researcher` for
-read-only research, `manager-plugin:reviewer` for an independent review. For long or costly work,
+changes files or runs code to measure something (implement, fix, refactor, docs, tests, a PR),
+`manager-plugin:researcher` for read-only research, `manager-plugin:reviewer` for an independent
+review. For long or costly work,
 write the worker's brief to a file and send its path: a stopped worker can be relaunched with it
 verbatim, and the worker commits WIP at milestones on its own branch, runs long commands in the
 background with a log and an end marker, and reads the brief first. A researcher's brief beyond
 a one-line lookup goes to a file too: one main question, the decision it feeds, what is known and
 a scope one report can hold; what only code execution or a computation beyond read-only
 commands can answer goes to a worker instead, and a researcher says up front when research can't
-answer it.
+answer it. When you ask for a worker or researcher the session judges unnecessary, or sees a
+cheaper path for, it says so in one line, worded so a yes takes its alternative, and waits.
 Measured once in one session: `worker` started with about 9k tokens, `reviewer` about 10k,
 `fallback` about 14k and `general-purpose` about 77k.
 

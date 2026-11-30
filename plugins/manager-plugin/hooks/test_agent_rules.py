@@ -1,7 +1,7 @@
 """The agents' default rules from 0.9.30: the code-map line (query / explore / calls before grep,
 read by range, never re-read an unchanged file), the worker's long-job and checkpoint rules, and the
 brief-file clause in the worker's and researcher's descriptions; 0.9.35's researcher brief parts
-and self-check.
+and self-check; 0.9.36's pushback line for owner-asked dispatches.
 python3 -m unittest discover -s <this folder>"""
 import os
 import re
@@ -83,8 +83,23 @@ class AgentRulesTest(unittest.TestCase):
         self.assertIn("If research can't answer its main question (it needs code execution or a "
                       "computation beyond read-only commands) or its questions won't fit one "
                       "report, say so in the report's first line with what would "
-                      "answer it, then answer the main question first.",
+                      "answer it, then answer what research can, the main question first.",
                       body("researcher.md"))
+
+    def test_owner_asked_dispatch_pushback(self):
+        """0.9.36: outside a manager run too, a dispatch the user asked for and the session
+        judges unnecessary gets one line first; the worker also takes measurements."""
+        line = ("If the user asked for this dispatch and you judge it unnecessary or see a cheaper "
+                "path, say so in one line before sending (reason and alternative, worded so yes "
+                "takes the alternative) and wait.")
+        for name in ("worker.md", "researcher.md"):
+            description = frontmatter(os.path.join(AGENTS, name))["description"]
+            self.assertEqual(description.count(line), 1, name)
+        self.assertIn("open a PR) or runs code to measure something, in any session",
+                      frontmatter(os.path.join(AGENTS, "worker.md"))["description"])
+        with open(os.path.join(os.path.dirname(AGENTS), "hooks", "prefer-plugin-agents.sh"),
+                  encoding="utf-8") as fh:
+            self.assertIn("a PR)\n  or runs code to measure something;", fh.read())
 
     def test_descriptions_are_plain_yaml_scalars(self):
         """0.9.35: an unquoted frontmatter value holding `: ` or ` #` is not valid YAML (a

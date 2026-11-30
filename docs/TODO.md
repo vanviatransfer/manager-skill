@@ -2485,3 +2485,20 @@ nor the researcher said so before the work started.
   skill; no text is copied.
 - Cost: the researcher description grows by 50 words, loaded in every session with the
   plugin enabled.
+
+### 54. Owner-asked dispatch pushback outside manager runs (plugin 0.9.36)
+
+Why: 0.9.35's **Dispatch fit check** is read only in manager runs, but the plugin's agents are
+sent in plan-less sessions all the time; there the main session sees only agent descriptions.
+The owner approved the extra default cost.
+
+- worker.md and researcher.md descriptions: one shared sentence; a dispatch the user asked for
+  and the session judges unnecessary (or sees a cheaper path for) gets one line first, worded so
+  yes takes the alternative, then a wait. Cost: +41 words (worker) and +35 (researcher), loaded
+  in every session with the plugin enabled.
+- worker.md description and the general-purpose hook message: the worker also takes a task that
+  runs code to measure something (0.9.35 sends such measurements to it).
+- 0.9.35 review notes: dispatch.md's held dispatch is listed in the final report's batch (no
+  longer "at run close", which the batch itself keeps open) and asked so a plain yes in the
+  owner's language takes the recommendation; final-report.md names held dispatches in that batch;
+  the researcher answers what research can when it can't answer the main question.
