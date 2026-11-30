@@ -175,20 +175,28 @@ class OrchestrationTest(unittest.TestCase):
 
 
 class PreDispatchTest(unittest.TestCase):
-    """0.9.35: every dispatch is checked first; an owner-asked one judged unnecessary gets one
-    line whose `yes` takes the recommendation, then a wait (none in an autonomous run)."""
+    """0.9.35: a dispatch outside the loop's own is checked first; an owner-asked one judged
+    unnecessary is held behind one line whose `yes` takes the recommendation, while every other
+    ready phase keeps running."""
 
     def test_pre_dispatch_check(self):
         text = manager_texts()["dispatch.md"]
         for needle in ("the **Pre-dispatch check**, how the dispatch fields are filled",
-                       "can this agent type answer it, and is a cheaper or more decisive path "
-                       "open (a measurement before research",
+                       "the loop's implementer and reviewer dispatches are never replaced or "
+                       "skipped",
+                       "is a cheaper or more decisive path open (running the project's code or "
+                       "measuring its data before research)",
                        "what needs a measurement's result waits for it",
-                       "Find facts yourself; put only decisions to the owner.",
+                       "never asked; put only decisions to the owner.",
                        "worded so `yes` takes your recommendation",
-                       "In an autonomous run follow the plan without waiting and put the "
-                       "objection in the final report."):
+                       "The question blocks only that dispatch: keep every other ready phase "
+                       "running (no stop, unlike **Stop conditions**).",
+                       "the held dispatch and its objection go in the final report's numbered "
+                       "owner decisions."):
             self.assertIn(needle, text)
+        self.assertIn("**Stop conditions**", manager_texts()["SKILL.md"])
+
+
 
 if __name__ == "__main__":
     unittest.main()

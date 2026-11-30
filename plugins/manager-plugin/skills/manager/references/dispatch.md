@@ -19,14 +19,17 @@ If the fallback fails the same way, that is an environment failure (stop conditi
 subagent can't read the brief's path, paste the file's instruction block instead, plus the text of
 each `brief-*.md` file whose trigger applies.
 
-**Pre-dispatch check.** Before any dispatch, the plan's or one the owner asks for: can this agent
-type answer it, and is a cheaper or more decisive path open (a measurement before research, a
-one-line lookup you can do yourself)? Order dependent work: what needs a measurement's result
-waits for it. Find facts yourself; put only decisions to the owner. When the owner asked for a
-dispatch you judge unnecessary, say so in one line before sending anything, with the reason and
-the alternative, worded so `yes` takes your recommendation (`Measure X first instead? Research
-can't answer it because ...`), then wait; the owner's answer decides. In an autonomous run
-follow the plan without waiting and put the objection in the final report.
+**Pre-dispatch check.** Before a dispatch outside the loop's own (the loop's implementer and
+reviewer dispatches are never replaced or skipped), including one the owner asks for: can this
+agent type answer it, and is a cheaper or more decisive path open (running the project's code or
+measuring its data before research)? Order dependent work: what needs a measurement's result
+waits for it. Facts the owner would otherwise be asked for are found by an agent or a one-line
+command, never asked; put only decisions to the owner. When the owner asks for a dispatch you
+judge unnecessary, hold it and say so in one line with the reason and the alternative, worded so
+`yes` takes your recommendation (`Measure X first instead? Research can't answer it because
+...`); send what the answer decides. The question blocks only that dispatch: keep every other
+ready phase running (no stop, unlike **Stop conditions**). Unanswered at run close: the held
+dispatch and its objection go in the final report's numbered owner decisions.
 
 ## Fields
 

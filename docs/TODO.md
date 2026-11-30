@@ -2466,17 +2466,20 @@ nor the researcher said so before the work started.
 
 - researcher.md description: beyond a one-line lookup, the brief goes to a file with one main
   question, the decision it feeds, what is known or ruled out, and a scope one report can hold;
-  first check that research can answer it (what the project can measure needs a worker). The
-  fields sit in the description, not in a reference file: the manager loop doesn't dispatch the
-  researcher, and the sessions that do never read the manager's references.
+  first check that research can answer it (what needs running the project's code or processing
+  its data goes to a worker). The fields sit in the description, not in a reference file: the
+  manager loop doesn't dispatch the researcher, and the sessions that do never read the
+  manager's references.
 - researcher.md body: when research can't answer the main question or the questions won't fit one
   report, the report's first line says so, then the main question is answered first.
-- dispatch.md: **Pre-dispatch check** before every dispatch (right agent type, a cheaper or more
-  decisive path, dependent work after the measurement it needs, facts found by the orchestrator
-  and only decisions put to the owner); an owner-asked dispatch judged unnecessary gets one line
-  with the reason and the alternative, worded so `yes` takes the recommendation, then a wait; an
-  autonomous run doesn't wait and reports the objection. The question ordering and the
-  "facts are the agent's, decisions the owner's" split follow the ideas of Matt Pocock's MIT
-  `grilling` skill; no text is copied.
-- Cost: the researcher description grows by about 45 words, loaded in every session with the
+- dispatch.md: **Pre-dispatch check** before a dispatch outside the loop's own (the loop's
+  implementer and reviewer dispatches are never replaced or skipped): right agent type, a cheaper
+  or more decisive path, dependent work after the measurement it needs, facts the owner would be
+  asked for found instead, only decisions put to the owner. An owner-asked dispatch judged
+  unnecessary is held behind one line with the reason and the alternative, worded so `yes` takes
+  the recommendation; the question blocks only that dispatch (no stop, other ready phases keep
+  running), and unanswered at run close it goes in the final report's owner decisions. The
+  question ordering and the "facts are the agent's, decisions the owner's" split follow the ideas
+  of Matt Pocock's MIT `grilling` skill; no text is copied.
+- Cost: the researcher description grows by 48 words, loaded in every session with the
   plugin enabled.

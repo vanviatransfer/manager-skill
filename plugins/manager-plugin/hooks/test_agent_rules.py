@@ -77,11 +77,11 @@ class AgentRulesTest(unittest.TestCase):
         description = frontmatter(os.path.join(AGENTS, "researcher.md"))["description"]
         for needle in ("one main question, the decision it feeds, what is known or ruled out, "
                        "and a scope one report can hold",
-                       "what the project's own data or code can measure needs a measurement (a "
-                       "worker), not research"):
+                       "what only running the project's code or processing its data can answer "
+                       "needs a worker, not research"):
             self.assertIn(needle, description)
-        self.assertIn("If research can't answer its main question (it needs a measurement or a "
-                      "run) or its questions won't fit one report, say so in the report's first "
+        self.assertIn("If research can't answer its main question (it needs running the project's "
+                      "code or processing its data) or its questions won't fit one report, say so in the report's first "
                       "line with what would answer it, then answer the main question first.",
                       body("researcher.md"))
 
