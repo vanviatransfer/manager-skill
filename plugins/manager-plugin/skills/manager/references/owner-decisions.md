@@ -66,7 +66,10 @@ unpushed work), the final report is the record instead; say so.
 ## Asking the batch
 
 Once, at the end, when no ready phase is left; only unresolved decisions. In the owner's language
-(Turkish by default), numbered so the owner can answer in one message:
+(Turkish by default), numbered so the owner can answer in one message. A decision whose options
+depend on another one still open in this batch waits for the next batch, or is asked as
+conditional on your recommendation (`D3 = A ise: ...`). A bare yes (`evet`) accepts every
+recommendation.
 
 ```
 Devam etmek için <k> karar gerekiyor. Önerim köşeli parantezde.
@@ -77,5 +80,6 @@ Devam etmek için <k> karar gerekiyor. Önerim köşeli parantezde.
    ...
 
 Bu kararları bekleyen fazlar: <ids>. Diğer tüm fazlar tamamlandı veya engelli (nedenleri yukarıda).
-"1A 2B" gibi yanıtlayabilir ya da kendi tercihinizi yazabilirsiniz.
+"Evet" derseniz hepsi önerdiğim gibi olur; "1A 2B" gibi yanıtlayabilir ya da kendi tercihinizi
+yazabilirsiniz.
 ```

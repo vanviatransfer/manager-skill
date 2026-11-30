@@ -3,7 +3,7 @@
 `owner-decisions.md` Plan records rule for owner words quoted in `Rulings`; and 0.9.31's: the
 reviewer's one-pass validation and diff reading, and the orchestration rules for
 environment-gated validation, exclusive resources, integrations and reviewer resumes;
-and 0.9.35's dispatch fit check.
+and 0.9.35's dispatch fit check; and 0.9.37's question rounds.
 python3 -m unittest discover -s <this folder>"""
 import os
 import unittest
@@ -207,6 +207,31 @@ class DispatchFitTest(unittest.TestCase):
         corpus = " ".join(texts.values())
         self.assertNotIn("**Pre-dispatch check**", corpus)
 
+
+class QuestionRoundsTest(unittest.TestCase):
+    """0.9.37: owner questions come in rounds (one depending on another open one waits or is
+    conditional), a bare yes accepts the recommendations, and a fact still being looked up holds
+    only the questions that need it."""
+
+    def test_manager_batch(self):
+        text = manager_texts()["owner-decisions.md"]
+        for needle in ("A decision whose options depend on another one still open in this batch "
+                       "waits for the next batch, or is asked as conditional on your "
+                       "recommendation (`D3 = A ise: ...`).",
+                       "A bare yes (`evet`) accepts every recommendation.",
+                       '"Evet" derseniz hepsi önerdiğim gibi olur;'):
+            self.assertIn(needle, text)
+
+    def test_living_plan_questions(self):
+        path = os.path.join(os.path.dirname(AGENTS), "skills", "living-plan", "SKILL.md")
+        with open(path, encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        for needle in ("with your best guess for each, worded so a yes confirms it.",
+                       "A question whose answer depends on another one still open in the batch "
+                       "waits for the next round, or is asked as conditional on your guess;",
+                       "a fact you are still looking up holds only the questions that need it, "
+                       "so ask the rest now."):
+            self.assertIn(needle, text)
 
 if __name__ == "__main__":
     unittest.main()

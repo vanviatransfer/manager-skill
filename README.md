@@ -352,7 +352,7 @@ project only; `/mcp enable <name>` undoes it).
 
 Outside the manager loop too, with or without a living plan: when a session sends an agent, the
 plugin's restricted agents replace `general-purpose` — `manager-plugin:worker` for a task that
-changes files or runs code to measure something (implement, fix, refactor, docs, tests, a PR),
+changes files (implement, fix, refactor, docs, tests, a PR) or runs code to measure something,
 `manager-plugin:researcher` for read-only research, `manager-plugin:reviewer` for an independent
 review. For long or costly work, write the worker's brief to a file and send its path: a stopped
 worker can be relaunched with it verbatim, and the worker commits WIP at milestones on its own

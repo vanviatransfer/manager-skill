@@ -91,7 +91,7 @@ class AgentRulesTest(unittest.TestCase):
         judges unnecessary gets one line first; the worker also takes measurements."""
         line = ("If the user asked for this dispatch and you judge it unnecessary or see a cheaper "
                 "path, say so in one line before sending (reason and alternative, worded so yes "
-                "takes the alternative) and wait.")
+                "takes the alternative) and hold that dispatch until answered.")
         for name in ("worker.md", "researcher.md"):
             description = frontmatter(os.path.join(AGENTS, name))["description"]
             self.assertEqual(description.count(line), 1, name)
@@ -99,7 +99,7 @@ class AgentRulesTest(unittest.TestCase):
                       frontmatter(os.path.join(AGENTS, "worker.md"))["description"])
         with open(os.path.join(os.path.dirname(AGENTS), "hooks", "prefer-plugin-agents.sh"),
                   encoding="utf-8") as fh:
-            self.assertIn("a PR)\n  or runs code to measure something;", fh.read())
+            self.assertIn("a PR),\n  or one that runs code to measure something;", fh.read())
 
     def test_descriptions_are_plain_yaml_scalars(self):
         """0.9.35: an unquoted frontmatter value holding `: ` or ` #` is not valid YAML (a
