@@ -29,10 +29,12 @@ Ground yourself first, cheaply:
   authenticated, otherwise the GitHub MCP `list_pull_requests` tool, as in a cloud session).
 
 Then ask the owner what you couldn't find — **in one batch**, numbered, with your best guess for
-each so they can just confirm. Typical gaps: the goal in one sentence, what "done" looks like, hard
-constraints (deadline, budget, stack, compatibility), what is explicitly out of scope, who decides
-what. Don't ask what the repo already answers. If the owner gave a detailed brief, you may need no
-questions at all.
+each, worded so a yes confirms it. A question whose answer depends on another one still open in the
+batch waits for the next round, or is asked as conditional on your guess; a fact you are still
+looking up holds only the questions that need it, so ask the rest now. Typical gaps: the goal in one
+sentence, what "done" looks like, hard constraints (deadline, budget, stack, compatibility), what is
+explicitly out of scope, who decides what. Don't ask what the repo already answers. If the owner
+gave a detailed brief, you may need no questions at all.
 
 ## 2. Shape the work
 

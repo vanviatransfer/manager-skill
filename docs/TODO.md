@@ -2502,3 +2502,25 @@ The owner approved the extra default cost.
   longer "at run close", which the batch itself keeps open) and asked so a plain yes in the
   owner's language takes the recommendation; final-report.md names held dispatches in that batch;
   the researcher answers what research can when it can't answer the main question.
+
+### 55. Owner questions in rounds (plugin 0.9.37)
+
+Why: the owner asked to take the rest of what applies from Matt Pocock's MIT `grilling` skill
+(ideas only, no text copied); 0.9.35 took the measure-first ordering, facts-vs-decisions and the
+yes-takes-the-recommendation wording.
+
+- owner-decisions.md **Asking the batch**: a decision whose options depend on another one still
+  open in the batch waits for the next batch or is asked as conditional on the recommendation; a
+  bare yes (`evet`) accepts every recommendation, and the template says so.
+- living-plan SKILL.md step 1: each best guess is worded so a yes confirms it; a question that
+  depends on another open one waits for the next round or is conditional; a fact still being
+  looked up holds only the questions that need it.
+- Not taken: exhaustive interviewing until every branch of the design is visited; living-plan
+  already ends in the owner's review, and a manager run is autonomous.
+- PR #90 review notes: the agents' pushback sentence ends "hold that dispatch until answered"
+  (not "wait", which in a manager run would read as a stop; +4 words each in the default
+  descriptions); the worker's examples in README and the hook message sit next to "changes files".
+  "the user" in that sentence is kept on purpose: a plan-less session has a user, not an owner.
+- Still open: the code-map rules block (`references/setup.md` and its copy in `codemap.py`) still
+  says the worker is "for work that changes files"; adding measurement needs a block version bump
+  (v4 -> v5).

@@ -31,8 +31,8 @@ cat >&2 <<'MSG'
 manager-plugin: general-purpose is blocked here because it loads every skill, MCP server and tool
 (about 77k start tokens measured once, against about 9k for manager-plugin:worker). Re-dispatch
 with the agent that fits the task:
-- manager-plugin:worker: a task that changes files (implement, fix, refactor, docs, tests, a PR)
-  or runs code to measure something;
+- manager-plugin:worker: a task that changes files (implement, fix, refactor, docs, tests, a PR),
+  or one that runs code to measure something;
 - manager-plugin:researcher: read-only research or a lookup that ends in a report;
 - manager-plugin:reviewer: an independent review of a change.
 If none can do it (it needs a tool they don't have), add "[general-purpose: <reason>]" to the
