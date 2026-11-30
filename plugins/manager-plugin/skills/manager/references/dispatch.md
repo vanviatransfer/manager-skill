@@ -1,7 +1,7 @@
 # Dispatching subagents
 
 Read by the manager skill before a run's first dispatch, and again after a compaction: the agent
-types and their fallback, the **Pre-dispatch check**, how the dispatch fields are filled, the
+types and their fallback, the **Dispatch fit check**, how the dispatch fields are filled, the
 **Ignored-data guard** around every dispatch, the **Integration method**, **Exclusive
 resources**, **Rotation** and **Series mode**.
 
@@ -19,17 +19,18 @@ If the fallback fails the same way, that is an environment failure (stop conditi
 subagent can't read the brief's path, paste the file's instruction block instead, plus the text of
 each `brief-*.md` file whose trigger applies.
 
-**Pre-dispatch check.** Before a dispatch outside the loop's own (the loop's implementer and
+**Dispatch fit check.** Before a dispatch outside the loop's own (the loop's implementer and
 reviewer dispatches are never replaced or skipped), including one the owner asks for: can this
-agent type answer it, and is a cheaper or more decisive path open (running the project's code or
-measuring its data before research)? Order dependent work: what needs a measurement's result
-waits for it. Facts the owner would otherwise be asked for are found by an agent or a one-line
-command, never asked; put only decisions to the owner. When the owner asks for a dispatch you
-judge unnecessary, hold it and say so in one line with the reason and the alternative, worded so
-`yes` takes your recommendation (`Measure X first instead? Research can't answer it because
-...`); send what the answer decides. The question blocks only that dispatch: keep every other
-ready phase running (no stop, unlike **Stop conditions**). Unanswered at run close: the held
-dispatch and its objection go in the final report's numbered owner decisions.
+agent type answer it, and is a cheaper or more decisive path open (executing the project's code
+or running a computation over its data before research)? Order dependent work: what needs a
+measurement's result waits for it. Facts the owner would otherwise be asked for are never asked
+when a command or an agent can find them; put only decisions to the owner. When the owner asks
+for a dispatch you judge unnecessary, hold it, keep one working-notes line for it until answered,
+and say so in one line with the reason and the alternative, worded so `yes` takes your
+recommendation (`Measure X first instead? Research can't answer it because ...`); `no` sends it
+as asked. The question blocks only that dispatch: keep every other ready phase running (no stop,
+unlike **Stop conditions**). Unanswered at run close: list it in the final report's owner
+decisions without a `D<n>` number, A = your recommendation, B = send as asked.
 
 ## Fields
 

@@ -3,7 +3,7 @@
 `owner-decisions.md` Plan records rule for owner words quoted in `Rulings`; and 0.9.31's: the
 reviewer's one-pass validation and diff reading, and the orchestration rules for
 environment-gated validation, exclusive resources, integrations and reviewer resumes;
-and 0.9.35's pre-dispatch check.
+and 0.9.35's dispatch fit check.
 python3 -m unittest discover -s <this folder>"""
 import os
 import unittest
@@ -174,28 +174,32 @@ class OrchestrationTest(unittest.TestCase):
                       "(previous blockers by title, as in 4b).", text)
 
 
-class PreDispatchTest(unittest.TestCase):
+class DispatchFitTest(unittest.TestCase):
     """0.9.35: a dispatch outside the loop's own is checked first; an owner-asked one judged
     unnecessary is held behind one line whose `yes` takes the recommendation, while every other
-    ready phase keeps running."""
+    ready phase keeps running. Its name differs from review-round.md's pre-dispatch checkout."""
 
-    def test_pre_dispatch_check(self):
-        text = manager_texts()["dispatch.md"]
-        for needle in ("the **Pre-dispatch check**, how the dispatch fields are filled",
+    def test_dispatch_fit_check(self):
+        texts = manager_texts()
+        text = texts["dispatch.md"]
+        for needle in ("the **Dispatch fit check**, how the dispatch fields are filled",
                        "the loop's implementer and reviewer dispatches are never replaced or "
                        "skipped",
-                       "is a cheaper or more decisive path open (running the project's code or "
-                       "measuring its data before research)",
+                       "is a cheaper or more decisive path open (executing the project's code "
+                       "or running a computation over its data before research)",
                        "what needs a measurement's result waits for it",
-                       "never asked; put only decisions to the owner.",
+                       "never asked when a command or an agent can find them; put only "
+                       "decisions to the owner.",
+                       "keep one working-notes line for it until answered",
                        "worded so `yes` takes your recommendation",
+                       "`no` sends it as asked.",
                        "The question blocks only that dispatch: keep every other ready phase "
                        "running (no stop, unlike **Stop conditions**).",
-                       "the held dispatch and its objection go in the final report's numbered "
-                       "owner decisions."):
+                       "without a `D<n>` number, A = your recommendation, B = send as asked."):
             self.assertIn(needle, text)
-        self.assertIn("**Stop conditions**", manager_texts()["SKILL.md"])
-
+        self.assertIn("**Stop conditions**", texts["SKILL.md"])
+        corpus = " ".join(texts.values())
+        self.assertNotIn("**Pre-dispatch check**", corpus)
 
 
 if __name__ == "__main__":

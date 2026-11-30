@@ -2458,7 +2458,7 @@ but a `(when: <trigger>)` command is required only if the diff matches the trigg
   when output follows the traceback or the message spans lines (a real repeat can be missed);
   the last unindented line after the final `File` frame would be exact.
 
-### 53. Researcher brief and pre-dispatch check (plugin 0.9.35)
+### 53. Researcher brief and dispatch fit check (plugin 0.9.35)
 
 Why: a session sent a researcher an inline prompt asking for more than one report could hold,
 about a question only a measurement of the project's own data could answer; neither the session
@@ -2466,20 +2466,22 @@ nor the researcher said so before the work started.
 
 - researcher.md description: beyond a one-line lookup, the brief goes to a file with one main
   question, the decision it feeds, what is known or ruled out, and a scope one report can hold;
-  first check that research can answer it (what needs running the project's code or processing
-  its data goes to a worker). The fields sit in the description, not in a reference file: the
-  manager loop doesn't dispatch the researcher, and the sessions that do never read the
-  manager's references.
+  first check that research can answer it (what needs executing the project's code or a
+  computation over its data goes to a worker). The fields sit in the description, not in a
+  reference file: the manager loop doesn't dispatch the researcher, and the sessions that do
+  never read the manager's references.
 - researcher.md body: when research can't answer the main question or the questions won't fit one
   report, the report's first line says so, then the main question is answered first.
-- dispatch.md: **Pre-dispatch check** before a dispatch outside the loop's own (the loop's
-  implementer and reviewer dispatches are never replaced or skipped): right agent type, a cheaper
-  or more decisive path, dependent work after the measurement it needs, facts the owner would be
-  asked for found instead, only decisions put to the owner. An owner-asked dispatch judged
-  unnecessary is held behind one line with the reason and the alternative, worded so `yes` takes
-  the recommendation; the question blocks only that dispatch (no stop, other ready phases keep
-  running), and unanswered at run close it goes in the final report's owner decisions. The
-  question ordering and the "facts are the agent's, decisions the owner's" split follow the ideas
-  of Matt Pocock's MIT `grilling` skill; no text is copied.
-- Cost: the researcher description grows by 48 words, loaded in every session with the
+- dispatch.md: **Dispatch fit check** (named apart from review-round.md's pre-dispatch
+  checkout) before a dispatch outside the loop's own (the loop's implementer and reviewer
+  dispatches are never replaced or skipped): right agent type, a cheaper or more decisive path,
+  dependent work after the measurement it needs, facts found by a command or an agent instead of
+  asked, only decisions put to the owner. An owner-asked dispatch judged unnecessary is held
+  (one working-notes line) behind one line with the reason and the alternative, worded so `yes`
+  takes the recommendation and `no` sends it as asked; the question blocks only that dispatch
+  (no stop, other ready phases keep running), and unanswered at run close it is listed in the
+  final report's owner decisions without a `D<n>` number. The question ordering and the "facts
+  are the agent's, decisions the owner's" split follow the ideas of Matt Pocock's MIT `grilling`
+  skill; no text is copied.
+- Cost: the researcher description grows by 51 words, loaded in every session with the
   plugin enabled.
