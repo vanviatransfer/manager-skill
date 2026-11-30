@@ -2457,3 +2457,26 @@ but a `(when: <trigger>)` command is required only if the diff matches the trigg
 - Still open: usage.py signs a traceback by the output's last line, which is not the exception
   when output follows the traceback or the message spans lines (a real repeat can be missed);
   the last unindented line after the final `File` frame would be exact.
+
+### 53. Researcher brief and pre-dispatch check (plugin 0.9.35)
+
+Why: a session sent a researcher an inline prompt asking for more than one report could hold,
+about a question only a measurement of the project's own data could answer; neither the session
+nor the researcher said so before the work started.
+
+- researcher.md description: beyond a one-line lookup, the brief goes to a file with one main
+  question, the decision it feeds, what is known or ruled out, and a scope one report can hold;
+  first check that research can answer it (what the project can measure needs a worker). The
+  fields sit in the description, not in a reference file: the manager loop doesn't dispatch the
+  researcher, and the sessions that do never read the manager's references.
+- researcher.md body: when research can't answer the main question or the questions won't fit one
+  report, the report's first line says so, then the main question is answered first.
+- dispatch.md: **Pre-dispatch check** before every dispatch (right agent type, a cheaper or more
+  decisive path, dependent work after the measurement it needs, facts found by the orchestrator
+  and only decisions put to the owner); an owner-asked dispatch judged unnecessary gets one line
+  with the reason and the alternative, worded so `yes` takes the recommendation, then a wait; an
+  autonomous run doesn't wait and reports the objection. The question ordering and the
+  "facts are the agent's, decisions the owner's" split follow the ideas of Matt Pocock's MIT
+  `grilling` skill; no text is copied.
+- Cost: the researcher description grows by about 45 words, loaded in every session with the
+  plugin enabled.

@@ -1,9 +1,9 @@
 # Dispatching subagents
 
 Read by the manager skill before a run's first dispatch, and again after a compaction: the agent
-types and their fallback, how the dispatch fields are filled, the **Ignored-data guard** around
-every dispatch, the **Integration method**, **Exclusive resources**, **Rotation** and **Series
-mode**.
+types and their fallback, the **Pre-dispatch check**, how the dispatch fields are filled, the
+**Ignored-data guard** around every dispatch, the **Integration method**, **Exclusive
+resources**, **Rotation** and **Series mode**.
 
 ## Agent types
 
@@ -18,6 +18,15 @@ general-purpose spawn. Never use `manager-plugin:worker` for a phase: it isn't b
 If the fallback fails the same way, that is an environment failure (stop condition). If a
 subagent can't read the brief's path, paste the file's instruction block instead, plus the text of
 each `brief-*.md` file whose trigger applies.
+
+**Pre-dispatch check.** Before any dispatch, the plan's or one the owner asks for: can this agent
+type answer it, and is a cheaper or more decisive path open (a measurement before research, a
+one-line lookup you can do yourself)? Order dependent work: what needs a measurement's result
+waits for it. Find facts yourself; put only decisions to the owner. When the owner asked for a
+dispatch you judge unnecessary, say so in one line before sending anything, with the reason and
+the alternative, worded so `yes` takes your recommendation (`Measure X first instead? Research
+can't answer it because ...`), then wait; the owner's answer decides. In an autonomous run
+follow the plan without waiting and put the objection in the final report.
 
 ## Fields
 

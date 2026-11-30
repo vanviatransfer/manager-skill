@@ -2,7 +2,8 @@
 (`references/no-report.md`), and the implementer brief's text-accuracy rules with the
 `owner-decisions.md` Plan records rule for owner words quoted in `Rulings`; and 0.9.31's: the
 reviewer's one-pass validation and diff reading, and the orchestration rules for
-environment-gated validation, exclusive resources, integrations and reviewer resumes.
+environment-gated validation, exclusive resources, integrations and reviewer resumes;
+and 0.9.35's pre-dispatch check.
 python3 -m unittest discover -s <this folder>"""
 import os
 import unittest
@@ -172,6 +173,22 @@ class OrchestrationTest(unittest.TestCase):
         self.assertIn("Larger or colder, or if it can't be resumed, dispatch a new reviewer "
                       "(previous blockers by title, as in 4b).", text)
 
+
+class PreDispatchTest(unittest.TestCase):
+    """0.9.35: every dispatch is checked first; an owner-asked one judged unnecessary gets one
+    line whose `yes` takes the recommendation, then a wait (none in an autonomous run)."""
+
+    def test_pre_dispatch_check(self):
+        text = manager_texts()["dispatch.md"]
+        for needle in ("the **Pre-dispatch check**, how the dispatch fields are filled",
+                       "can this agent type answer it, and is a cheaper or more decisive path "
+                       "open (a measurement before research",
+                       "what needs a measurement's result waits for it",
+                       "Find facts yourself; put only decisions to the owner.",
+                       "worded so `yes` takes your recommendation",
+                       "In an autonomous run follow the plan without waiting and put the "
+                       "objection in the final report."):
+            self.assertIn(needle, text)
 
 if __name__ == "__main__":
     unittest.main()
