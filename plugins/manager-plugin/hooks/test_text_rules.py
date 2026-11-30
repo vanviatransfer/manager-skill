@@ -185,8 +185,10 @@ class DispatchFitTest(unittest.TestCase):
         for needle in ("the **Dispatch fit check**, how the dispatch fields are filled",
                        "the loop's implementer and reviewer dispatches are never replaced or "
                        "skipped",
-                       "is a cheaper or more decisive path open (executing the project's code "
-                       "or running a computation over its data before research)",
+                       "is a cheaper or more decisive path open (code execution or a computation "
+                       "over the project's data before research, through a worker or one "
+                       "read-only command)",
+                       "(in the owner's language: `Measure X first instead?",
                        "what needs a measurement's result waits for it",
                        "never asked when a command or an agent can find them; put only "
                        "decisions to the owner.",

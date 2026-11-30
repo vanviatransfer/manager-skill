@@ -2466,8 +2466,8 @@ nor the researcher said so before the work started.
 
 - researcher.md description: beyond a one-line lookup, the brief goes to a file with one main
   question, the decision it feeds, what is known or ruled out, and a scope one report can hold;
-  first check that research can answer it (what needs executing the project's code or a
-  computation over its data goes to a worker). The fields sit in the description, not in a
+  first check that research can answer it (what needs code execution or a computation beyond
+  read-only commands goes to a worker). The fields sit in the description, not in a
   reference file: the manager loop doesn't dispatch the researcher, and the sessions that do
   never read the manager's references.
 - researcher.md body: when research can't answer the main question or the questions won't fit one
@@ -2483,5 +2483,5 @@ nor the researcher said so before the work started.
   final report's owner decisions without a `D<n>` number. The question ordering and the "facts
   are the agent's, decisions the owner's" split follow the ideas of Matt Pocock's MIT `grilling`
   skill; no text is copied.
-- Cost: the researcher description grows by 51 words, loaded in every session with the
+- Cost: the researcher description grows by 50 words, loaded in every session with the
   plugin enabled.

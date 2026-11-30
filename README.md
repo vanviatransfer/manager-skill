@@ -358,8 +358,8 @@ write the worker's brief to a file and send its path: a stopped worker can be re
 verbatim, and the worker commits WIP at milestones on its own branch, runs long commands in the
 background with a log and an end marker, and reads the brief first. A researcher's brief beyond
 a one-line lookup goes to a file too: one main question, the decision it feeds, what is known and
-a scope one report can hold; what only executing the project's code or a computation over its
-data can answer goes to a worker instead, and a researcher says up front when research can't
+a scope one report can hold; what only code execution or a computation beyond read-only
+commands can answer goes to a worker instead, and a researcher says up front when research can't
 answer it.
 Measured once in one session: `worker` started with about 9k tokens, `reviewer` about 10k,
 `fallback` about 14k and `general-purpose` about 77k.
