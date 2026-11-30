@@ -81,8 +81,9 @@ class AgentRulesTest(unittest.TestCase):
                        "needs a worker, not research"):
             self.assertIn(needle, description)
         self.assertIn("If research can't answer its main question (it needs running the project's "
-                      "code or processing its data) or its questions won't fit one report, say so in the report's first "
-                      "line with what would answer it, then answer the main question first.",
+                      "code or processing its data) or its questions won't fit one report, say "
+                      "so in the report's first line with what would answer it, then answer the "
+                      "main question first.",
                       body("researcher.md"))
 
     def test_lines_fit(self):
