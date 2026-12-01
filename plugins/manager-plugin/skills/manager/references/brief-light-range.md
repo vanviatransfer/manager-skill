@@ -10,7 +10,9 @@ too (`git diff <base>..<end>`, `--stat` first) and only note it, unless it holds
 (one of the brief's blocker grounds): then add the note `N<k>. light range: <title> — <file:line>
 — <what is wrong> — fix phase`, never a blocker of this PR; the orchestrator makes it a fix
 phase. A required validation command that fails because of a change in that range: report it as
-`fail, light range: <tests>` with that note; it does not count against the current diff.
+`fail, light range: <tests>` with that note only when the same test also fails at `<end>` (the
+default head after the last light PR) and you give that evidence; then it does not count against
+the current diff. Otherwise report it as a failure of the current diff.
 
 **Run-end audit** (`Living plan: <path>, phase run-end audit (phases <a>, <b>)`): an audit, not a
 landing review. `PR` is the last light-checked PR with head branch = the default branch, Base SHA

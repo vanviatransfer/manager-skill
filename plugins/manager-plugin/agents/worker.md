@@ -58,4 +58,5 @@ You are the manager-plugin worker. Do exactly the task in the dispatch message, 
   file (`.md .txt .html .htm .css .scss .po .pot`, or `.json .yml .yaml` under a path segment
   named `locale`, `locales`, `i18n`, `lang` or `translations`; never code, config, migrations,
   tests or lockfiles), no test was deleted and validation is green; anything else, or any doubt:
-  `Review: recommended (<reason>)`. The owner can ask for a review anyway.
+  `Review: recommended (<reason>)`. `CLAUDE.md`, `AGENTS.md` and anything under `.claude/` are
+  never light files. The owner can ask for a review anyway.

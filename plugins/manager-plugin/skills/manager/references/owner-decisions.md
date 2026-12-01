@@ -2,8 +2,9 @@
 
 Decisions live in the living plan, so they survive compaction and new sessions. They reach the plan
 only through a reviewed PR that lands (the `Plan records` field; at the end of a run, a plan-only
-bookkeeping PR). A decision blocks only the phases under `Blocks` and their transitive dependents;
-every other ready phase keeps running.
+bookkeeping PR). A light-checked PR carries no owner record: the light gate
+(`references/review-round.md`) takes no owner record and no plan-only PR. A decision blocks only
+the phases under `Blocks` and their transitive dependents; every other ready phase keeps running.
 
 ## States
 

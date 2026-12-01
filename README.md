@@ -265,17 +265,23 @@ against run records, not measurements):
   During a run the manager may merge up to 3 not-started, consecutive, independent phases of the
   same area and `Risk:` level, expected to be small, into one batched PR. The phases keep their
   ids, both agents read each listed phase, and the PR marks them all done with one change-log
-  line; unlike series mode, the batch is one PR with one review.
+  line, both given in the dispatch's `Plan records`; unlike series mode, the batch is one PR with
+  one review.
 - **Light review tier (0.9.42):** a phase may land on the manager's own light check instead of a
   reviewer only when the diff is small (added + deleted lines <= 20, no binary file), every
   changed file is a light file (docs, markup, locale data; the same list the worker's `Review:`
   line uses), no test file was deleted, validation is green at the candidate (the implementer's
-  report, plus CI check-runs where the project has CI) and the phase is `Risk: standard`; any
-  doubt means a normal review. Its ledger line keeps the standard shape:
+  report, plus CI check-runs where the project has CI), the dispatch carried no plan change,
+  setup or owner record (a plan-only PR never qualifies) and the phase is `Risk: standard`; any
+  doubt means a normal review. `CLAUDE.md`, `AGENTS.md` and anything under `.claude/` are never
+  light files. Its ledger line keeps the standard shape:
   `review-ledger <run-id> round <k>: PASS (light check) at <sha>; blockers: none`. The next full
   reviewer gets the light-checked range (`Light-checked since last full review: <base>..<end>`)
   and re-reviews it as a group: a real defect there becomes a fix phase, never a blocker of the
-  PR under review. A run that ends with light-checked changes and no full review after them
+  PR under review, and a failure blamed on the range counts so only when the same test also
+  fails at the range's end. The manager adds a fix phase through a plan-only PR; one the run
+  cannot reach, and an audit whose validation did not run, go into the final report. A run that
+  ends with light-checked changes and no full review after them
   dispatches one fresh reviewer as a run-end audit of that range before the final report; it
   lands nothing and gives no PR a verdict, and its ledger line goes on the last light-checked PR.
   In the run record a light row has rounds `0`, verdicts `PASS (light check)`, review context `0`
@@ -400,8 +406,8 @@ explicit Bash `timeout`, and starts a longer one detached (`nohup`/`setsid`, `St
 Windows) with a log and an end marker, then hands back with a command that checks it (0.9.38: a
 background job dies when a synchronously dispatched agent hands back, measured on Linux only). Its
 hand-back ends with a `Review: not needed (...)` or `Review: recommended (...)` line: not needed
-only for a small change (<= 20 lines) to light files (docs, markup, locale data) with no test
-deleted and validation green. A researcher's brief beyond a one-line lookup goes to a file too: one
+only for a small change (<= 20 lines) to light files (docs, markup, locale data; never the
+project's `CLAUDE.md`, `AGENTS.md` or `.claude/` files) with no test deleted and validation green. A researcher's brief beyond a one-line lookup goes to a file too: one
 main question, the decision it feeds, what is known and a scope one report can hold; what only code
 execution or a computation beyond read-only commands can answer goes to a worker instead, and a
 researcher says up front when research can't answer it. When you ask for a worker or researcher the

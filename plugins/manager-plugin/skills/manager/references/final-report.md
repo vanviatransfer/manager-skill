@@ -5,7 +5,8 @@ conditions**).
 
 Light-checked changes with no full review after them → first the run-end audit
 (`references/review-round.md`, **Run-end audit**); a real defect it finds becomes a fix phase, so
-the run goes on.
+the run goes on (review-round.md **Fix phase**). A fix phase the run cannot reach is named to the
+owner as an open fix phase; an audit whose validation is `not run` is reported so, never as clean.
 
 Plan records still unpersisted (an owner's answer, a status correction) → first
 `references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR.

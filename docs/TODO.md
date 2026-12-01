@@ -2727,4 +2727,18 @@ Change, per item of the handoff:
 Tests: `hooks/test_manager_compaction.py` (`LightReviewTierTest`, two added invariants, eight
 `brief-*.md` files), `skills/manager/scripts/test_record_check.py` (light row and ledger form).
 
+Fix round 1 (review of PR #96):
+- B1: the batched phase's other `done` status lines and its change-log line go in the dispatch's
+  `Plan records` (`dispatch.md`), so the briefs allow and check them without new words.
+- B2: a gate condition: `Plan change` and `Setup` were `none`, and `Plan records` `none` or only
+  a batched phase's own status and change-log lines; a plan-only or setup PR, or one carrying an
+  owner record, never takes the light gate (`review-round.md`, `owner-decisions.md`).
+- N1: a failure blamed on the light range counts so only when the same test also fails at
+  `<end>`, with that evidence; otherwise it counts against the current diff
+  (`review-round.md`, `brief-light-range.md`).
+- N2: the orchestrator adds a fix phase through `plan-only-pr.md`; one the run cannot reach, and
+  an audit whose validation is `not run`, are reported as such in the final report
+  (`review-round.md` **Fix phase**, `final-report.md`). `CLAUDE.md`, `AGENTS.md` and anything
+  under `.claude/` are never light files (`agents/worker.md` and its copy in `review-round.md`).
+
 Not verified at runtime: no manager run has used the light tier, the batch or the audit yet.
