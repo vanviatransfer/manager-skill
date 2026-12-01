@@ -455,10 +455,10 @@ Glob and Bash, is the code-map "map first" nudge above, with its "skills first" 
 nothing in a repository without a code map or a marked self-training skill, and fails open the same
 way. A `SessionStart` hook (startup, resume, clear) reads the repository's `AGENTS.md` and
 `CLAUDE.md` and, when their code-map rules block is older than the plugin's template, adds one line
-to the session's context: unless a manager run is starting (its setup PR does this), the session asks
-the user once whether to run the `rules-hint` command that updates the block and commit the change,
-and runs it only on a yes; otherwise it prints nothing. It writes nothing and fails
-open too.
+to the session's context: unless a manager run is starting (its setup PR does this), the session
+asks the user once whether to run the `rules-hint` command that updates the block and commit the
+change, and runs it only on a yes; otherwise it prints nothing. It writes nothing and fails open
+too.
 
 **Scan guard** (`PreToolUse` on Bash, PowerShell, Glob and Grep; `hooks/scan-guard.sh` with
 `skills/code-map/scripts/scan_guard.py`). It refuses (exit 2, one line) a command that recursively

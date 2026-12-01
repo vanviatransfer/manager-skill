@@ -694,21 +694,37 @@ def assign(current, values):
     return values
 
 
+def redirection(token):
+    """True for a redirection operator: `>`, `>>`, `<`, `>&`, `&>`, `<<<` ..."""
+    return operator(token) and token.startswith(("<", ">", "&>"))
+
+
 def pieces(command):
     """The command's simple commands, each (its tokens (as `tokens`) without its leading
     assignments, `timeout` and `WRAPPERS`, the variables assigned before it, the operator that
     ends it), split at `ENDS`. A subshell's last command ends with the operator after its `)`:
     in `(cd sub && pytest) | tail -1` the test run is piped, as a bare one is; `)|`, `)||` and
     `)` with a newline count as `)` and the operator, and a redirection after `)` (`2>&1`) is
-    the last command's, as `pytest 2>&1 | tail -1`'s."""
-    found, current, values, closed = [], [], {}, False
+    the last command's, as `pytest 2>&1 | tail -1`'s; any other word after a `)` (`case` arms,
+    `$(...)`) starts a command as before."""
+    found, current, values, closed, target = [], [], {}, False, False
     split = []
     for token in tokens(bodiless(command)) + [";"]:
         while len(token) > 1 and token.startswith(")") and operator(token):
             split.append(")")
             token = token[1:]
         split.append(token)
-    for token in split:
+    for at, token in enumerate(split):
+        if closed and not current:  # after a subshell's `)`: only a redirection is its own
+            if redirection(token) or (token.isdigit() and redirection(split[at + 1])):
+                found[-1] = (found[-1][0] + [token],) + found[-1][1:]
+                target = redirection(token)
+                continue
+            if target and not operator(token):
+                found[-1] = (found[-1][0] + [token],) + found[-1][1:]
+                target = False
+                continue
+            closed = target = False
         if token in ENDS or (operator(token) and not token.startswith(("<", ">", "&>"))):
             if not current and found and set(found[-1][2]) == {")"} and token != "(":
                 found[-1] = found[-1][:2] + (token,)
@@ -724,8 +740,6 @@ def pieces(command):
                 and (bool(run) or not current)
             values = assign(current, values)
             current = []
-        elif closed:  # a redirection after a subshell's `)`: its last command's
-            found[-1] = (found[-1][0] + [token],) + found[-1][1:]
         else:
             current.append(token)
     return found
@@ -1356,7 +1370,11 @@ def wrapper_test(words):
 def test_run(run):
     """True for a simple command (`simple`'s) that runs a test: `TESTS` in its words before a
     redirection, or a wrapper script (`wrapper_test`); not one of the commands that change a
-    file by their own words."""
+    file by their own words. Redirections before the command word (`> o.log pytest`, `2>&1`)
+    are skipped; a run of redirections only is no test run."""
+    while run and (redirection(run[0]) or (run[0].isdigit() and len(run) > 1
+                                           and redirection(run[1]))):
+        run = run[1:] if run[0].isdigit() else run[2:]  # the operator and its target
     words = next((run[:at] for at, w in enumerate(run) if operator(w)), run)
     if not words:  # only a redirection (`> o.log`): no command, no test run
         return False

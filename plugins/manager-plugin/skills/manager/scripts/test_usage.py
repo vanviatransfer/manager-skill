@@ -1880,6 +1880,25 @@ class Release0945Test(Fixture):
             self.assertEqual((usage.masked(merged), usage.filtered(merged)),
                              (usage.masked(bare), usage.filtered(bare)), merged)
 
+    def test_only_a_redirection_joins_a_subshell(self):
+        """0.9.45 fix round 1: after a `)`, only redirections (and their targets) join the last
+        command; a `case` arm or the words after `$(...)` start a command as in 0.9.44."""
+        self.assertTrue(usage.bash_change("case $x in a) sed -i s/a/b/ f.py ;; esac", "/r"))
+        self.assertEqual(usage.pieces("case $x in a) sed -i s/a/b/ f.py ;; esac")[1],
+                         (["sed", "-i", "s/a/b/", "f.py"], {}, ";;"))
+        self.assertEqual([run for run, _, _ in usage.pieces("echo $(date) cp a.py b.py")],
+                         [["echo", "$"], ["date"], ["cp", "a.py", "b.py"]])
+        self.assertTrue(usage.bash_change("echo $(date) cp a.py b.py", "/r"))
+        self.assertEqual(usage.pieces("(a) 2> e.txt > o.txt && b"),
+                         [(["a", "2", ">", "e.txt", ">", "o.txt"], {}, "&&"), (["b"], {}, ";")])
+        self.assertEqual(usage.pieces("(cd sub && pytest -q) 2>&1 | tail -1")[1],
+                         (["pytest", "-q", "2", ">&", "1"], {}, "|"))
+
+    def test_a_leading_redirection_is_skipped(self):
+        self.assertTrue(usage.test_run([">", "o.log", "pytest", "-q"]))
+        self.assertTrue(usage.test_run(["2", ">&", "1", "pytest"]))
+        self.assertTrue(self.check("> o.log pytest -q && tail -1 o.log", ["5 passed in 0.1s"]))
+
     def test_a_redirection_alone_is_no_test_run(self):
         self.assertFalse(usage.test_run([">", "o.log", "2", ">&", "1"]))
         self.assertTrue(usage.test_run(["pytest", "-q", ">", "o.log"]))

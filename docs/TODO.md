@@ -2858,3 +2858,10 @@ of the 0.9.44 review (PR #98).
   the line is among the scanned hook messages; `Release0945Test` (two tests: merged and
   redirected subshells, a redirection-only piece in `--after-green`);
   `test_the_owner_hears_when_the_scan_hits_its_bound`.
+- Fix round 1: after a `)`, `pieces()` joins only redirections (an operator starting with `<`,
+  `>` or `&>`, a descriptor digit before one, and the operator's target) to the subshell's last
+  command; any other word starts a command as in 0.9.44 (`case $x in a) sed -i ... ;; esac` is an
+  edit again, `echo $(date) cp a.py b.py` splits as before). `test_run()` skips redirections
+  before the command word (`> o.log pytest -q` is a test run). Two lines over 100 characters
+  (the hook header, a README line) rewrapped. Tests: `test_only_a_redirection_joins_a_subshell`,
+  `test_a_leading_redirection_is_skipped`.
