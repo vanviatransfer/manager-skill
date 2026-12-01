@@ -2521,9 +2521,8 @@ yes-takes-the-recommendation wording.
   (not "wait", which in a manager run would read as a stop; +4 words each in the default
   descriptions); the worker's examples in README and the hook message sit next to "changes files".
   "the user" in that sentence is kept on purpose: a plan-less session has a user, not an owner.
-- Still open: the code-map rules block (`references/setup.md` and its copy in `codemap.py`) still
-  says the worker is "for work that changes files"; adding measurement needs a block version bump
-  (v4 -> v5).
+- Done in 0.9.43 (item 61): the code-map rules block (`references/setup.md` and its copy in
+  `codemap.py`) said the worker is "for work that changes files"; the v5 block adds measurement.
 
 ### 56. Long jobs across a hand-back, review line, resume nudge per return (plugin 0.9.38)
 
@@ -2762,3 +2761,20 @@ row, the audit's usage line has no phase); series mode: "own fresh reviewer (or 
 README: a batch lands on one review or the light gate, every merged phase ready.
 
 Not verified at runtime: no manager run has used the light tier, the batch or the audit yet.
+
+### 61. Code-map rules block v5: worker scope (plugin 0.9.43)
+
+Why: note 22 of the 0.9.37 review (item 55 "Still open"): the rules block said the worker is
+"for work that changes files", while the worker's description also covers running code to measure
+something.
+
+- `codemap.py` `RULES_BLOCK`: "`manager-plugin:worker` for work that changes files or runs code to
+  measure something" (the clause wraps to one more line: 17 lines); `RULES_VERSION` 4 -> 5.
+- The template in `skills/code-map/references/setup.md` and the marker in the manager's
+  `references/code-map-check.md` move to v5.
+- Tests: `test_block_v5_lines` (the worker clause, 17 lines) and
+  `test_rules_hint_upgrades_a_v4_block` (a v4 block is version 4, below the template, and
+  `rules-hint` rewrites it to v5).
+- Owner cost: every project with a v4 block gets the SessionStart "rules block ... older" line
+  once per session until the owner runs `codemap.py rules-hint` there (README says so). The line's
+  text and length are unchanged (it names neither version).
