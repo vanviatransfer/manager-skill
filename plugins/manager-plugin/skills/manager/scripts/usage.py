@@ -218,7 +218,8 @@ With `--after-green`, after them (off by default):
   the call's (its output piped into `tail` or `head`, or more commands after it past a `;`, a
   newline or a lone `&`: `pytest a; pytest b`; before, `| tail` counted as passed; since 0.9.44
   also its output piped, through any `tee`, into another command, `| grep -c passed`, `| wc -l`,
-  or a `||` after it, `|| true`, `|| :`) is green only when the result's
+  or a `||` after it, `|| true`, `|| :`; a test run in a subshell like a bare one: `(cd sub &&
+  pytest -q) || true`) is green only when the result's
   shown end (its last 20 non-blank lines, before a trailing system reminder: since 0.9.44 only a
   block that runs to the result's end, from a line that starts with the tag; a tag a test prints
   cuts nothing) has a pass summary: pytest's
@@ -696,10 +697,13 @@ def assign(current, values):
 def pieces(command):
     """The command's simple commands, each (its tokens (as `tokens`) without its leading
     assignments, `timeout` and `WRAPPERS`, the variables assigned before it, the operator that
-    ends it), split at `ENDS`."""
+    ends it), split at `ENDS`. A subshell's last command ends with the operator after its `)`:
+    in `(cd sub && pytest) | tail -1` the test run is piped, as a bare one is."""
     found, current, values = [], [], {}
     for token in tokens(bodiless(command)) + [";"]:
         if token in ENDS or (operator(token) and not token.startswith(("<", ">", "&>"))):
+            if not current and found and set(found[-1][2]) == {")"} and token != "(":
+                found[-1] = found[-1][:2] + (token,)
             run = first("", current)
             while run and os.path.basename(run[0]) in WRAPPERS:
                 valued = VALUED.get(os.path.basename(run[0]), ())

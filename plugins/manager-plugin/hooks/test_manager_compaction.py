@@ -799,10 +799,42 @@ class LightReviewTierTest(unittest.TestCase):
                       "SHA). If that landing fails, the line on the unmerged PR is harmless: the "
                       "open-range scan (`references/establish-state.md`) reads merged PRs only.",
                       self.round)
-        self.assertIn("The scan goes back from the newest merged PR and stops at the most recent "
-                      "one whose ledger has such a full review verdict, or at the first merged PR "
-                      "without any `review-ledger` line. Within one session the working-notes "
-                      "`Light range:` line wins over the scan.", self.texts["establish-state.md"])
+        self.assertIn("Within one session the working-notes `Light range:` line wins over the "
+                      "scan.", self.texts["establish-state.md"])
+
+    def test_the_scan_skips_ledger_less_prs(self):
+        """0.9.44 fix round 1: a PR merged by hand or by a bot (no ledger line) must not end the
+        scan, or a later session drops an open range; audits whose validation ran close it."""
+        state = self.texts["establish-state.md"]
+        self.assertIn("The scan walks the merged PRs newest first and skips those without a "
+                      "`review-ledger` line (a PR merged by hand or by a bot is never a stop). It "
+                      "stops at the first PR whose ledger holds a closing verdict (a landing "
+                      "review or a run-end audit line whose validation ran), or after the 50 most "
+                      "recent merged PRs (a fixed bound).", state)
+        self.assertNotIn("first merged PR without any `review-ledger` line", state)
+        self.assertNotIn("such a full review verdict", state)
+        root = os.path.join(MANAGER, "..", "..", "..", "..")
+        readme = " ".join(read(os.path.join(root, "README.md")).split())
+        self.assertIn("back to the last landing review or run-end audit whose validation ran "
+                      "(merged PRs without a ledger line are skipped; at most the 50 most recent "
+                      "merged PRs are read)", readme)
+        self.assertNotIn("the first merged PR without a ledger line", readme)
+
+    def test_marketplace_mirrors_the_plugin_description(self):
+        """0.9.44 fix round 1: marketplace.json carries plugin.json's new wording."""
+        root = os.path.join(MANAGER, "..", "..", "..", "..")
+        with open(os.path.join(root, ".claude-plugin", "marketplace.json"),
+                  encoding="utf-8") as handle:
+            market = json.load(handle)
+        with open(os.path.join(MANAGER, "..", "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as handle:
+            plugin = json.load(handle)
+        texts = [market["description"]] + [p["description"] for p in market["plugins"]]
+        for text in texts + [plugin["description"]]:
+            self.assertIn("fresh implementers, exact-SHA reviewers or light checks", text)
+            self.assertNotIn("independent exact-SHA reviewer subagents", text)
+        self.assertEqual(len(market["description"].split()), 17)
+        self.assertLessEqual(len(texts[1].split()), 238)
 
     def test_the_retro_counts_light_rows_apart(self):
         """Fix round 4: light rows don't dilute the reviewed phases' averages."""

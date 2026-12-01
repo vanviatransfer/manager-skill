@@ -1797,6 +1797,28 @@ class Release0944Test(Fixture):
         self.assertFalse(usage.filtered("ls | grep x; pytest -q"))
         self.assertFalse(usage.filtered("pytest a && pytest b"))
 
+    def test_a_test_run_in_a_subshell_counts_like_a_bare_one(self):
+        """Fix round 1: the operator after a subshell's `)` ends its last command."""
+        for command, end, passed in (
+                ("(cd sub && pytest -q) || true", [], False),
+                ("(pytest -q) | wc -l", ["12"], False),
+                ("(cd sub && pytest -q) | grep -c passed", ["1"], False),
+                ("(cd sub && pytest -q) | tail -1", ["x"], False),
+                ("((pytest -q)) | wc -l", ["12"], False),
+                ("(pytest a); pytest b", [], False),
+                ("(cd sub && pytest -q) & wait", [], False),
+                ("(cd sub && pytest -q) | tail -1", ["5 passed in 0.1s"], True),
+                ("(cd sub && pytest -q) || true", ["5 passed in 0.1s"], True),
+                ("(pytest -q) | wc -l", ["== 5 passed in 0.1s =="], True),
+                ("(cd sub && pytest -q) | tail -1", ["1 failed, 5 passed"], False),
+                ("(cd sub && pytest -q) && echo ok", ["ok"], True),
+                ("(cd sub && pytest -q)", ["x"], True)):
+            self.assertEqual(self.check(command, end), passed, (command, end))
+        self.assertTrue(usage.filtered("(cd sub && pytest -q) || true"))
+        self.assertTrue(usage.masked("(cd sub && pytest -q) | tail -1"))
+        self.assertFalse(usage.filtered("(cd sub && pytest -q) | tee o.txt"))
+        self.assertEqual(usage.pieces("(cd a && pytest) | wc")[1], (["pytest"], {}, "|"))
+
     def test_every_command_of_a_log_read(self):
         for command, end, passed in (
                 ("tail -3 x.log && cat notes.md", ["suite: 12 passed"], False),

@@ -198,9 +198,10 @@ piped into `tail`/`head` or followed by `;` only when its shown output has a pas
 counts one whose shown output holds a failure summary, and counts a read of a passing log (a file
 ending in `.log`, `.out` or `.txt`) and a `test`/`valid` wrapper script (`bash
 scripts/validate.sh`). Since 0.9.44 a test run piped into any other command (`| grep -c passed`,
-`| wc -l`; a `tee` passes its output on) or followed by `||` (`|| true`) also counts only with a
-pass summary shown, a Bash log read is green only when every command in the call reads logs
-(`tail -3 x.log && cat notes.md` is not), and only a trailing system reminder is cut from the
+`| wc -l`; a `tee` passes its output on) or followed by `||` (`|| true`), inside a subshell too
+(`(cd sub && pytest -q) | tail -1`), also counts only with a pass summary shown, a Bash log read
+is green only when every command in the call reads logs (`tail -3 x.log && cat notes.md` is
+not), and only a trailing system reminder is cut from the
 output (a tag a test prints hides nothing after it). The repository is taken to be the record's
 `cwd`: after a `cd` into a subfolder, or for a worktree outside it, writes are judged against that
 `cwd` (a known limitation). An `Exit code N` error is signed by the output's last line (a trailing
@@ -294,8 +295,9 @@ against run records, not measurements):
   Since 0.9.44 an audit whose validation did not run posts `<verdict> (validation not run)` (for
   projects without CI it is the only independent check of light changes) and leaves the range
   open: the next full review or the next run's audit covers it. A new session restores an open
-  range from the merged PRs' ledger lines, back to the last full review whose validation ran (or
-  the first merged PR without a ledger line); within a session the working notes win.
+  range from the merged PRs' ledger lines, back to the last landing review or run-end audit
+  whose validation ran (merged PRs without a ledger line are skipped; at most the 50 most recent
+  merged PRs are read); within a session the working notes win.
   In the run record a light row has rounds `0`, verdicts `PASS (light check)`, review context `0`
   and model rev `none`; the audit gets a `usage` line only, and its context counts in the review
   total.
