@@ -12,11 +12,12 @@ the last request in its transcript (the input's `transcript_path`; `usage.back` 
 file's end) held more tokens than the budget, and the request before it that called the Agent
 or Task tool (this hook's previous chance to speak) held no more than the budget, one line of
 JSON is printed, the hook output that adds one line to the session's context
-(`hookSpecificOutput.additionalContext`): make sure the run's notes file
-(`~/.claude/manager-runs/notes/<session id>.md`) is current, without printing the notes, and
-at the next phase boundary, never mid-phase, ask the owner once to run `/compact` (the manager's
-`references/establish-state.md`, **Context hook**). So the line comes once per crossing, not
-after every subagent return above the budget. Only the requests after the transcript's last
+(`hookSpecificOutput.additionalContext`): at the next phase boundary, never mid-phase, make sure
+the run's notes file (`~/.claude/manager-runs/notes/<session id>.md`) is current, without
+printing the notes, then tell the owner in one line, without stopping or waiting, that they may
+interrupt, run `/compact` and say "continue" (the manager's `references/establish-state.md`,
+**Context hook**). So the line comes once per crossing, not after every subagent return above
+the budget. Only the requests after the transcript's last
 `compact_boundary` record count: no earlier such request since then, or in the end read at all
 → the line comes, as for a first crossing. Several subagents spawned in one request: the line
 comes only at the hook whose input's `tool_use_id` is that request's first Agent or Task call
@@ -25,11 +26,13 @@ whether the line came before.
 
 The budget is relative (plugin 0.9.50): the floor + GROWTH_RUN (100,000 tokens). The floor is
 the input tokens (input + cache read + cache writes, as `--start` counts them) of the first
-request after the transcript's last `compact_boundary` record (none → the transcript's first
-request): what every request of this context carries (system prompt, tools, skills, the
-compaction's summary), so no absolute number fits every client. To find it the whole transcript
-is read, line by line, parsing only a line that names a usage or a compaction (`head`); a
-transcript with no request there → silent. The line names both terms. The environment variable
+request after the transcript's last `compact_boundary` record (none → from its start) that called
+the Agent or Task tool (plugin 0.9.51): what every request of this context carries (system prompt,
+tools, skills, the compaction's summary, and the skill, references, briefs and notes the manager
+re-reads before its first dispatch), so no absolute number fits every client and the re-reads
+don't eat the growth. To find it the whole transcript is read, line by line, parsing only a line
+that names a compaction, or a usage and a tool call before the floor is found (`head`); no such
+request there yet → silent. The line names both terms. The environment variable
 `MANAGER_CONTEXT_BUDGET` (a whole number above 0) sets an absolute budget instead, which wins;
 anything else in it is ignored. It is no `.codemap.json` setting: an orchestrator has one
 context, whichever repository the run works in.
@@ -68,7 +71,7 @@ GROWTH_RUN = 100000  # tokens a run's context may grow over its floor before the
 GROWTH = 40000  # `--start`: tokens a session may have grown over its first request before a run
 LINE = ("manager-plugin: this session's context is {size:,} tokens, over the manager run's "
         "budget of {budget:,}{basis}: at the next phase boundary, not mid-phase, update your "
-        "notes file (never print it), then ask the owner once for `/compact` "
+        "notes file (never print it), then offer the owner `/compact`; go on "
         "(establish-state.md, Context hook). (If no manager run is in progress any more, "
         "ignore this line and remove ~/.claude/manager-runs/active/{session} and "
         "~/.claude/manager-runs/notes/{session}.md.)")
@@ -79,7 +82,7 @@ SPAWN = ("Agent", "Task")  # the tools this hook follows (hooks.json: `Agent|Tas
 def budget(path):
     """(the budget, its floor or None): `MANAGER_CONTEXT_BUDGET` when it is a whole number above
     0 (no floor), else the floor (`head` with `compaction`) + GROWTH_RUN; (None, None) when the
-    transcript has no floor."""
+    transcript has no floor yet."""
     try:
         value = int(os.environ.get("MANAGER_CONTEXT_BUDGET", ""))
     except ValueError:
@@ -148,14 +151,17 @@ def line(data, markers):
 def head(path, compaction=False):
     """(time or None, input tokens) of a transcript's first request, or None: none, or a file
     that can't be read. With `compaction`, the first request after its last `compact_boundary`
-    record (none → its first): the whole file is read, line by line, parsing only a line that
-    names a usage or a compaction. Without, the file is read up to its first request."""
+    record (none → from its start) that called the Agent or Task tool, the first dispatch, made
+    once the manager's re-reads are done: the whole file is read, line by line, parsing only a
+    line that names a compaction, or a usage and a tool call before that request is found.
+    Without, the file is read up to its first request."""
     found = None
     try:
         with open(path, "rb") as fh:
             for text in fh:
                 bound = compaction and b"compact_boundary" in text
-                if not bound and (found is not None or b'"usage"' not in text):
+                if not bound and (found is not None or b'"usage"' not in text
+                                  or compaction and b'"tool_use"' not in text):
                     continue
                 try:
                     record = json.loads(text.decode("utf-8", "replace"))
@@ -168,7 +174,7 @@ def head(path, compaction=False):
                     found = None
                     continue
                 request = usage.request(record) if found is None else None
-                if request:
+                if request and (not compaction or calls(record)):
                     found = (usage.when(record), prompt(request[1]))
                     if not compaction:
                         break

@@ -62,13 +62,18 @@ until one is).
 ## Context hook
 
 The plugin's context hook may add a line to your context: it is over the run's budget (the input
-tokens of its first request since the last compaction + 100,000; `MANAGER_CONTEXT_BUDGET` sets an
-absolute one). Never stop mid-phase for it. At the next phase boundary (after a landing or when a
-phase blocks, before the next dispatch), first bring the notes file current, `Next:` included,
-then stop and ask the owner once, in their language, to run `/compact` and then send the same
-request again, or to say "continue" to go on without it; the reason in one clause: every
-orchestrator request re-reads the whole context. "continue" → no new ask until the hook's next
-line (the next crossing, after a compaction).
+tokens of its first dispatch since the last compaction + 100,000; `MANAGER_CONTEXT_BUDGET` sets an
+absolute one). Never stop or wait for it, and never act on it mid-phase. At the next phase
+boundary (after a landing or when a phase blocks, before the next dispatch), first bring the notes
+file current, `Next:` included, then write one line to the owner, in their language, and go on
+with the next dispatch: the context size; the reason in one clause (every orchestrator request
+re-reads the whole context); and that they may at any time interrupt (Esc), run `/compact`, then
+say "continue" (or its equivalent in their language) to resume from the notes. Once per crossing:
+no new line until the hook's next one. Already at a stop (a decision batch, the final report) →
+put the same suggestion there instead of a separate line. Resumed after such an interrupt and
+`/compact`: as after any compaction (step 0), the notes file and the brief files are the state;
+subagents the interrupt did not stop keep running and their results still arrive, so check which
+are alive before relaunching anything (`no-report.md`, its interrupted-turn check).
 
 ## Item 3: the project rules and the plan
 

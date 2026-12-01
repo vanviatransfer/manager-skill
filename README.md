@@ -554,12 +554,15 @@ it is set or changes, and the hooks fall back to the summary.
 - `PostToolUse` on the Agent tool: after an Agent call ends (a subagent returns; a background
   one, `run_in_background`, is assumed to end at its launch, which is not verified), it reads the
   orchestrator's last requests from the end of the session's transcript since its last
-  compaction and, when the context crosses the budget (since 0.9.50 relative: the input tokens of
-  the first request after the last compaction, or of the transcript's first, + 100,000; the last
-  request above the budget, the previous one that called the Agent tool at or under it; the
-  environment variable `MANAGER_CONTEXT_BUDGET` sets an absolute budget instead), adds one line:
-  at the next phase boundary, never mid-phase, make sure the notes file is current, without
-  printing the notes, and ask the owner once to run `/compact`. It keeps no state: the
+  compaction and, when the context crosses the budget (since 0.9.50 relative: since 0.9.51 the
+  input tokens of the first request after the last compaction, or from the transcript's start,
+  that called the Agent tool, so the manager's re-reads before its first dispatch are in the
+  floor; no such request yet → silent; + 100,000; the last request above the budget, the
+  previous one that called the Agent tool at or under it; the environment variable
+  `MANAGER_CONTEXT_BUDGET` sets an absolute budget instead), adds one line: at the next phase
+  boundary, never mid-phase, make sure the notes file is current, without printing the notes,
+  then tell the owner in one line, without stopping or waiting, that they may interrupt (Esc),
+  run `/compact` and say "continue" to resume from the notes. It keeps no state: the
   transcript tells it whether it spoke at the previous Agent call;
   with no earlier one since the last compaction in the end it reads, it speaks. Several
   subagents spawned in one message get the line once, at the hook of the message's first Agent
