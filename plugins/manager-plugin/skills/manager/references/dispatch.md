@@ -93,9 +93,9 @@ Keep `<phase>: rotated at round <k>` as a working-notes line.
 **Series mode.** Up to 3 ready, independent, same-shape `standard` phases may run on one
 implementer in sequence: once one lands (step 5), resume it (SendMessage) with the next one's full
 dispatch fields, Base SHA = the default head then, its own branch and PR. Each PR still gets its
-own fresh reviewer, exact-SHA verdict and landing; never one verdict for several PRs. The series
-stops at a **Rotation**, a phase that blocks or an owner
-decision (a CHANGES REQUIRED review doesn't). Keep the series' PRs as one working-notes line.
+own fresh reviewer (or the light gate), exact-SHA verdict and landing; never one verdict for
+several PRs. The series stops at a **Rotation**, a phase that blocks or an owner decision (a
+CHANGES REQUIRED review doesn't). Keep the series' PRs as one working-notes line.
 
 **Batched phase.** Tiny changes (copy, markup, a one-line fix) are never their own phase. During a
 run you may merge at most 3 pending phases into one batched phase when all are not started,

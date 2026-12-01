@@ -2754,4 +2754,11 @@ Plan records rule reads "exactly (placeholders filled)" (1479 -> 1481 of 1481 wo
 phase of a batch must be ready (`dispatch.md`); README lists the plan-edit and no-earlier-round
 conditions.
 
+Fix round 4: `establish-state.md` item 5 restores an open light range in a new session (a
+`PASS (light check)` ledger line with no reviewer verdict after it; base from its `Light check:`
+line); the final report names an open range not yet reviewed and an audit that ended **no
+review** twice; manager-retro counts light rows apart from reviewed phases (a batched row is one
+row, the audit's usage line has no phase); series mode: "own fresh reviewer (or the light gate)";
+README: a batch lands on one review or the light gate, every merged phase ready.
+
 Not verified at runtime: no manager run has used the light tier, the batch or the audit yet.

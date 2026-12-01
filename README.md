@@ -262,11 +262,11 @@ against run records, not measurements):
   The series stops at a rotation, a blocked phase or an owner decision.
 - **Batched phases (0.9.42):** tiny changes (copy, markup, a one-line fix) are never a phase of
   their own; the plan folds them into the next phase in the same area or into one batched phase.
-  During a run the manager may merge up to 3 not-started, consecutive, independent phases of the
-  same area and `Risk:` level, expected to be small, into one batched PR. The phases keep their
-  ids, both agents read each listed phase, and the PR marks them all done with one change-log
-  line, both given in the dispatch's `Plan records`; unlike series mode, the batch is one PR with
-  one review.
+  During a run the manager may merge up to 3 not-started, ready, consecutive, independent phases of
+  the same area and `Risk:` level, expected to be small, into one batched PR. The phases keep their
+  ids, both agents read each listed phase, and the PR marks them all done with one change-log line,
+  both given in the dispatch's `Plan records`; unlike series mode, the batch is one PR that lands on
+  one review or the light gate.
 - **Light review tier (0.9.42):** a phase may land on the manager's own light check instead of a
   reviewer only when the diff is small (added + deleted lines <= 20, no binary file), every
   changed file is a light file (docs, markup, locale data; the same list the worker's `Review:`

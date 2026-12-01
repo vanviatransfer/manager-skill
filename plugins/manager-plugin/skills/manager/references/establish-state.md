@@ -80,4 +80,9 @@ phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a 
 - an open setup PR (`setup/code-map*`, or `Setup: code map` work on the designated branch) →
   resume it like a plan-only PR if step 6 still needs it; else report it, untouched (on a
   designated branch it occupies the branch: stop, as **Sequential phases** says);
-- an open PR that matches no phase → say so; don't touch it.
+- an open PR that matches no phase → say so; don't touch it;
+- an open light range (`references/review-round.md`): read the ledger comments of the PRs merged
+  since the last full review; a `PASS (light check)` ledger line with no reviewer verdict after it
+  means the range is open. Base = its `Light check: ...; light range base <sha>` line; end = the
+  default head just after the last such PR landed. Restore the `Light range: <base>..<end> (PRs
+  #a, #b)` working-notes line.

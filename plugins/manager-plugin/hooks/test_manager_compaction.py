@@ -751,6 +751,34 @@ class LightReviewTierTest(unittest.TestCase):
                       "phase; an audit whose validation is `not run` is reported so, never as "
                       "clean.", self.texts["final-report.md"])
 
+    def test_an_open_light_range_survives_a_new_session(self):
+        """Fix round 4: a resumed run restores an open range; the final report names one left."""
+        self.assertIn("- an open light range (`references/review-round.md`): read the ledger "
+                      "comments of the PRs merged since the last full review; a `PASS (light "
+                      "check)` ledger line with no reviewer verdict after it means the range is "
+                      "open. Base = its `Light check: ...; light range base <sha>` line; end = the "
+                      "default head just after the last such PR landed. Restore the `Light range: "
+                      "<base>..<end> (PRs #a, #b)` working-notes line.",
+                      self.texts["establish-state.md"])
+        final = self.texts["final-report.md"]
+        self.assertIn("An audit that ends **no review** twice is reported so too, never as "
+                      "clean.", final)
+        self.assertIn("A light range still open with no review after it (no audit ran, e.g. the "
+                      "owner ended the run) is named in the final report: `<base>..<end> (PRs #a, "
+                      "#b)`, not yet reviewed.", final)
+        self.assertIn("Each PR still gets its own fresh reviewer (or the light gate), exact-SHA "
+                      "verdict and landing; never one verdict for several PRs.",
+                      self.texts["dispatch.md"])
+
+    def test_the_retro_counts_light_rows_apart(self):
+        """Fix round 4: light rows don't dilute the reviewed phases' averages."""
+        retro = " ".join(read(os.path.join(SKILLS, "manager-retro", "SKILL.md")).split())
+        self.assertIn("Light rows (verdict `PASS (light check)`, rounds `0`) count apart from "
+                      "reviewed phases: leave them out of the reviewer-context and round averages "
+                      "and give their number on its own; a batched `<a>+<b>+<c>` row is one row "
+                      "covering N plan phases; the run-end audit's usage-only line has no phase.",
+                      retro)
+
     def test_the_run_end_audit(self):
         for rule in ("A run that ends with light-checked changes and no full review after them",
                      "dispatches one fresh reviewer before the final report: an audit, not a "
@@ -821,7 +849,7 @@ class LightReviewTierTest(unittest.TestCase):
 
     def test_new_text_fits_100_columns(self):
         for name in ("brief-light-range.md", "dispatch.md", "review-round.md",
-                     "final-report.md"):
+                     "final-report.md", "establish-state.md"):
             for number, line in enumerate(read(os.path.join(REFS, name)).splitlines(), 1):
                 self.assertLessEqual(len(line), 100, "%s:%d" % (name, number))
 
