@@ -422,6 +422,44 @@ class ScopeOverlapTest(unittest.TestCase):
                              quiet, label)
 
 
+class TableRowTest(unittest.TestCase):
+    """A plan that keeps its phases as rows of a table: `phase` falls back to the row, only when
+    no `### <id>.` section matches; `check` still finds no phase."""
+
+    head = "# Plan\n\n## Constraints\n- Rules: CLAUDE.md\n\n## Model strategy\nSonnet\n\n"
+    table = ("## Execution queue\n\nIntro line.\n\n"
+             "| Phase | Title | Depends on |\n|---|:---|---|\n"
+             "| `P1` | first | none |\n| **P2** | second | P1 |\n|  P3  | third | P1, P2 |\n\n"
+             "Notes after the table.\n")
+
+    def test_the_row_of_the_id(self):
+        text = self.head + self.table + "## Change log\n- created\n"
+        want = self.head[len("# Plan\n\n"):] + "| Phase | Title | Depends on |\n|---|:---|---|\n"
+        self.assertEqual(run("phase", "P2", text=text),
+                         (0, want + "| **P2** | second | P1 |\n", ""))
+        self.assertEqual(run("phase", "P1", text=text),
+                         (0, want + "| `P1` | first | none |\n", ""))
+        self.assertEqual(run("phase", "P3", text=text.replace("\n", "\r\n"))[0], 0)
+        self.assertEqual(run("check", text=text), (1, NO_PHASE, ""))
+
+    def test_an_id_only_in_a_later_cell(self):
+        text = self.head + self.table.replace("|  P3  | third | P1, P2 |\n", "") \
+            + "| X | x | P9 |\n"
+        code, out, err = run("phase", "P9", text=text)
+        self.assertEqual((code, err), (1, NO_SECTION % "P9"))
+        self.assertNotIn("|", out)
+        self.assertEqual(run("phase", "Phase", text=text)[0], 1)  # the header is no row
+
+    def test_a_section_plan_is_unchanged(self):
+        text = a_plan(phase("P1"), phase("P2", "P1")).replace(
+            "## Phases\n", "## Phases\n\n| P1 | row |\n|---|---|\n| P2 | row |\n")
+        code, out, err = run("phase", "P2", text=text)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("### P2. The title of P2\n", out)
+        self.assertIn("| P1 | row |\n", out)  # the preamble, printed whole as before
+        self.assertNotIn("### P1.", out)
+
+
 class CommandLineTest(unittest.TestCase):
     """The plan comes from standard input only: `phase` (and `check`) take no path, so the plan
     read is the one piped in (`git show <base-sha>:<plan-path> | ...`), never a working tree's."""

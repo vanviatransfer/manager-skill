@@ -1241,6 +1241,17 @@ class PipeTest(unittest.TestCase):
             self.assertEqual(codemap.main(["query", "x"]), 0)
             self.assertIsNone(sys.stdout)
 
+    def test_broken_pipe_with_no_stdout_exits_quietly(self):
+        # stdout None at start (nothing wrapped), then the action itself hits a closed pipe:
+        # there is no descriptor to point at the null device, and no AttributeError escapes.
+        with mock.patch.object(sys, "stdout", None), \
+                mock.patch.object(codemap, "run_action", side_effect=BrokenPipeError()), \
+                mock.patch.object(codemap.os, "open", return_value=99), \
+                mock.patch.object(codemap.os, "dup2") as dup2:
+            self.assertEqual(codemap.main(["query", "x"]), 0)
+            self.assertIsNone(sys.stdout)
+        self.assertFalse(dup2.called)
+
     def test_einval_not_from_stdout_still_propagates(self):
         fail = OSError(errno.EINVAL, "Invalid argument")
         with mock.patch.object(codemap, "run_action", side_effect=fail), \

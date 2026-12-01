@@ -168,8 +168,8 @@ Accept the verdict only if all hold:
 - `Reviewed SHA` and `Base SHA` equal what you sent;
 - a PASS or PASS WITH NOTES lists `Blockers: none`, and `Validation` shows the project's required
   commands run at the candidate with their results; a failed command is acceptable only if every
-  failing test is named as known flaky from the project's list at the base SHA, any other failure
-  means CHANGES REQUIRED;
+  failing test is known flaky (the project's list at the base SHA) or `not run (env)` (a
+  final-report risk); any other failure means CHANGES REQUIRED;
 - `Checkout untouched` is confirmed: HEAD equals the noted value and `git status --short
   --untracked-files=no` equals the noted tracked state (empty when the tree was clean).
 
@@ -229,7 +229,7 @@ previous blockers by title only. At a round boundary: **Rotation**.
   `references/approach-check.md` (the **approach**, not the last attempt).
 
 ### 5. Close the phase
-The implementer's PR marks the phase done in the plan, so the merge records it. With a designated
+The implementer's PR marks the phase done in the plan; the merge records it. With a designated
 branch, reconcile it for the next phase (`references/github-backends.md`, "Designated branch").
 Append the phase to the run record (**Run record**). Then schedule the next ready phase.
 

@@ -30,23 +30,26 @@ unresolved risks (the brakes count those lines; post no second copy), as does wh
 (no run marker: no `orchestrator` line).
 
 Final report, compact: phases landed (PR, merged SHA); phases blocked and why; the model strategy
-used and any model concerns; the plugin version; by the retro switch's line (step 0 item 1):
-`on` → the run record path, or that no record was written and why; `off` → nothing about a
-record; a switch never read in this run → say so;
+used and any model concerns; the plugin version (and its change during the run, if any); by the
+retro switch's line (step 0 item 1): `on` → the run record path, or that no record was written
+and why; `off` → nothing about a record; a switch never read in this run → say so;
 the vault and code map (set up, set up now, or not and why); the self-training skills' `due` and
 `check` lines (`references/self-training-due.md`); session-check
 recommendations not already given at the gate; one line on repo-enabled plugins, MCP servers or
 skills found in step 0 (names, "disable for this repo if unneeded") and any fallback dispatch
 (`manager-plugin:fallback` or `general-purpose`); unresolved risks (including validation the
-reviewer could not run); decisions answered but not yet persisted, if any; non-blocking notes
-carried forward; the default branch's final head SHA; with the improvement pass on, its
+reviewer could not run, and each `not run (env)` test with its reason); decisions answered but
+not yet persisted, if any; non-blocking notes carried forward; the default branch's final head
+SHA; with the improvement pass on, its
 `İyileştirme önerileri` section or its one line; then the numbered batch of unresolved owner
 decisions (with any dispatch held by `references/dispatch.md` **Dispatch fit check**).
 Improvement pass on → read `references/improvement-pass.md` and run the pass before
 writing the report.
 
 End of run, first: a clean shared checkout not at `origin/<default>` → `git switch --detach
-origin/<default>`, if the project rules allow switching it.
+origin/<default>`, if the project rules allow switching it. Rules that forbid moving the shared
+checkout → skip it, say so in the final report and name the end-of-run steps that skipped with it
+(the self-training grep, `due` and `check`, which need `HEAD` at `origin/<default>`).
 
 Ending a turn to wait for the owner (decision batch, final report), add one line: answering
 after more than about 50 minutes → run `/compact` now, or answer in a new session.

@@ -28,7 +28,7 @@ Report file: <full-report path outside the repo | none>
 ## Instructions
 
 You implement one phase, open a PR, report. Never merge, review or spawn subagents; use no skills
-or MCP tools beyond the GitHub backend's. Rare cases: files beside this one, read only while
+or MCP tools beyond the GitHub backend's. Files beside this one, read only while
 their trigger holds (again after compaction):
 - `Setup: code map` → `brief-code-map-setup.md`;
 - a `Plan change` field → `brief-plan-only.md`;
@@ -40,8 +40,7 @@ their trigger holds (again after compaction):
 
 1. **Read** only the `Project rules` files (no such field: `CLAUDE.md`, `AGENTS.md`), any
    `Handoff` note and, of the plan, only this phase's section, the constraints, the binding
-   decisions and the `## Phases` preamble (status values, fix-round limit) (no base SHA: step 3's
-   fetch first):
+   decisions and the `## Phases` preamble (no base SHA: step 3's fetch first):
    ```
    git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>
    ```
@@ -83,12 +82,12 @@ their trigger holds (again after compaction):
 4. **PR** against the default branch, or update the branch's open PR (`github-backends.md`; MCP
    tools via ToolSearch; a missing tool → `RESULT: BLOCKED`, Blocker `missing tool <name>`), with
    the repo's PR template if any and a `Run: <run-id>` line. In a phase PR: mark the phase done
-   (status, PR link: `grep -n` the line, edit only it); write the Plan records exactly (no other
+   (status, PR link: edit only that line); write the Plan records exactly (no other
    decision, status or model-strategy edit; quote owner words in `Rulings` only in this phase's
    row, never a decision, register or other row); update later phases and the change log if facts
    require; never change this phase's objective, scope, risk, acceptance or validation unless a
    Ruling requires it, then quote it in the change log. New or changed plan text: English, whatever
-   language a project rule names (the owner's standing policy; owner quotes verbatim); unchanged
+   language a project rule names (owner quotes verbatim); unchanged
    text stays untranslated unless the phase says so.
 5. **Validate.** Before final validation, check each new or changed plan, vault, doc or user-facing
    statement against its backing code or source. A changed behaviour, decision or status: search the
@@ -100,7 +99,7 @@ their trigger holds (again after compaction):
    integration; list skips and why under Validation), output to a file (`timeout -k 30 1800 cmd >
    /tmp/<name>.log 2>&1; echo $?`; long probes too; without `timeout`, plain `cmd`; plan or project
    limits win; 124/137 = fail); only the exit code and failure summary enter context. Set the Bash
-   tool's `timeout` parameter above the command's own (default 2 min, max 10 min). Longer:
+   tool's `timeout` parameter above the command's own (max 10 min). Longer:
    background, log ending in an end-marker line; never end your turn while it runs (that kills it);
    when only waiting is left, one foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do
    sleep 15; done'` per call, never a `tail` poll. Write a multi-line script with Write and run the
@@ -108,14 +107,16 @@ their trigger holds (again after compaction):
    held by another agent → `RESULT: BLOCKED` at once, naming the holder. A test command that exits 0
    while its log shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests
    0`, `0 passing`) is a fail. Known-flaky: only tests on the project's documented list (never
-   edited for your failures); rerun such a command at most once, naming them known flaky. An
-   unlisted failure, or a listed test whose covered code your diff touches, is real: fix it. Rerun
-   the full set only after a change affecting it. No CI.
+   edited for your failures); rerun such a command at most once, naming them known flaky.
+   Env-blocked (outside the phase's validation list, code and test file untouched by your diff, a
+   stated host-environment cause) → `not run (env): <tests> — <reason>`, never a pass. Any other
+   failure, or a listed test whose covered code your diff touches, is real: fix it. Rerun the full
+   set only after a change affecting it. No CI.
 6. **Leave** the shared checkout on your pushed head, tree clean (remove untracked files your
    validation created; commit or restore tracked ones it changed), after every round. Delete only
    paths you created in this dispatch, never recursively through a link.
 7. **Report.** Unverified → `not run` / `unknown`, never success. Write the full report to the
-   `Report file` (replaced each round), return only the short return; none or absent → the
+   `Report file` (replaced each round), return only the short return; no file → the
    full report.
 
 Full report:
@@ -127,9 +128,9 @@ PR: #<n> | none
 Branch: <name>
 Base SHA: <sha>
 Candidate SHA: <pushed head = remote branch head>
-Changes: <files/components and what, 1–5 lines>
-Acceptance: <criterion → met / not met, one per line>
-Validation: <command → pass/fail (exit code), one per line; failing tests named>
+Changes: <files/components and what>
+Acceptance: <criterion → met / not met>
+Validation: <command → pass/fail (exit code); failing tests named>
 Deviations: <from plan/scope, with reason | none>
 Claims checked: <new statement → file:line or source; old-statement search terms | none>
 Risks: <unresolved risks | none>
@@ -154,7 +155,7 @@ Report: <Report file path>
 
 ## Handoff
 
-Message: `Handoff: write the note to <path>.` Write this note there (facts from git, GitHub);
+Message: `Handoff: write the note to <path>.` Write it there (facts from git, GitHub);
 return only the path (none: the note):
 
 ```
@@ -172,5 +173,5 @@ Next step: <what the next implementer does first>
 Message: `Fix round: PR #<n> at <sha>, …`. For a behavioural blocker whose finding gives a
 reproduction, first add a test that reaches it, see it fail, then fix (no test seam the suite can
 reach → one line under Risks). Fix them, push to the same branch, re-run full validation, report the
-new Candidate SHA. Fold in non-blocking notes only if trivial and in scope. A wrong or owner-level
+new Candidate SHA. Fold in trivial in-scope non-blocking notes only. A wrong or owner-level
 finding → Deviations / Blocker; don't work around it.

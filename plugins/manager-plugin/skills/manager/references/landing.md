@@ -9,6 +9,13 @@ reviewed one.
   rules, and on `gh` `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`
   (on MCP, the rules and the merge call's own refusal). Not usable: e.g. a fast-forward-only
   default this session can't push.
+- **Owner merge approval** (step 2). When the project rules require the owner's explicit approval
+  before a PR lands (e.g. a PR that records an owner decision), ask the owner once, after the PASS,
+  naming the PR and the reviewed SHA; land only on a yes. Record the approval, the owner's words
+  verbatim, as a working-notes line (`Merge approval PR #<n>: "<owner's words>"`) and, if the plan
+  records decisions, in the plan (Plan records, `owner-decisions.md`); never in a PR or ledger
+  comment (a classifier refused a ledger comment quoting an approval beside landing steps). No
+  yes yet → that landing waits as an owner decision; independent work goes on.
 - **Linear history** (step 3, before Yes/No). When the landing keeps the branch's commits (rebase
   merge, fast-forward push) and the project requires linear history or merges by rebase, the
   commits above the default head must also be linear (`git rev-list --merges

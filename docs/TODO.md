@@ -2976,7 +2976,7 @@ few small openings; the 0.9.47 review left non-blocking notes.
   confirmed in the docs or the changelog (task, worktree, plan-mode, question, messaging, agent
   list, skill and plugin search tools, `Workflow`, `Monitor`). Names seen in a cloud session but
   not found in the docs or the changelog are not listed. A test checks the list never holds a
-  tool a role agent lists, nor the hand-back tool.
+  tool the implementer, reviewer or worker agent lists, nor the hand-back tool.
 - README, Development: `claude plugin validate plugins/manager-plugin` and `claude plugin
   validate .` after the unit suites; both pass (the missing LICENSE and icon are directory notes).
 - `codemap.py` `main()`: stdout is wrapped in `PipeStdout` only when `sys.stdout` is not None
@@ -2987,3 +2987,47 @@ few small openings; the 0.9.47 review left non-blocking notes.
   the plan has one.
 
 Claude Code 2.1.326-2.1.333: checked, nothing breaking.
+
+### 67. Start-context check, Bash lines, table rows, env tests, merge approval (plugin 0.9.49)
+
+Why: a real manager run (Windows, Desktop, one model for every role, 10 PRs, one compaction)
+recorded usage with `usage.py --tools --prefix`. The orchestrator was 52% of the run's cache reads
+(24.0M of 45.9M), over 140 requests, and its `prefix` line showed its first request already held
+146,437 tokens: 84.5% of its reads were that starting context, carried on every request. The run
+started in a session that had done unrelated work first. A fresh Desktop session's floor is about
+85k tokens (system prompt, tools, skills; a CLI session may be lower, untested), so an absolute
+threshold is wrong: the check measures growth over the session's own first request.
+
+- Run-start context check: `context_watch.py --start SESSION_ID` prints `start context | first
+  <n> | latest <n> | growth <n> | over|under 40000` (input tokens as `--prefix` counts them; the
+  constant `GROWTH`); nothing when it can't tell (fails open). `establish-state.md`, **Run start:
+  the context check**: at a run's start only (never after a compaction or on resume), before the
+  model-strategy gate and any dispatch; `over` → one question to the owner with a recommendation
+  (a fresh session, `/compact` first, or continue here), a working-notes line with the numbers
+  and the choice. Tests on synthetic transcripts.
+- `usage.py --tools`: `bash` lines after the `tools` lines, the agent's Bash calls by program
+  (the first word after leading assignments, wrappers, a leading `cd ... &&` and redirections, as
+  `pieces` splits the command): calls, result chars, carried chars; the top 10 by carried chars,
+  then `other`.
+- `plan.py phase ID`: a plan that keeps its phases as table rows (first cell = the id, spaces,
+  backticks and `**` stripped) gets the table's header, separator and matching rows with the
+  constraints, model-strategy and decision sections, only when no `### <id>.` section matches;
+  exit 0 as for a section. `check` is unchanged.
+- Environment-blocked tests: a failing test outside the phase's validation list, whose code and
+  test file the diff does not touch, failing for a stated host-environment reason, is recorded
+  `not run (env): <tests> — <reason>`, never a pass, and listed in the final report's unresolved
+  risks (SKILL.md's verdict check, both briefs, `final-report.md`). Anything else stays a
+  failure. Both briefs kept their word counts (some redundant text dropped).
+- Owner merge approval (`landing.md`, step 2): when the project rules require it, the manager asks
+  once after the PASS, lands only on a yes, and records the owner's words in the working notes and
+  the plan, never in a PR or ledger comment (a classifier once refused a ledger comment quoting an
+  approval beside landing steps).
+- `dispatch.md`: the Rulings working-notes line is written verbatim before the first dispatch;
+  after a compaction dispatch fields come only from the notes and the brief files.
+- `establish-state.md`: a plugin version that changes during a run gets a working-notes line and a
+  final-report line (the run record's format is unchanged).
+- `final-report.md`: rules that forbid moving the shared checkout skip the end-of-run switch; the
+  report says so and names the steps skipped with it.
+- PR #102 review follow-ups: TODO 66 wording; README's Git Bash paragraph (a new session after
+  either fix); `codemap.py` `main()` also catches `AttributeError` when stdout was None and a
+  broken pipe follows, with a test.
