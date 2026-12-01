@@ -112,7 +112,8 @@ listed: record those as known flaky, don't chase them. One unlisted failure, or 
 whose covered code the diff touches, is a real failure.
 Before the diff, start, in the first place that works, one background script (parallel only if
 sharing nothing) writing one summary of exit codes and logs; review meanwhile, read it when
-notified; never poll:
+notified; never end your turn while it runs (that kills it); if done first, one foreground `timeout
+540 sh -c 'until [ -s <summary> ]; do sleep 15; done'` per call; never poll:
 1. the shared checkout, if `git rev-parse HEAD` = Candidate SHA and `git status --short` is empty;
    recheck both afterwards. Delete the untracked files your run created (only those) and list them.
    A modified tracked file invalidates the result: report `not run: validation changed <files>`,

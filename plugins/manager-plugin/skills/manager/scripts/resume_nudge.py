@@ -28,15 +28,17 @@ the message queued mid-run (no cache cost): nothing is said. A message whose tex
 (`tool_input.message`, else `content`) starts with `Handoff:` always passes: the Rotation rule
 itself asks a large agent for its handoff note that way, within the 5 minutes.
 
-State: once per (session, target), as an empty marker file in the search nudge's state folder
+State: once per (session, target, return): the return is the target's last request's message
+id, so each new return over the thresholds asks again (0.9.38; before, one block per session and
+target let a later, larger resume through). An empty marker file in the search nudge's state folder
 under the OS temp dir (`search_nudge.mark`, which writes nothing when that dir is inside a
 repository). The environment variable MANAGER_RESUME_NUDGE=off (also 0, false, no) turns the
 hook off.
 
 Silent, exit 0: that variable, no target or one that is no agent id (a `uds:` pipe, a name, a
 `recipient_kind` without "agent" in it, such as "session"), no transcript or no request in its
-end, a running target, a context under the thresholds, the second message to that target in the
-session, a state file that can't be written, any parse error or exception. Standard library
+end, a running target, a context under the thresholds, the second message to that target after
+the same return, a state file that can't be written, any parse error or exception. Standard library
 only (Python 3.8+); nothing is sent anywhere.
 """
 import json
@@ -101,8 +103,8 @@ def calls_handback(record):
 
 
 def last_return(path):
-    """(context size, return time or None, ended) of a transcript's last request since its last
-    compaction, or None: no request there."""
+    """(context size, return time or None, ended, message id) of a transcript's last request
+    since its last compaction, or None: no request there."""
     key = found = None
     ended = False
     for record, size in usage.back(path, compaction=True):
@@ -115,7 +117,7 @@ def last_return(path):
             break
         if calls_handback(record):
             ended = True
-    return None if found is None else found + (ended,)
+    return None if found is None else found + (ended, key)
 
 
 def age_text(seconds):
@@ -143,7 +145,7 @@ def line(data, now=None, mark=None):
     found = last_return(path)
     if found is None:
         return None
-    size, returned, ended = found
+    size, returned, ended, key = found
     if not ended:
         return None
     now = time.time() if now is None else now
@@ -159,7 +161,9 @@ def line(data, now=None, mark=None):
         cwd = os.getcwd()
     # As the search nudge: no record at or below the repository, the input cwd or this cwd.
     keep_out = tuple(d for d in (search_nudge.find_top(cwd), cwd, os.getcwd()) if d)
-    if not mark("resume-nudge\0%s\0%s" % (session, agent), keep_out):
+    # Keyed on the return (its message id, never its time: that may be missing), so each new
+    # return over the thresholds asks once again.
+    if not mark("resume-nudge\0%s\0%s\0%s" % (session, agent, key), keep_out):
         return None
     return LINE.format(agent=agent, age=age_text(age), size=size)
 

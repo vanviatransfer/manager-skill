@@ -50,13 +50,54 @@ class AgentRulesTest(unittest.TestCase):
                       texts["implementer-brief.md"])
 
     def test_worker_long_job_rule(self):
+        """0.9.38: a short job runs in the foreground with an explicit Bash timeout; a long one
+        is detached and handed back (a background job dies at a synchronous hand-back, or wakes
+        the worker at a cold cache after an asynchronous one: both measured)."""
         text = body("worker.md")
-        for needle in ("runs in the background", "exact end-marker line",
-                       "never poll it with sleep or repeated tail/cat",
-                       "wait once for the harness notification",
-                       "hand back with the log path and the marker",
-                       "Every wait loop you write has a timeout"):
+        for needle in ("never poll with sleep or repeated tail/cat",
+                       "never make a background job that is only a wait or poll loop",
+                       "never split a wait into timed chunks",
+                       "Every wait loop you write has a timeout",
+                       "about 5 minutes or less (the cache's life) runs in the foreground with "
+                       "the Bash tool's `timeout` parameter set explicitly above it (default 2 "
+                       "min, max 10 min)", "exact end-marker line",
+                       "start it detached, outside the harness's background tracking",
+                       "`Start-Process` on Windows",
+                       "hand back at once with the log path, the marker, one command that "
+                       "checks it and the remaining steps",
+                       "`run_in_background` only for a helper you stop before handing back",
+                       "If a wake brings no result, hand back; never end a turn with only "
+                       "\"waiting\"", "never with a re-armed loop",
+                       "resume this worker only if its context is under 100k, else send a fresh "
+                       "worker with the remaining steps",
+                       "held by another agent: hand back at once, naming the holder"):
             self.assertIn(needle, text)
+        self.assertNotIn("wait once for the harness notification", text)
+
+    def test_researcher_long_job_rule(self):
+        text = body("researcher.md")
+        for needle in ("runs in the foreground with the Bash tool's `timeout` parameter set",
+                       "a longer one is started detached",
+                       "then hand back with the log path and the marker",
+                       "Never `run_in_background`, never a poll loop, and never end a turn with "
+                       "only \"waiting\""):
+            self.assertIn(needle, text)
+        self.assertNotIn("run_in_background", frontmatter(os.path.join(AGENTS, "researcher.md"))
+                         ["description"])
+
+    def test_worker_review_line(self):
+        """0.9.38 (D1 outside plans): the worker's hand-back says whether a review is needed,
+        from the same mechanical gate the light review tier uses."""
+        text = body("worker.md")
+        self.assertIn("risks or open questions, and one review line. Nothing else. The review "
+                      "line is `Review: not needed (<n> lines, light files, validation green)` "
+                      "only when the change is small (added + deleted lines in `git diff "
+                      "--numstat <base>..<head>` <= 20, no `-` row), every changed file is a "
+                      "light file (`.md .txt .html .htm .css .scss .po .pot`, or `.json .yml "
+                      ".yaml` under a path segment named `locale`, `locales`, `i18n`, `lang` or "
+                      "`translations`; never code, config, migrations, tests or lockfiles), no "
+                      "test was deleted and validation is green; anything else, or any doubt: "
+                      "`Review: recommended (<reason>)`.", text)
 
     def test_worker_checkpoints(self):
         text = body("worker.md")

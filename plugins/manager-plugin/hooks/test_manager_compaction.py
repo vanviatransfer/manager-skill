@@ -411,8 +411,11 @@ class SizeCeilingTest(unittest.TestCase):
         script, diff by path with notes and the `Validation env` field (1376 -> 1435, counted at
         0.9.30; owner approved ~+60). 0.9.33 starts that script before the diff (1435 -> 1436,
         the +60). 0.9.34 settles `(when:)` triggers from `--stat` before it starts and runs one a
-        later hunk matches (1436 -> 1451; owner approved +20)."""
-        for name, words in (("implementer-brief.md", 1534), ("reviewer-brief.md", 1451)):
+        later hunk matches (1436 -> 1451; owner approved +20). 0.9.38: a synchronously
+        dispatched subagent's background job dies when its turn ends, so both briefs say never to
+        end the turn while it runs and how to wait in the foreground (1512 -> 1552, 1429 -> 1465;
+        owner approved those exact ceilings)."""
+        for name, words in (("implementer-brief.md", 1552), ("reviewer-brief.md", 1465)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):
