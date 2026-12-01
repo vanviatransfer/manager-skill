@@ -47,7 +47,9 @@ owner gave a detailed brief, you may need no questions at all.
   (several screens, endpoints or migrations of one kind) into one phase while it keeps one
   judgment, one validation surface and a diff one reviewer can check in one pass. Split when parts
   need different judgment or risk level, can be validated alone, or the diff would be too large to
-  review well. Several steps in one change are not a reason to split.
+  review well. Several steps in one change are not a reason to split. Tiny changes (copy, markup,
+  a one-line fix) are never their own phase: fold them into the next phase that touches the same
+  area, or collect them into one batched phase.
 - **Risk.** Mark each phase `Risk: standard` or `Risk: critical` (architecture, numerical or
   financial correctness, concurrency or locking, security, personal data), with the reason when
   critical. The manager's model strategy uses it.

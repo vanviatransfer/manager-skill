@@ -2676,3 +2676,55 @@ it, writes are judged against that `cwd`).
 
 Tests: `test_usage.py` (`Release0941Test`, `FixRound0941Test`), `test_record_check.py`,
 `hooks/test_poll_hint.py`, on synthetic transcripts and commands.
+
+### 60. Light review tier (plugin 0.9.42)
+
+Why: owner decision D1 = A, review where it is worth it. A tiny change (copy, markup, a one-line
+fix) paid the full fixed cost of a phase: two fresh subagents and two full validation runs. Kept:
+never one verdict for several PRs (`references/dispatch.md`), no batch PR review.
+
+Change, per item of the handoff:
+1. Batched phases: `living-plan` SKILL.md **Phases**: tiny changes are never their own phase
+   (fold into the next phase in the same area, or one batched phase). `references/dispatch.md`
+   **Batched phase**: during a run, at most 3 not-started, consecutive (from the lowest-numbered
+   ready phase), independent phases, expected small, same area and `Risk:` level, merged into one
+   PR; no plan-only PR and no new id; `Living plan: <path>, phases <a>, <b>, <c> (read each listed
+   phase)` to both agents; the PR marks all done with one change-log line naming the merge; one
+   clause on how it differs from series mode. The briefs had no words for it, so the dispatch
+   line itself says "read each listed phase".
+2. Gate (`references/review-round.md` **Light check**): small change, light files only (the list
+   `agents/worker.md` keeps, asserted equal by a test), no test file deleted, validation green at
+   the candidate (implementer's `Validation`, plus CI check-runs where the project has CI, named
+   in the comment beside the ledger line), `Risk: standard`; any miss or doubt → normal review.
+3. SKILL.md: the light gate is the one exception to "every candidate SHA a fresh reviewer" and to
+   "you do not review"; step 3 reads the gate in `review-round.md`.
+4. SKILL.md step 3: "A light check's ledger entry `PASS (light check)` is your own, and lands only
+   through the gate." The pinned invariants are unchanged; the test only gained entries.
+5. The manager description is unchanged (no default-cost change).
+6. `references/brief-light-range.md` (new, triggered by the `Light-checked since last full
+   review: <base>..<end> (PRs #a, #b) | none` field): the reviewer notes the range unless it holds
+   a real defect (a `light range:` note, a fix phase, never a blocker of the PR under review); a
+   validation failure caused there is `fail, light range: <tests>` and doesn't count against the
+   current diff. Base and end are default-branch heads before the first and after the last light
+   landing (never a squash commit); the base is written in the PR comment beside the light ledger
+   line.
+7. Run-end audit (`review-round.md` **Run-end audit**, pointed to from `final-report.md`): one
+   fresh reviewer when a run ends with light-checked changes and no full review after them; PR =
+   the last light PR with head branch = the default branch and no `gh pr diff` fallback; Living
+   plan = `phase run-end audit (phases <a>, <b>)` with each merged id; lands nothing, gives no PR
+   a verdict; ledger line on the last light PR; a defect becomes a fix phase.
+8. `run-record.md` (owner-approved exception to the run-record rules): a light row has rounds
+   `0`, verdicts `PASS (light check)`, review context `0`, model rev `none`; a batched phase is
+   one line `<a>+<b>+<c>` counted as 1; the audit gets a `usage` line only, and the summary's
+   review total includes its context.
+9. Ledger: `review-ledger <run-id> round <k>: PASS (light check) at <sha>; blockers: none`, `<k>`
+   counted as before (normally 1; never `round 0`). `record_check.py`'s LEDGER regex accepts that
+   verdict text and nothing else new; the shape is unchanged.
+10. Ceilings, measured with `len(text)` and `len(text.split())`: SKILL.md 17,599 → 17,591 of
+    17,600; reviewer-brief 1481 → 1479 of 1481; implementer-brief 1567 (unchanged). No raise.
+    Space freed by rewording (no rule dropped) is listed in the PR.
+
+Tests: `hooks/test_manager_compaction.py` (`LightReviewTierTest`, two added invariants, eight
+`brief-*.md` files), `skills/manager/scripts/test_record_check.py` (light row and ledger form).
+
+Not verified at runtime: no manager run has used the light tier, the batch or the audit yet.

@@ -37,9 +37,10 @@ The rules, by name:
 - ledger (`--ledger FILE`: the run's PR comment bodies, pasted): a line that starts, after
   Markdown signs (`>`, `*`, `_`, `` ` ``, `#`, spaces), with `review-ledger` or `review ledger`
   (any case) and is neither `review-ledger <run-id> round <k>: <PASS | PASS WITH NOTES | CHANGES
-  REQUIRED | INTEGRATE> at <sha>; blockers: <...>[; same]` nor `review-ledger <run-id> blocked:
-  <...>`. A ledger comment whose first words are something else (`Round 2: review-ledger ...`)
-  is not seen: the check finds drifted ledger lines, not every comment that should be one.
+  REQUIRED | INTEGRATE | PASS (light check)> at <sha>; blockers: <...>[; same]` nor
+  `review-ledger <run-id> blocked: <...>`. A ledger comment whose first words are something
+  else (`Round 2: review-ledger ...`) is not seen: the check finds drifted ledger lines, not
+  every comment that should be one.
 Every pattern is anchored or starts only where a run of digits starts, so a long line (pasted
 comments) costs time linear in its length.
 """
@@ -63,7 +64,8 @@ SUMMARY_BAD = re.compile(r"~|\?|(?<!\d)\d+(?:\.\d+)?[kKmM]\b|\d\.\d")
 LEDGER_END = "`*_"
 LEDGER_START = re.compile(r"[\s>*_`#]*review[- ]ledger\b", re.I)
 LEDGER = re.compile(r"review-ledger \S+ (?:round \d+: (?:PASS|PASS WITH NOTES|CHANGES REQUIRED|"
-                    r"INTEGRATE) at [0-9a-f]{7,40}; blockers: \S.*?(?:; same)?|blocked: \S.*)$")
+                    r"INTEGRATE|PASS \(light check\)) at [0-9a-f]{7,40}; blockers: \S.*?"
+                    r"(?:; same)?|blocked: \S.*)$")
 PHASE_FIELDS, USAGE_FIELDS = 10, 14
 
 

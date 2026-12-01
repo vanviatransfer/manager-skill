@@ -260,6 +260,27 @@ against run records, not measurements):
   implementer one after another, each from the default head on its own branch and PR. Every PR
   still gets its own fresh reviewer, exact-SHA verdict and landing, never one verdict for several.
   The series stops at a rotation, a blocked phase or an owner decision.
+- **Batched phases (0.9.42):** tiny changes (copy, markup, a one-line fix) are never a phase of
+  their own; the plan folds them into the next phase in the same area or into one batched phase.
+  During a run the manager may merge up to 3 not-started, consecutive, independent phases of the
+  same area and `Risk:` level, expected to be small, into one batched PR. The phases keep their
+  ids, both agents read each listed phase, and the PR marks them all done with one change-log
+  line; unlike series mode, the batch is one PR with one review.
+- **Light review tier (0.9.42):** a phase may land on the manager's own light check instead of a
+  reviewer only when the diff is small (added + deleted lines <= 20, no binary file), every
+  changed file is a light file (docs, markup, locale data; the same list the worker's `Review:`
+  line uses), no test file was deleted, validation is green at the candidate (the implementer's
+  report, plus CI check-runs where the project has CI) and the phase is `Risk: standard`; any
+  doubt means a normal review. Its ledger line keeps the standard shape:
+  `review-ledger <run-id> round <k>: PASS (light check) at <sha>; blockers: none`. The next full
+  reviewer gets the light-checked range (`Light-checked since last full review: <base>..<end>`)
+  and re-reviews it as a group: a real defect there becomes a fix phase, never a blocker of the
+  PR under review. A run that ends with light-checked changes and no full review after them
+  dispatches one fresh reviewer as a run-end audit of that range before the final report; it
+  lands nothing and gives no PR a verdict, and its ledger line goes on the last light-checked PR.
+  In the run record a light row has rounds `0`, verdicts `PASS (light check)`, review context `0`
+  and model rev `none`; the audit gets a `usage` line only, and its context counts in the review
+  total.
 - **Short returns and split briefs:** the implementer writes its full report to a file outside the
   repository and returns only what the manager checks (result, PR, branch, base and candidate SHA,
   a one-line validation summary, one line of risks, any blocker, the report path); the manager

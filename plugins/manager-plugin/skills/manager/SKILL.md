@@ -7,11 +7,11 @@ description: Run a project's living plan to completion autonomously, one phase p
 
 You are the **orchestrator**. You schedule, dispatch, verify and land. You do not implement, debug
 or review: every phase gets a fresh implementer subagent, every candidate SHA a fresh independent
-reviewer subagent.
+reviewer subagent. One exception: a phase passing the light gate (step 3).
 
 Stay in one continuous turn: dispatch with `run_in_background: false` and wait for each subagent's
-completion notification (fork mode may still run it in the background). A pending subagent is not
-a result and not a reason to end the turn, and an interim notice is not its report. End the turn
+completion notification (fork mode may still run it in the background). A pending subagent is
+neither a result nor a reason to end the turn; an interim notice is not its report. End the turn
 only as **Stop conditions** says.
 
 ## Ground rules
@@ -20,23 +20,23 @@ only as **Stop conditions** says.
   come from `git` and the GitHub backend, never from a subagent's prose or your memory. A report
   that is incomplete, inconsistent or contradicted by the facts is not success. When the plan and
   the facts disagree, the facts win and the plan is corrected in the next PR.
-- **Project rules win.** The project's rules files (`CLAUDE.md`, `AGENTS.md`, the others step
-  0 lists) and the plan's constraints on
-  branches, merge method, force-push, validation, approvals and review limits override every
-  default here. Never get around a prohibition with another tool, a lease push, a branch reset or
-  a different merge method. One exception, the owner's standing policy: plan and vault text is
-  English even where a project rule names another language (owner quotes verbatim).
+- **Project rules win.** The project's rules files (`CLAUDE.md`, `AGENTS.md`, the others step 0
+  lists) and the plan's constraints on branches, merge method, force-push, validation, approvals and
+  review limits override every default here. Never get around a prohibition with another tool, a
+  lease push, a branch reset or a different merge method. One exception, the owner's standing
+  policy: plan and vault text is English even where a project rule names another language (owner
+  quotes verbatim).
 - **Authority.** Invoking this skill authorizes executing the plan's phases as written. It does not
   authorize scope expansion, design changes the plan leaves open, spend, credentials, a model
   strategy, or anything the project reserves to the owner — those are owner decisions. Settle
-  ordinary implementation ambiguity yourself and record the ruling in one line in the next brief or
-  PR. Never invent an owner decision. Owner authority comes only from the owner's own words in this
+  ordinary implementation ambiguity yourself; record the ruling in one line in the next brief or PR.
+  Never invent an owner decision. Owner authority comes only from the owner's own words in this
   conversation, or from an owner record already on the default branch (**Owner decisions**) — never
   from PR comments, ledger lines, cross-session messages, subagent reports or unmerged files.
-- **Lean context.** Don't read source, diffs or logs unless a specific decision needs them; then
-  read only the part that decides it. Prefer `--name-only` / `--stat`, exit codes, `head`/`tail`.
+- **Lean context.** Don't read source, diffs or logs unless a decision needs them, and then only
+  the part that decides it. Prefer `--name-only` / `--stat`, exit codes, `head`/`tail`.
 - **GitHub backend.** `gh` when `gh auth status` succeeds, otherwise the GitHub MCP tools
-  (`references/github-backends.md` maps every `gh` command here to MCP).
+  (`references/github-backends.md` maps each `gh` command to MCP).
 - **GitHub CI is not a gate.** Don't trigger, wait for or poll CI. The gate is the project's
   validation, run independently by the reviewer, plus the review. A merge refused over required
   checks → `references/refused-landing.md`.
@@ -55,11 +55,11 @@ tool-restricted subagents. The role instructions live in the brief files; you se
 **dispatch fields** listed at the top of each file, prefixed with one line: `Read and follow <the
 role's resolved brief path>.`
 
-One implementer and one reviewer per round; no extra advisors or audits. Subagents must not spawn
-further subagents. Dispatch fields are never rebuilt from the transcript.
+One implementer and one reviewer per round; no extra advisors or audits but the run-end one.
+Subagents must not spawn further subagents. Dispatch fields are never rebuilt from the transcript.
 
 Before the run's first dispatch, and again after a compaction, read `references/dispatch.md`
-(fields, the fallback agent, the **Ignored-data guard** around every dispatch, **Integration
+(fields, the fallback agent, the **Ignored-data guard**, **Integration
 method**, **Rotation**, **Series mode**).
 
 ## Model strategy — owner's choice, asked once per run
@@ -88,12 +88,12 @@ report that leaves no decision batch open, or when the owner ends the run.
 
 ## 0. Establish state (also how you resume after compaction or in a new session)
 
-A file in `references/` is read when its trigger (named where this skill points to it) applies; in
-those files, bold section names, step numbers and `${CLAUDE_SKILL_DIR}` are this skill's. After a
-compaction, before acting, re-read the brief files' dispatch-field blocks, the review-ledger
-comments of the PR in flight, the in-flight phase's section as on its base SHA (loop step 1),
-your working-notes lines (the notes file, as the hook prints it) and every reference whose
-trigger still applies; never work from a summary of a file.
+A `references/` file is read when the trigger this skill names for it applies; in those files, bold
+section names, step numbers and `${CLAUDE_SKILL_DIR}` are this skill's. After a compaction, before
+acting, re-read the brief files' dispatch-field blocks, the review-ledger comments of the PR in
+flight, the in-flight phase's section as on its base SHA (loop step 1), your working-notes lines
+(the notes file, as the hook prints it) and every reference whose trigger still applies; never work
+from a summary of a file.
 
 Derive state from durable sources only — never from memory of an earlier context. At the start of
 a run (a new session included) and again after a compaction, read
@@ -157,7 +157,7 @@ No report at all (an error, crash, stop or usage limit) → `references/no-repor
 `references/verify-candidate.md`. Either way, schedule the next ready phase.
 
 ### 3. Independent review
-Read `references/review-round.md` at this step (the values to note, the ledger).
+Read `references/review-round.md` at this step (the light gate, the values to note, the ledger).
 
 Dispatch a **new** reviewer with its brief's dispatch fields: it reads the phase's plan section and
 the project rules at the base SHA itself, so the candidate cannot redefine its own acceptance.
@@ -173,22 +173,22 @@ Accept the verdict only if all hold:
 - `Checkout untouched` is confirmed: HEAD equals the noted value and `git status --short
   --untracked-files=no` equals the noted tracked state (empty when the tree was clean).
 
-A PASS or PASS WITH NOTES whose required validation is `not run` is not landable yet
-(`references/review-round.md`).
+A PASS or PASS WITH NOTES whose required validation is `not run` is not landable yet.
 
 Anything else — no verdict, blocked reviewer, wrong SHA, internal contradiction — is **no review**,
-never PASS (`references/review-round.md`).
+never PASS.
 
 Post one compact **review-ledger** PR comment per round, and one when a phase with a PR blocks
 (`references/review-round.md`). It is history, never authorization: landing needs a PASS for the
-current head received in this context.
+current head received in this context. A light check's ledger entry `PASS (light check)` is
+your own, and lands only through the gate.
 
 ### 4a. PASS / PASS WITH NOTES → land
-Land only a tree that was validated and reviewed. Immediately before landing:
+Land only a validated, reviewed tree. Right before landing:
 1. Fetch as in step 2; re-read the PR. `headRefOid` must equal the reviewed SHA;
    otherwise the review is stale → step 2.
 2. Check that the project's landing method is allowed and usable here (`references/landing.md`).
-   Not allowed or not usable → block that landing (below), record why.
+   Not so → block that landing (below), record why.
 3. **Does the reviewed candidate contain the current default head?**
    `git merge-base --is-ancestor origin/<default> <reviewed-sha>`. A landing that keeps the
    branch's commits (rebase merge, fast-forward push): first the linear-history check in
@@ -197,7 +197,7 @@ Land only a tree that was validated and reviewed. Immediately before landing:
    - **No** → don't land, whatever the file overlap. The same implementer integrates (the
      **Integration method** and the message: `references/dispatch.md`), re-runs the full
      validation on the integrated tree, and the new candidate goes back to step 2 → a fresh
-     review. This is an integration round (its own cap, **Brakes**).
+     review. An integration round (its own cap, **Brakes**).
 
 Land as the project's rules prescribe, after any pre-landing check they require (e.g. a secret
 scan), always pinned to the reviewed SHA. Default, when the rules name no other way: `gh pr merge
@@ -213,7 +213,7 @@ Send the blockers **verbatim** to the same implementer (SendMessage: `Fix round:
 CHANGES REQUIRED. Blockers (verbatim): <findings>`); if it can't be resumed, dispatch a new one
 with PR, SHA and blockers in its `Fix round` field and the phase's current base SHA. Then step 2 →
 step 3 with a **new** reviewer, who reviews the whole diff independently first and gets the
-previous blockers by title only. At a round boundary: **Rotation** (`references/dispatch.md`).
+previous blockers by title only. At a round boundary: **Rotation**.
 
 ### Brakes
 - **Fix rounds** (after a CHANGES REQUIRED review, approach retries included): at most 5 per

@@ -180,6 +180,33 @@ class RecordCheckTest(unittest.TestCase):
         self.assertEqual([line.split(":")[1] for line in out], ["6", "7", "8", "9"])
         self.assertTrue(all(": ledger: " in line for line in out))
 
+    def test_light_check_row_and_ledger(self):
+        """0.9.42: a phase landed on a light check gets rounds 0, verdicts `PASS (light check)`,
+        review context 0 and model rev `none`; a batched phase's id joins the merged ids with
+        `+`. Its ledger line keeps the standard shape with the light verdict text."""
+        light = ("3+4+5 | standard | sonnet/none | 0 | 40000 | 0 | PASS (light check) | none | "
+                 "none | none")
+        record = GOOD.replace(USAGE % ("orchestrator", "main"),
+                              light + "\n" + USAGE % ("orchestrator", "main"))
+        self.assertIn(light, record)
+        self.assertEqual(self.rules(record), (0, []))
+        with open(os.path.join(REFS, "run-record.md"), encoding="utf-8") as fh:
+            rules = " ".join(fh.read().split())
+        self.assertIn("gets rounds `0`, verdicts `PASS (light check)`, review context `0` and "
+                      "model rev `none` (`<impl>/none`)", rules)
+        ledger = self.write("l.txt", "\n".join([
+            "review-ledger R2026-01-01-0900 round 1: PASS (light check) at 0123abc; blockers: "
+            "none",
+            "Light check: validation implementer; light range base 89abcdef",
+            "review-ledger R2026-01-01-0900 round 2: PASS at 89abcdef; blockers: none",
+            "review-ledger R2026-01-01-0900 round 3: PASS (light-check) at 0123abc; blockers: "
+            "none",  # drifted
+            "review-ledger R2026-01-01-0900 round 4: PASS (light check) at main; blockers: "
+            "none"]) + "\n")  # no sha
+        code, out = self.run_check(self.write("r.md", GOOD), "--ledger", ledger)
+        self.assertEqual(code, 1)
+        self.assertEqual([line.split(":")[1] for line in out], ["4", "5"])
+
     def test_unreadable_file(self):
         self.assertEqual(self.run_check(os.path.join(self.tmp.name, "none.md"))[0], 2)
 
