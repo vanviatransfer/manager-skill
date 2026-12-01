@@ -43,7 +43,7 @@ The implementer's fields (loop step 1): derive its `Integration method` from the
 landing method (**Integration method** below). Branch name: the designated branch if any; else
 the branch the phase's plan row names, if it names one that is not the default branch and has no
 merged or closed-unmerged PR; else `phase/<id>-<slug>`, and the phase PR updates the row's branch
-column. `Report file`: a new path per phase, outside every repository.
+column (if the plan has one). `Report file`: a new path per phase, outside every repository.
 
 **Ignored-data guard.** Before each dispatch, note one line for the shared checkout from the
 repo root: the number of top-level git-ignored entries, the KiB of the files among them and the

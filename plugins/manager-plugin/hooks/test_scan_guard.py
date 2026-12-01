@@ -310,7 +310,8 @@ class HookTest(unittest.TestCase):
                 portability.symlink(self, path, os.path.join(bin_dir, t))
         return dict(self.env, PATH=bin_dir)
 
-    @unittest.skipUnless(os.path.exists("/bin/sh") and hasattr(os, "symlink"), "POSIX")
+    @unittest.skipUnless(os.path.exists("/bin/sh") and hasattr(os, "symlink")
+                         and shutil.which("cat") and shutil.which("grep"), "POSIX, cat, grep")
     def test_fallback_without_python(self):
         env = self.nopy_env()
         msg = ("manager-plugin: scan refused: a find over a filesystem root, drive root or home "
