@@ -66,10 +66,11 @@ A Claude Code plugin with six skills:
     changes, and to use `manager-plugin:worker`, `researcher` or `reviewer` instead of
     `general-purpose`. It names the skill, never a script path; nothing else in the files changes.
     The block's marker carries a template version. When a plugin update changes the template, a
-    session-start hook says so in one line of information, not an order: it names the command
-    that updates the block (`rules-hint` again) and says that a manager run does this in its
-    setup PR. A block without a version (plugin 0.8.2 and earlier) whose text equals the template
-    counts as current and needs no setup PR.
+    session-start hook adds one line: unless a manager run is starting (its setup PR does this),
+    the session asks the user once whether to run the command that updates the block
+    (`rules-hint` again) and commit the change, and runs it only on a yes. A block without a
+    version (plugin 0.8.2 and earlier) whose text equals the template counts as current and needs
+    no setup PR.
   - **Commit hooks (opt-in, off by default).** A git pre-commit hook, per clone
     (`codemap.py install-hook`, off with `uninstall-hook`): when a commit changes the map's inputs
     it rebuilds the map and stages its pages into the same commit; it stops the commit when an
@@ -199,7 +200,8 @@ counts one whose shown output holds a failure summary, and counts a read of a pa
 ending in `.log`, `.out` or `.txt`) and a `test`/`valid` wrapper script (`bash
 scripts/validate.sh`). Since 0.9.44 a test run piped into any other command (`| grep -c passed`,
 `| wc -l`; a `tee` passes its output on) or followed by `||` (`|| true`), inside a subshell too
-(`(cd sub && pytest -q) | tail -1`), also counts only with a pass summary shown, a Bash log read
+(`(cd sub && pytest -q) | tail -1`; since 0.9.45 also written `)|tail`, `)||true` or with
+`2>&1` after the `)`), also counts only with a pass summary shown, a Bash log read
 is green only when every command in the call reads logs (`tail -3 x.log && cat notes.md` is
 not), and only a trailing system reminder is cut from the
 output (a tag a test prints hides nothing after it). The repository is taken to be the record's
@@ -297,7 +299,8 @@ against run records, not measurements):
   open: the next full review or the next run's audit covers it. A new session restores an open
   range from the merged PRs' ledger lines, back to the last landing review or run-end audit
   whose validation ran (merged PRs without a ledger line are skipped; at most the 50 most recent
-  merged PRs are read); within a session the working notes win.
+  merged PRs are read), and tells the owner when the scan stops at that bound without a closing
+  verdict; within a session the working notes win.
   In the run record a light row has rounds `0`, verdicts `PASS (light check)`, review context `0`
   and model rev `none`; the audit gets a `usage` line only, and its context counts in the review
   total.
@@ -452,9 +455,10 @@ Glob and Bash, is the code-map "map first" nudge above, with its "skills first" 
 nothing in a repository without a code map or a marked self-training skill, and fails open the same
 way. A `SessionStart` hook (startup, resume, clear) reads the repository's `AGENTS.md` and
 `CLAUDE.md` and, when their code-map rules block is older than the plugin's template, adds one line
-of information to the session's context (the `rules-hint` command that updates the block, and that a
-manager run does this in its setup PR); otherwise it prints nothing. It writes nothing and fails
-open too.
+to the session's context: unless a manager run is starting (its setup PR does this), the session
+asks the user once whether to run the `rules-hint` command that updates the block and commit the
+change, and runs it only on a yes; otherwise it prints nothing. It writes nothing and fails open
+too.
 
 **Scan guard** (`PreToolUse` on Bash, PowerShell, Glob and Grep; `hooks/scan-guard.sh` with
 `skills/code-map/scripts/scan_guard.py`). It refuses (exit 2, one line) a command that recursively
@@ -629,7 +633,8 @@ output, small edits): after updating, restart open sessions and run `rules-hint`
 
 **0.9.43** changes the code-map rules block (`v5`: the worker also runs code to measure
 something): after updating, run `codemap.py rules-hint` once in each project and commit the
-change; until then a session started there prints the one-line "older block" notice.
+change; until then a session started there asks once whether to do it (since 0.9.45; it runs
+the command only on a yes).
 
 <a id="restart-after-update"></a>
 

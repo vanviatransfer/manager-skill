@@ -293,6 +293,8 @@ class DenialTextTest(unittest.TestCase):
         self.assertTrue(any("map first" in m for _, m in messages))
         self.assertTrue(any("skills first" in m for _, m in messages))
         self.assertTrue(any("code map is stale" in m for _, m in messages))
+        self.assertTrue(any("older than this plugin's template" in m
+                            and "only on a yes" in m for _, m in messages))
         for where, text in messages:
             self.assertIsNone(OFF_SWITCH.search(text), (where, text))
 

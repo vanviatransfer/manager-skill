@@ -347,19 +347,32 @@ class RulesVersionHookTest(unittest.TestCase):
             self.assertEqual(len(out.splitlines()), 1, out)
             script = os.path.normpath(CODEMAP)
             self.assertEqual(out, "manager-plugin: the code-map rules block in AGENTS.md is older "
-                             "than this plugin's template; `%s \"%s\" rules-hint --root "
-                             "\"%s\"` updates it; a manager run does this in its setup PR.\n"
+                             "than this plugin's template. Unless a manager run is starting (its "
+                             "setup PR does this), ask the user once, in their language, whether "
+                             "to run `%s \"%s\" rules-hint --root \"%s\"` and commit the change; "
+                             "run it only on a yes.\n"
                              % (portability.hook_python(), portability.slashed(script),
                                 portability.slashed(self.root)))
-            told = out.replace(portability.slashed(script), "").replace(
-                portability.slashed(self.root), "")  # information, not an order
-            self.assertNotRegex(told, r"(?i)\bcommit|\brun `|\bmust\b|\bshould\b")
         command = re.search(r"`(.+)`", out).group(1)  # the printed command does the update
         p = subprocess.run(["sh", "-c", command], capture_output=True, env=self.env, cwd=self.tmp)
         self.assertEqual(p.returncode, 0, p.stderr.decode())
         self.assertNotIn(OLD_BEGIN, self.read("AGENTS.md"))
         self.assertTrue(self.read("AGENTS.md").startswith("# Rules\n\nKeep this.\n\n<!-- "))
         self.assert_silent()
+
+    def test_the_line_offers_the_update_once_and_not_in_a_manager_run(self):
+        self.write("CLAUDE.md", self.old_block())
+        out = self.hook()[1]
+        self.assertEqual(len(out.splitlines()), 1, out)
+        told = out.replace(portability.slashed(os.path.normpath(CODEMAP)), "").replace(
+            portability.slashed(self.root), "")
+        self.assertIn("rules block in CLAUDE.md is older", told)
+        self.assertIn("ask the user once", told)  # asks once, in the user's language
+        self.assertIn("in their language", told)
+        self.assertIn("run it only on a yes", told)  # runs only on a yes
+        self.assertIn("Unless a manager run is starting (its setup PR does this)", told)
+        self.assertRegex(told, r"whether to run `[^`]+ rules-hint --root \"\"` and commit")
+        self.assertNotRegex(told, r"(?i)\bmust\b|\bshould\b|\bnow\b")
 
     def test_unversioned_block_is_current_only_with_the_template_text(self):
         self.rules_hint()

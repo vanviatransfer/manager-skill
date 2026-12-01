@@ -820,6 +820,17 @@ class LightReviewTierTest(unittest.TestCase):
                       "merged PRs are read)", readme)
         self.assertNotIn("the first merged PR without a ledger line", readme)
 
+    def test_the_owner_hears_when_the_scan_hits_its_bound(self):
+        """0.9.45 (0.9.44 review N3): a scan that reaches the 50-PR bound without a closing
+        verdict is reported, not silent."""
+        self.assertIn("Reaching the bound without a closing verdict, tell the owner the "
+                      "light-range check stopped at the bound.",
+                      " ".join(self.texts["establish-state.md"].split()))
+        root = os.path.join(MANAGER, "..", "..", "..", "..")
+        readme = " ".join(read(os.path.join(root, "README.md")).split())
+        self.assertIn("tells the owner when the scan stops at that bound without a closing "
+                      "verdict", readme)
+
     def test_marketplace_mirrors_the_plugin_description(self):
         """0.9.44 fix round 1: marketplace.json carries plugin.json's new wording."""
         root = os.path.join(MANAGER, "..", "..", "..", "..")
