@@ -2548,8 +2548,9 @@ Changes:
 - worker.md final message: a `Review: not needed (...)` / `Review: recommended (...)` line from a
   mechanical gate (<= 20 changed lines, light files only, no test deleted, validation green).
 - implementer-brief.md and reviewer-brief.md: never end the turn while an own background job runs;
-  the Bash `timeout` parameter is set; when only waiting is left, one foreground marker wait per
-  call (at most 540 s). Owner-approved ceilings: 1534 -> 1567 and 1451 -> 1481 words (counted with
+  when only waiting is left, one foreground wait per call (at most 540 s). The implementer brief
+  sets the Bash `timeout` parameter here; the reviewer brief's wait still ended on a non-empty
+  summary and named no Bash `timeout` parameter: both landed in 0.9.39 (item 57). Owner-approved ceilings: 1534 -> 1567 and 1451 -> 1481 words (counted with
   Python `split()`, as the test does; an earlier `wc -w` count understated both).
 - resume_nudge.py: the block is keyed on the target's last return (its message id), so each new
   return over the thresholds asks once again; the resend escape is kept.
@@ -2557,3 +2558,39 @@ Changes:
 Next: 0.9.39's polling hint must not flag the briefs' foreground marker wait (one loop, foreground,
 `timeout` <= 600, sleep >= 10, waiting on a marker or summary file); 0.9.41's `waits` line counts
 those waits apart from polling.
+
+### 57. Polling hint hook (plugin 0.9.39)
+
+Why: polling persisted after 0.9.30's rules: a retro still found foreground poll loops in most
+workers, and background jobs that only wait (each wakes its agent again later) grew. A rule in the
+agents' text was not enough; a hook sees the command itself.
+
+Change: `hooks/poll-hint.sh` (PreToolUse on Bash and PowerShell, every session) with
+`skills/manager/scripts/poll_hint.py`. It blocks once per agent (session, agent id, transcript; a
+marker in the search nudge's state folder) a command that polls: a foreground `until`/`while`
+loop that sleeps, a `for` loop that sleeps and tests a file, log or service, two such loops in one
+command, a PowerShell loop with `Start-Sleep` (no PowerShell form is allowed), and a
+`run_in_background` command that is only a wait loop at any timeout (a job doing real work
+passes). The line says to run the job in the foreground with the Bash tool's timeout set, else to
+detach it with an end-marker log and hand back, or, in a manager brief, one foreground marker wait
+per call; repeating the command runs it. It fails open; `MANAGER_POLL_HINT=off` turns it off and
+no agent-visible message names it (`test_hook_silence.py`).
+
+Exemptions (owner decision), foreground only:
+- a marker wait: one loop inside `timeout N`, N <= 600 s, every sleep >= 10 s, testing a marker or
+  summary file (grep, test, `[ -s`/`[ -f`, ls, cat, tail): the briefs' `timeout 540 sh -c 'until
+  grep -qx <marker> <log>; do sleep 15; done'`;
+- a service readiness wait: one loop inside `timeout N`, N <= 300 s, every sleep <= 5 s, probing
+  curl, wget, nc, pg_isready, `redis-cli ping` or docker health/inspect.
+
+Not taken: a flag on a plain foreground `sleep N`: the harness already refuses a long one
+(measured in 0.9.38).
+
+0.9.38 review notes fixed: the reviewer brief's wait is now `until grep -qx <marker> <summary>`
+on a summary that ends in an end-marker line (a non-empty summary may be partial), with the Bash
+tool's `timeout` parameter at 600000 ms, and "never poll" right after a poll loop became "no other
+wait". Its 1481-word ceiling is kept by rewording the same paragraph. Item 56 now says which brief
+set the Bash `timeout` parameter when.
+
+Not verified: PowerShell at runtime and Windows (the tests are POSIX sh); the parse is a light
+tokenizer, not a shell.

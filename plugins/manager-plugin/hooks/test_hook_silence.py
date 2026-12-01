@@ -108,6 +108,7 @@ class SilenceContractTest(unittest.TestCase):
         self.env.pop("USERPROFILE", None)
         self.env.pop("MANAGER_CONTEXT_BUDGET", None)
         self.env.pop("MANAGER_RESUME_NUDGE", None)
+        self.env.pop("MANAGER_POLL_HINT", None)
         self.outputs = []
 
     def payload(self, event, alt, cwd, tool_input=None):
@@ -197,6 +198,8 @@ class SilenceContractTest(unittest.TestCase):
                                             {"command": "git commit -m x"}),
                 "manager-resume-nudge.sh": ("SendMessage", self.plain,
                                             {"to": self.large_agent(), "message": "m"}),
+                "poll-hint.sh": ("Bash", self.plain,
+                                 {"command": "until [ -s r.txt ]; do sleep 20; done"}),
             }
         return self._blocking
 
@@ -269,8 +272,8 @@ class DenialTextTest(unittest.TestCase):
     def test_messages_name_no_off_switch(self):
         names = sorted({script_of(c) for _, _, c, _ in ENTRIES if blocks(script_of(c))})
         self.assertEqual(names, ["codemap-commit-check.sh", "codemap-search-nudge.sh",
-                                 "manager-resume-nudge.sh", "prefer-plugin-agents.sh",
-                                 "scan-guard.sh"])
+                                 "manager-resume-nudge.sh", "poll-hint.sh",
+                                 "prefer-plugin-agents.sh", "scan-guard.sh"])
         messages = []
         for name in names:
             messages += [(name, m) for m in sh_messages(name)]
@@ -280,8 +283,10 @@ class DenialTextTest(unittest.TestCase):
                                   ("scan_guard.py", None), ("search_nudge.py", None)):
             messages += [(script, m) for m in py_messages(os.path.join(SCRIPTS, script),
                                                           functions)]
-        messages += [("resume_nudge.py", m) for m in py_messages(os.path.join(
-            PLUGIN, "skills", "manager", "scripts", "resume_nudge.py"))]
+        for script in ("resume_nudge.py", "poll_hint.py"):
+            messages += [(script, m) for m in py_messages(os.path.join(
+                PLUGIN, "skills", "manager", "scripts", script))]
+        self.assertTrue(any("a wait or poll loop" in m for _, m in messages))
         self.assertTrue(any("re-writes its whole prompt cache" in m for _, m in messages))
         self.assertTrue(any("general-purpose is blocked" in m for _, m in messages))
         self.assertTrue(any("scan refused" in m for _, m in messages))
