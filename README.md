@@ -421,7 +421,8 @@ worker can be relaunched with it verbatim, and the worker commits WIP at milesto
 branch, reads the brief first, runs a job of about 5 minutes or less in the foreground with an
 explicit Bash `timeout`, and starts a longer one detached (`nohup`/`setsid`, `Start-Process` on
 Windows) with a log and an end marker, then hands back with a command that checks it (0.9.38: a
-background job dies when a synchronously dispatched agent hands back, measured on Linux only). Its
+background job dies when a synchronously dispatched agent hands back, measured on Linux; both
+detached forms verified on Windows in 0.9.46, where they wake no one). Its
 hand-back ends with a `Review: not needed (...)` or `Review: recommended (...)` line: not needed
 only for a small change (<= 20 lines) to light files (docs, markup, locale data; never the
 project's `CLAUDE.md`, `AGENTS.md` or `.claude/` files) with no test deleted and validation

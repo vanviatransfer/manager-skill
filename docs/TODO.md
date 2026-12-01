@@ -2530,7 +2530,8 @@ Why: a retro of a worker-heavy project showed workers still polling after 0.9.30
 wakes from their own background jobs, most of them waiting on jobs longer than 5 minutes; the
 resume nudge's one block per session and target let a later, larger resume through.
 
-Measured first (Claude Code 2.1.333, Linux; not verified on Windows, `Start-Process` untested):
+Measured first (Claude Code 2.1.333, Linux; the detached path, `Start-Process` included, was
+verified on Windows in 0.9.46, see 64):
 - a synchronously dispatched worker's `run_in_background` job is killed when the worker hands back
   or ends its turn (the Bash result says so), and the hand-back reaches the caller at once;
 - dispatched asynchronously, the job survives and its notification wakes the worker again later;
@@ -2865,3 +2866,44 @@ of the 0.9.44 review (PR #98).
   before the command word (`> o.log pytest -q` is a test run). Two lines over 100 characters
   (the hook header, a README line) rewrapped. Tests: `test_only_a_redirection_joins_a_subshell`,
   `test_a_leading_redirection_is_skipped`.
+
+### 64. Cheap ignored-data guard; Windows findings (plugin 0.9.46)
+
+Why: a run on Windows 11 with a checkout holding large dependency folders took about 45 minutes
+per **Ignored-data guard** measurement (`du -sk` over 135 top-level ignored entries, about
+3.1 GB), so the baseline had not finished before the first dispatches and the rule was in effect
+skipped (owner-approved narrowing; it stays a stop rule).
+
+- `references/dispatch.md`: the guard no longer walks directories. From the same
+  `git ls-files --others --ignored --exclude-standard --directory` call it records, per top-level
+  entry, a file's byte size (`wc -c <`) or whether a directory is non-empty (`ls -A`, first entry
+  only), writes the sorted list to `~/.claude/manager-runs/notes/<session>-ignored-before.tsv`
+  (`-after.tsv` after the dispatch) and prints one line: entries, file KiB, non-empty
+  directories. After the dispatch `LC_ALL=C comm -23 <before> <after>` names each entry that
+  vanished or changed; an unexplained vanished entry, shrunk file or emptied directory is a stop.
+  It states that a deletion inside a directory that leaves it non-empty is no longer seen. Same
+  failed-measurement rule (a git error, or `0 ...` where the checkout holds ignored data).
+- SKILL.md: "(fork mode may still run it in the background)" -> "(it may still run in the
+  background)": an Agent call can come back as launched in the background in any mode (seen on
+  Linux and Windows). No test pinned the old phrase.
+- Tests: `IgnoredDataGuardTest` pins the new command's shape (no `du`, no `find`, `ls -A ... |
+  head -n 1`, `wc -c <`, sorted list file), checks the list and summary with spaced and
+  dash-led names, runs it before and after shrinking a file, emptying a directory, deleting a
+  file and an empty directory, and checks that a deletion inside a non-empty directory is not
+  reported; outside a repository it fails and writes no list.
+- `test_moved_rules_exist_exactly_once`: its pinned phrase "A drop the dispatch can't explain"
+  became "an emptied directory the dispatch can't explain" (allowed change).
+
+Windows findings from that run (Claude Code 2.1.330):
+- The detached path works there: `nohup sh -c ... &` from Git Bash and
+  `Start-Process -WindowStyle Hidden powershell ...` both survive and neither wakes the agent.
+- Agent calls always returned as launched in the background (no synchronous dispatch). A worker
+  that hands back with a live `run_in_background` job is woken when the job ends; its second
+  hand-back is refused and the parent gets a second notification.
+- The worker has no PowerShell tool (PowerShell only through `powershell.exe` from Bash); a
+  foreground `sleep 35` was not refused (expected: not a loop).
+- Not verified on Windows: the plugin's unit tests (the auto-mode classifier refused the run) and
+  the rules-version SessionStart line (not seen in that session; cause unknown).
+- Misfit: a plan whose phases are table rows, not sections; `plan.py phase` does not apply.
+- Cost: the orchestrator was about two thirds of the run's cache reads (one session that also ran
+  the guard measurements; not separated).

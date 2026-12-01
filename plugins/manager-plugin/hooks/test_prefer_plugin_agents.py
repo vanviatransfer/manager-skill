@@ -657,11 +657,12 @@ class PlanSectionCommandTest(unittest.TestCase):
             self.assertLess(len(out.split()), len(plan.split()) * 0.5, phase)
 
 
-@unittest.skipUnless(shutil.which("awk") and shutil.which("git") and shutil.which("du"),
-                     "needs awk, git and du")
+@unittest.skipUnless(all(shutil.which(t) for t in ("awk", "git", "ls", "wc", "sort", "comm")),
+                     "needs awk, git, ls, wc, sort and comm")
 class IgnoredDataGuardTest(unittest.TestCase):
-    """The manager skill's ignored-data guard command (`references/dispatch.md`): `<entries>
-    <KiB>` for the shared checkout."""
+    """The manager skill's ignored-data guard command (`references/dispatch.md`, 0.9.46): `<entries>
+    <file KiB> <non-empty dirs>` for the shared checkout, the per-entry list in a file outside it;
+    it never walks a directory."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -673,6 +674,12 @@ class IgnoredDataGuardTest(unittest.TestCase):
                                   "--ignored")
         self.assertNotIn("sed -z", self.command)  # GNU-only
         self.assertNotIn("xargs", self.command)
+        self.assertNotIn("du ", self.command)  # 0.9.46: no recursive measurement
+        self.assertNotIn("find ", self.command)
+        self.assertTrue(self.command.startswith("f=<list> && git rev-parse --show-toplevel"))
+        self.assertIn("ls -A -- \"$q\" | head -n 1", self.command)
+        self.assertIn("wc -c < \"$q\"", self.command)
+        self.assertIn("LC_ALL=C sort > \"$f\"", self.command)
 
     def write(self, rel, size):
         path = os.path.join(self.root, *rel.split("/"))
@@ -680,47 +687,82 @@ class IgnoredDataGuardTest(unittest.TestCase):
         with open(path, "wb") as fh:
             fh.write(b"x" * size)
 
-    def guard(self, cwd=None):
-        p = subprocess.run(["sh", "-c", self.command], capture_output=True, env=self.env,
-                           cwd=cwd or self.root)
-        return p.returncode, p.stdout.decode()
+    def guard(self, name="before", cwd=None):
+        listing = os.path.join(self.tmp, "runs", "notes", "s-ignored-%s.tsv" % name)
+        p = subprocess.run(["sh", "-c", self.command.replace("<list>", "'%s'" % listing)],
+                           capture_output=True, env=self.env, cwd=cwd or self.root)
+        return p.returncode, p.stdout.decode(), listing
 
-    def du(self, rel):
-        p = subprocess.run(["du", "-sk", "--", rel], capture_output=True, env=self.env,
-                           cwd=self.root, check=True)
-        return int(p.stdout.split()[0])
+    def lines(self, listing):
+        with open(listing, encoding="utf-8") as fh:
+            return fh.read().splitlines()
+
+    def gone(self, before, after):
+        p = subprocess.run(["comm", "-23", before, after], capture_output=True,
+                           env=dict(self.env, LC_ALL="C"), check=True)
+        return p.stdout.decode().splitlines()
+
+    def init(self, ignore):
+        subprocess.run(["git", "-C", self.root, "init", "-q"], check=True, capture_output=True,
+                       env=self.env)
+        with open(os.path.join(self.root, ".gitignore"), "w", encoding="utf-8") as fh:
+            fh.write(ignore)
 
     def test_counts_ignored_entries_with_spaces_in_their_paths(self):
         subprocess.run(["git", "-C", self.root, "init", "-q"], check=True, capture_output=True,
                        env=self.env)
-        self.assertEqual(self.guard(), (0, "0 0\n"))
-        self.write(".gitignore", 0)
-        with open(os.path.join(self.root, ".gitignore"), "w", encoding="utf-8") as fh:
-            fh.write("data dir/\n*.bin\n-dash/\nd\u00fcnya/\n .lead\n")
+        self.assertEqual(self.guard()[:2], (0, "0 0 0\n"))
+        self.init("data dir/\n*.bin\n-dash/\nd\u00fcnya/\n .lead\n")
         self.write("src/kept file.py", 10)
         self.write("data dir/sub dir/a file.txt", 300000)
         self.write("data dir/b.txt", 5000)
         self.write("big file.bin", 70000)
         self.write("-dash/x", 9000)
         self.write(" .lead", 100)
-        entries = ["data dir", "big file.bin", "-dash", " .lead"]
+        want = [" .lead\tf\t100", "-dash\td\t1", "big file.bin\tf\t70000",
+                "data dir\td\t1"]
         try:
             self.write("d\u00fcnya/y", 20000)
-            entries.append("d\u00fcnya")
+            want.append("d\u00fcnya\td\t1")
         except (OSError, UnicodeError):
             pass
-        want = "%d %d\n" % (len(entries), sum(self.du(e) for e in entries))
-        self.assertGreater(sum(self.du(e) for e in entries), 300)
-        self.assertEqual(self.guard(), (0, want))
-        shutil.rmtree(os.path.join(self.root, "data dir"))  # a drop shows in both numbers
-        entries.remove("data dir")
-        self.assertEqual(self.guard(),
-                         (0, "%d %d\n" % (len(entries), sum(self.du(e) for e in entries))))
+        code, out, listing = self.guard()
+        self.assertEqual((code, out), (0, "%d 69 %d\n" % (len(want), len(want) - 2)))
+        self.assertEqual(sorted(self.lines(listing), key=lambda l: l.encode()),
+                         sorted(want, key=lambda l: l.encode()))
+
+    def test_after_deleting_each_kind_the_lists_name_it(self):
+        self.init("keep.log\nfile.bin\nfull/\nempty/\n")
+        self.write("keep.log", 10)
+        self.write("file.bin", 4096)
+        for i in range(50):
+            self.write("full/sub/f%d" % i, 1)
+        os.makedirs(os.path.join(self.root, "empty"))
+        code, out, before = self.guard()
+        self.assertEqual((code, out), (0, "4 5 1\n"))
+        self.assertEqual(self.lines(before), ["empty\td\t0", "file.bin\tf\t4096",
+                                              "full\td\t1", "keep.log\tf\t10"])
+        # a deletion inside a non-empty directory is not seen (stated in dispatch.md)
+        os.remove(os.path.join(self.root, "full", "sub", "f0"))
+        self.assertEqual(self.gone(before, self.guard("after")[2]), [])
+        with open(os.path.join(self.root, "file.bin"), "wb") as fh:
+            fh.write(b"x" * 10)  # shrunk
+        self.assertEqual(self.gone(before, self.guard("after")[2]), ["file.bin\tf\t4096"])
+        shutil.rmtree(os.path.join(self.root, "full", "sub"))  # emptied
+        self.assertEqual(self.gone(before, self.guard("after")[2]),
+                         ["file.bin\tf\t4096", "full\td\t1"])
+        os.remove(os.path.join(self.root, "keep.log"))  # vanished
+        os.rmdir(os.path.join(self.root, "empty"))
+        code, out, after = self.guard("after")
+        self.assertEqual((code, out), (0, "2 1 0\n"))
+        self.assertEqual(self.gone(before, after), ["empty\td\t0", "file.bin\tf\t4096",
+                                                    "full\td\t1", "keep.log\tf\t10"])
 
     def test_outside_a_repository_it_fails_instead_of_printing_zero(self):
-        code, out = self.guard(cwd=self.tmp)
+        code, out, listing = self.guard(cwd=self.tmp)
         self.assertNotEqual(code, 0)
         self.assertEqual(out, "")
+        self.assertFalse(os.path.exists(listing))
 
 
 if __name__ == "__main__":

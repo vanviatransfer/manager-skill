@@ -476,7 +476,7 @@ class ReferencePointerTest(unittest.TestCase):
     def test_moved_rules_exist_exactly_once(self):
         for rule, home in (
                 ("ls-files --others --ignored --exclude-standard --directory", "dispatch.md"),
-                ("A drop the dispatch can't explain", "dispatch.md"),
+                ("an emptied directory the dispatch can't explain", "dispatch.md"),
                 ("Never use `manager-plugin:worker` for a phase", "dispatch.md"),
                 ("only if the project rules don't forbid force-pushing", "dispatch.md"),
                 ("never one verdict for several PRs", "dispatch.md"),
