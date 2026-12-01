@@ -23,6 +23,11 @@ skill outside your tool list.
   changed since you read it (again after a compaction).
 - Plan reads first; batch independent reads and searches into one command or one turn of parallel
   tool calls; cap output (`head`, `cut`, line ranges).
+- A command expected to take about 5 minutes or less runs in the foreground with the Bash tool's
+  `timeout` parameter set (default 2 min, max 10 min); a longer one is started detached (`nohup`
+  or `setsid ... &`; `Start-Process` on Windows) writing a log that ends in an exact end-marker
+  line, then hand back with the log path and the marker. Never `run_in_background`, never a poll
+  loop, and never end a turn with only "waiting".
 - Check the task first. If research can't answer its main question (it needs code execution or a
   computation beyond read-only commands) or its questions won't fit one report, say so in the
   report's first line with what would answer it, then answer what research can, the main question

@@ -186,7 +186,7 @@ class TargetTest(Base):
         self.assertIsNone(self.line(data))
         self.assertIsNone(self.line(["not", "a", "dict"]))
 
-    def test_repeat_is_allowed_once_per_session_and_target(self):
+    def test_repeat_is_allowed_once_per_return(self):
         self.agent([request("m1", 160000)])
         self.agent([request("m1", 160000)], agent="abbb")
         self.assertIsNotNone(self.line(self.data()))
@@ -195,6 +195,35 @@ class TargetTest(Base):
         other = self.data()
         other["session_id"] = "s2"
         self.assertIsNotNone(self.line(other))
+
+    def test_a_new_return_blocks_again(self):
+        """0.9.38: the block is keyed on the return (its message id), not only the target: the
+        resend passes, then a later return over the thresholds asks once more."""
+        self.agent([request("m1", 160000, 400)])
+        self.assertIsNotNone(self.line(self.data()))  # block
+        self.assertIsNone(self.line(self.data()))  # the resend passes
+        self.agent([request("m1", 160000, 400, stop="tool_use"), request("m2", 210000, 30)])
+        text = self.line(self.data())  # a new return: blocks again
+        self.assertIn("210,000 tokens", text)
+        self.assertIsNone(self.line(self.data()))
+        self.assertEqual(len(self.marks), 2)
+
+    def test_untimed_returns_are_told_apart_by_message_id(self):
+        first, second = request("m1", 160000), request("m2", 170000)
+        del first["timestamp"], second["timestamp"]
+        self.agent([first])
+        self.assertIsNotNone(self.line(self.data()))
+        self.agent([first, second])
+        self.assertIsNotNone(self.line(self.data()))
+
+    def test_a_return_after_compaction_blocks_again(self):
+        boundary = {"type": "system", "subtype": "compact_boundary", "timestamp": stamp(700)}
+        self.agent([request("m1", 190000, 800)])
+        self.assertIsNotNone(self.line(self.data()))
+        self.agent([request("m1", 190000, 800), boundary, request("m2", 120000, 600)])
+        self.assertIn("120,000 tokens", self.line(self.data()))
+        self.agent([request("m1", 190000, 800), boundary, request("m2", 120000, 600), boundary])
+        self.assertIsNone(self.line(self.data()))  # no request after the last boundary
 
     def test_windows_style_paths(self):
         path = resume_nudge.transcript_of(r"C:\Users\u\.claude\projects\p\sess.jsonl", "a1")
@@ -242,6 +271,12 @@ class HookTest(Base):
         code, out, err = self.run_hook(self.data())
         self.assertEqual((code, out), (2, ""), err)
         self.assertTrue(err.startswith("manager-plugin: agent a281780d1ca7b3626 "), err)
+        self.assertEqual(self.run_hook(self.data()), (0, "", ""))
+        self.agent([{**request("m1", 170000, stop="tool_use"), "timestamp": "2020-01-01T00:00:00Z"},
+                    {**request("m2", 180000), "timestamp": "2020-01-01T00:10:00Z"}])
+        code, out, err = self.run_hook(self.data())  # a new return asks again
+        self.assertEqual((code, out), (2, ""), err)
+        self.assertIn("180,000 tokens", err)
         self.assertEqual(self.run_hook(self.data()), (0, "", ""))
 
     def test_no_record_inside_the_cwd(self):

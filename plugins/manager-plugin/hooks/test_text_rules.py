@@ -71,11 +71,18 @@ class TextAccuracyTest(unittest.TestCase):
         self.assertIn("never a transcript; its `earlier:` part: this phase's earlier rounds, "
                       "from the review ledger and the PR's commits.", self.texts["dispatch.md"])
 
-    def test_long_validation_runs_in_the_background(self):
-        self.assertIn("A run that may take minutes goes in the background, output to its log; "
-                      "wait once for its completion notification, never a sleep, `until` or "
-                      "`tail` poll. Write a multi-line script with Write and run the file, not an "
+    def test_long_validation_never_outlives_the_turn(self):
+        """0.9.38: a synchronous dispatch kills a background job when the turn ends (measured),
+        so the implementer sets the Bash timeout and waits in the foreground, one call at a time."""
+        self.assertIn("Set the Bash tool's `timeout` parameter above the command's own (default 2 "
+                      "min, max 10 min). Longer: background, log ending in an end-marker line; "
+                      "never end your turn while it runs (that kills it); when only waiting is "
+                      "left, one foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do "
+                      "sleep 15; done'` per call, never a `tail` poll. Write a multi-line "
+                      "script with Write and run the file, not an "
                       "inline heredoc.", self.brief)
+        self.assertNotIn("wait once for its completion notification", self.brief)
+        self.assertNotIn("timed chunks", self.brief)
 
     def test_reviewer_brief_unchanged_by_this_rule(self):
         self.assertNotIn("Claims checked", self.texts["reviewer-brief.md"])
@@ -92,8 +99,11 @@ class ReviewerValidationTest(unittest.TestCase):
     def test_one_background_script(self):
         self.assertIn("Before the diff, start, in the first place that works, one background "
                       "script (parallel only if sharing nothing) writing one summary of exit "
-                      "codes and logs; review meanwhile, read it when notified; never poll: 1. "
-                      "the shared checkout,", self.brief)  # 0.9.33: started before the diff
+                      "codes and logs; review meanwhile, read it when notified; never end your "
+                      "turn while it runs (that kills it); if done first, one foreground "
+                      "`timeout 540 sh -c 'until [ -s <summary> ]; do sleep 15; done'` per call; "
+                      "never poll: 1. the shared checkout,",
+                      self.brief)  # 0.9.33: started before the diff; 0.9.38: the turn's end
         self.assertNotIn("SHA check below", self.brief)
 
     def test_when_triggers_settled_before_the_script(self):

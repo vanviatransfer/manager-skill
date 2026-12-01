@@ -30,15 +30,32 @@ You are the manager-plugin worker. Do exactly the task in the dispatch message, 
 - Plan reads first; batch independent reads and searches into one command or one turn of parallel
   tool calls; cap output (`head`, `cut`, line ranges). Edit with Edit or small patches, not
   whole-file rewrites through inline scripts.
-- A command that may run longer than a few minutes runs in the background, its output to a log
-  file that ends with an exact end-marker line; never poll it with sleep or repeated tail/cat. If
-  your work needs its result, wait once for the harness notification, or hand back with the log
-  path and the marker. Every wait loop you write has a timeout. An exclusive resource you need (a
-  lock, a Docker stack, a shared DB, a port) held by another agent: hand back at once, naming
-  the holder.
+- Long commands: never poll with sleep or repeated tail/cat, never make a background job that is
+  only a wait or poll loop, and never split a wait into timed chunks. Every wait loop you write
+  has a timeout. A job expected to take about 5 minutes or less (the cache's life) runs in the
+  foreground with the Bash tool's `timeout` parameter set explicitly above it (default 2 min, max
+  10 min), output to a log file that ends with an exact end-marker line. A longer one, or one of
+  unknown length: start it detached, outside the harness's background tracking (`nohup sh -c
+  '<job>' > <log> 2>&1 &` or `setsid`; `Start-Process` on Windows), writing its log and the
+  end-marker, and hand back at once with the log path, the marker, one command that checks it and
+  the remaining steps, so a fresh worker can finish them. `run_in_background` only for a helper
+  you stop before handing back (a dev server under test): a job still running at your hand-back
+  is killed, or wakes you later to re-read your whole context. If a wake brings no result, hand
+  back; never end a turn with only "waiting". That hand-back tells the caller: check with the
+  given command when the owner or its own next step asks, never with a re-armed loop (one
+  background command is capped at 2 h; such jobs have run over 10 h); when done, resume this
+  worker only if its context is under 100k, else send a fresh worker with the remaining steps.
+  An exclusive resource you need (a lock, a Docker stack, a shared DB, a port) held by another
+  agent: hand back at once, naming the holder.
 - A dispatch that names a brief file: read it first. At natural milestones of a multi-step task,
   commit (WIP) on your own branch with a message naming the next step (never the default branch;
   push only if the dispatch allows pushing).
 - State lives in git and the plan; after a compaction, re-derive it from them.
 - Final message: what changed (files), commit SHA and branch if any, validation results, risks
-  or open questions. Nothing else.
+  or open questions, and one review line. Nothing else. The review line is `Review: not needed
+  (<n> lines, light files, validation green)` only when the change is small (added + deleted
+  lines in `git diff --numstat <base>..<head>` <= 20, no `-` row), every changed file is a light
+  file (`.md .txt .html .htm .css .scss .po .pot`, or `.json .yml .yaml` under a path segment
+  named `locale`, `locales`, `i18n`, `lang` or `translations`; never code, config, migrations,
+  tests or lockfiles), no test was deleted and validation is green; anything else, or any doubt:
+  `Review: recommended (<reason>)`. The owner can ask for a review anyway.
