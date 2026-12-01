@@ -207,6 +207,30 @@ class RecordCheckTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual([line.split(":")[1] for line in out], ["4", "5"])
 
+    def test_unrun_audit_ledger_form(self):
+        """0.9.44: a run-end audit whose validation was not run posts `<verdict> (validation not
+        run)`, never a plain verdict; the check accepts that form and no other suffix."""
+        ledger = self.write("a.txt", "\n".join([
+            "review-ledger R2026-01-01-0900 round 2: PASS (validation not run) at 0123abc; "
+            "blockers: none",
+            "review-ledger R2026-01-01-0900 round 3: PASS WITH NOTES (validation not run) at "
+            "0123abc; blockers: none",
+            "review-ledger R2026-01-01-0900 round 4: CHANGES REQUIRED (validation not run) at "
+            "0123abc; blockers: B1 broken link",
+            "review-ledger R2026-01-01-0900 round 5: PASS (validation skipped) at 0123abc; "
+            "blockers: none",  # drifted
+            "review-ledger R2026-01-01-0900 round 6: INTEGRATE (validation not run) at 0123abc; "
+            "blockers: none",  # not a reviewer verdict
+            "review-ledger R2026-01-01-0900 round 7: PASS (light check) (validation not run) at "
+            "0123abc; blockers: none"]) + "\n")
+        code, out = self.run_check(self.write("r.md", GOOD), "--ledger", ledger)
+        self.assertEqual(code, 1)
+        self.assertEqual([line.split(":")[1] for line in out], ["4", "5", "6"])
+        with open(os.path.join(REFS, "review-round.md"), encoding="utf-8") as fh:
+            rules = " ".join(fh.read().split())
+        self.assertIn("posts its verdict as `<verdict> (validation not run)` (e.g. `PASS "
+                      "(validation not run)`), never a plain `PASS`.", rules)
+
     def test_unreadable_file(self):
         self.assertEqual(self.run_check(os.path.join(self.tmp.name, "none.md"))[0], 2)
 

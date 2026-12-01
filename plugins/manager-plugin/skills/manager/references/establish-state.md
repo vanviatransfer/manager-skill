@@ -85,4 +85,8 @@ phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a 
   since the last full review; a `PASS (light check)` ledger line with no reviewer verdict after it
   means the range is open. Base = its `Light check: ...; light range base <sha>` line; end = the
   default head just after the last such PR landed. Restore the `Light range: <base>..<end> (PRs
-  #a, #b)` working-notes line.
+  #a, #b)` working-notes line. Only a reviewer verdict whose validation ran closes the range: a
+  full review that landed a PR, or an audit line without `(validation not run)`. The scan goes
+  back from the newest merged PR and stops at the most recent one whose ledger has such a full
+  review verdict, or at the first merged PR without any `review-ledger` line. Within one session
+  the working-notes `Light range:` line wins over the scan.

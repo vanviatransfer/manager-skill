@@ -9,7 +9,8 @@ the run goes on (review-round.md **Fix phase**). A fix phase the run cannot reac
 owner as an open fix phase; an audit whose validation is `not run` is reported so, never as clean.
 An audit that ends **no review** twice is reported so too, never as clean. A light range still
 open with no review after it (no audit ran, e.g. the owner ended the run) is named in the final
-report: `<base>..<end> (PRs #a, #b)`, not yet reviewed.
+report: `<base>..<end> (PRs #a, #b)`, not yet reviewed. So is the range of an audit whose
+validation stayed `not run`: still open, not reviewed (review-round.md **Unrun audit**).
 
 Plan records still unpersisted (an owner's answer, a status correction) → first
 `references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR.
