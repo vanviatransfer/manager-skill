@@ -2826,3 +2826,35 @@ Still open: review note N2(b) of 0.9.42 (an audit's CHANGES REQUIRED posted befo
 phase's plan-only PR is opened; a session ending in between keeps the blockers only as titles).
 An unclosed `<system-reminder>` line followed by output still cuts that output (kept for the
 0.9.41 assertion; the harness always closes the tag).
+
+### 63. Rules-version hint offers the update (plugin 0.9.45)
+
+Why: the owner asked that the SessionStart line about an outdated code-map rules block offer the
+update instead of only naming it (owner-approved SessionStart output increase), and notes N1-N3
+of the 0.9.44 review (PR #98).
+
+- `codemap.py` `session_hook` (hook `codemap-rules-version.sh`): the line now tells the session,
+  unless a manager run is starting (its setup PR does this), to ask the user once, in their
+  language, whether to run the named `rules-hint` command and commit the change, and to run it
+  only on a yes. Still printed only for an outdated block, one line, no env switch, nothing
+  written, fail open. Length with synthetic inputs (script `/p/codemap.py`, top `/r`, an outdated
+  `AGENTS.md`): 193 -> 297 characters with `--root`, 212 -> 316 without (a top folder that
+  cannot be quoted). The docstring, the hook header, `references/setup.md` and the README
+  describe the offer; the 0.9.43 upgrade paragraph says the session now offers it.
+- N1, `usage.py` `pieces()`: a `)` merged with the operator after it (`)|`, `)||`, `)` and a
+  newline) is split into `)` and the operator, and a redirection after a subshell's `)`
+  (`2>&1`, `> o.log`) joins its last command, so `(cd sub && pytest -q)|tail -1`,
+  `)||true`, `) 2>&1 | tail -1`, `) 2>&1 | grep -c passed` and `)` + newline + `echo done` need
+  a pass summary as their bare forms do; `(cd a && pytest) && echo ok`, `| tee o.txt` and a bare
+  subshell stay green.
+- N2, `usage.py` `test_run()`: a simple command that is only a redirection (no words before it)
+  is no test run, so `--after-green` no longer crashes (IndexError in `wrapper_test([])`).
+- N3, `establish-state.md` item 5 and README: a scan that reaches the 50-PR bound without a
+  closing verdict tells the owner the light-range check stopped at the bound.
+- Tests: `RulesVersionHookTest` `test_old_unversioned_block_prints_one_line_with_the_command`
+  (its exact-text assertion changed to the new line, and its "information, not an order" check
+  removed, both allowed by the brief) and new
+  `test_the_line_offers_the_update_once_and_not_in_a_manager_run`; `test_hook_silence.py` checks
+  the line is among the scanned hook messages; `Release0945Test` (two tests: merged and
+  redirected subshells, a redirection-only piece in `--after-green`);
+  `test_the_owner_hears_when_the_scan_hits_its_bound`.

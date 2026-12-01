@@ -4331,9 +4331,10 @@ def rules_hint(root, remove=False):
 def session_hook(python, stdin_text=None):
     """The SessionStart hook. When the block in AGENTS.md or CLAUDE.md at the top of the
     session's repository is older than RULES_VERSION, print one line (stdout goes into the
-    session's context) naming the command that updates it: information, not an order. Reads
-    those two files only, writes nothing, always returns 0: no repository, no block, a current
-    block or any error prints nothing."""
+    session's context): unless a manager run is starting (its setup PR updates the block), ask
+    the user once whether to run the named `rules-hint` command and commit the change, and run
+    it only on a yes. Reads those two files only, writes nothing, always returns 0: no
+    repository, no block, a current block or any error prints nothing."""
     try:
         from search_nudge import find_top, quote_path
         if stdin_text is None:
@@ -4360,8 +4361,10 @@ def session_hook(python, stdin_text=None):
         qtop = quote_path(top, os.name == "nt")
         cmd = "%s %s rules-hint%s" % (python, script, " --root %s" % qtop if qtop else "")
         print("manager-plugin: the code-map rules block in %s is older than this plugin's "
-              "template; `%s`%s updates it; a manager run does this in its setup PR."
-              % (" and ".join(old), cmd, "" if qtop else " in the repository's top folder"))
+              "template. Unless a manager run is starting (its setup PR does this), ask the user "
+              "once, in their language, whether to run `%s`%s and commit the change; run it only "
+              "on a yes." % (" and ".join(old), cmd,
+                             "" if qtop else " in the repository's top folder"))
     except Exception:  # fail open: a session never fails or gets noise from a hook error
         pass
     return 0

@@ -1847,5 +1847,52 @@ class Release0944Test(Fixture):
         self.assertEqual(usage.shown(tip), ["3 passed"])
 
 
+class Release0945Test(Fixture):
+    """Plugin 0.9.45 (the 0.9.44 review's notes): a subshell's `)` merged with the operator
+    after it, a redirection after `)`, and an after-green record with a redirection piece."""
+
+    check = Release0941Test.check
+    out = Release0941Test.out
+
+    def test_a_merged_or_redirected_subshell_counts_like_a_bare_one(self):
+        for command, end, passed in (
+                ("(cd sub && pytest -q)|tail -1", ["x"], False),
+                ("(cd sub && pytest -q)|tail -1", ["5 passed in 0.1s"], True),
+                ("(cd sub && pytest -q)||true", [], False),
+                ("(cd sub && pytest -q)||true", ["5 passed in 0.1s"], True),
+                ("(cd sub && pytest -q) 2>&1 | tail -1", ["x"], False),
+                ("(cd sub && pytest -q) 2>&1 | tail -1", ["5 passed in 0.1s"], True),
+                ("(cd sub && pytest -q) 2>&1 | grep -c passed", ["1"], False),
+                ("(cd sub && pytest -q) 2>&1 | grep -c passed", ["5 passed"], True),
+                ("(cd sub && pytest -q)\necho done", ["done"], False),
+                ("(cd sub && pytest -q)\necho done", ["5 passed in 0.1s", "done"], True),
+                ("(cd a && pytest) && echo ok", ["ok"], True),
+                ("(cd a && pytest) | tee o.txt", ["x"], True),
+                ("(cd a && pytest)", ["x"], True)):
+            self.assertEqual(self.check(command, end), passed, (command, end))
+        for merged, bare in (("(cd sub && pytest -q)|tail -1", "pytest -q | tail -1"),
+                             ("(cd sub && pytest -q)||true", "pytest -q || true"),
+                             ("(cd sub && pytest -q) 2>&1 | tail -1", "pytest -q 2>&1 | tail -1"),
+                             ("(cd sub && pytest -q) 2>&1 | grep -c passed",
+                              "pytest -q 2>&1 | grep -c passed"),
+                             ("(cd sub && pytest -q)\necho done", "pytest -q\necho done")):
+            self.assertEqual(usage.pieces(merged)[1:], usage.pieces(bare), merged)
+            self.assertEqual((usage.masked(merged), usage.filtered(merged)),
+                             (usage.masked(bare), usage.filtered(bare)), merged)
+
+    def test_a_redirection_alone_is_no_test_run(self):
+        self.assertFalse(usage.test_run([">", "o.log", "2", ">&", "1"]))
+        self.assertTrue(usage.test_run(["pytest", "-q", ">", "o.log"]))
+        self.assertEqual(usage.pieces("(pytest -q) > o.log 2>&1"),
+                         [(["pytest", "-q", ">", "o.log", "2", ">&", "1"], {}, ";")])
+        for name, command in (("g1", "(pytest -q) > o.log 2>&1"), ("g2", "> o.log 2>&1")):
+            out = self.out(
+                other(0), ask(1, "q1", 100, 10, ("e1", "Edit", {"file_path": "/s/a.py"})),
+                reply(2, "e1", "ok"), ask(3, "q2", 200, 20, ("t1", "Bash", {"command": command})),
+                reply(4, "t1", "ok"), ask(5, "q3", 300, 30),
+                flag="--after-green", kind="after green", name=name)
+            self.assertEqual(len(out), 1, (command, out))
+
+
 if __name__ == "__main__":
     unittest.main()

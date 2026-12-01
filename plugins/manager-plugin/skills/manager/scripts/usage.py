@@ -698,9 +698,17 @@ def pieces(command):
     """The command's simple commands, each (its tokens (as `tokens`) without its leading
     assignments, `timeout` and `WRAPPERS`, the variables assigned before it, the operator that
     ends it), split at `ENDS`. A subshell's last command ends with the operator after its `)`:
-    in `(cd sub && pytest) | tail -1` the test run is piped, as a bare one is."""
-    found, current, values = [], [], {}
+    in `(cd sub && pytest) | tail -1` the test run is piped, as a bare one is; `)|`, `)||` and
+    `)` with a newline count as `)` and the operator, and a redirection after `)` (`2>&1`) is
+    the last command's, as `pytest 2>&1 | tail -1`'s."""
+    found, current, values, closed = [], [], {}, False
+    split = []
     for token in tokens(bodiless(command)) + [";"]:
+        while len(token) > 1 and token.startswith(")") and operator(token):
+            split.append(")")
+            token = token[1:]
+        split.append(token)
+    for token in split:
         if token in ENDS or (operator(token) and not token.startswith(("<", ">", "&>"))):
             if not current and found and set(found[-1][2]) == {")"} and token != "(":
                 found[-1] = found[-1][:2] + (token,)
@@ -712,8 +720,12 @@ def pieces(command):
                     run = run[2 if run[0] in valued else 1:]
             if run:
                 found.append((run, values, token))
+            closed = token == ")" and bool(found) and found[-1][2] == ")" \
+                and (bool(run) or not current)
             values = assign(current, values)
             current = []
+        elif closed:  # a redirection after a subshell's `)`: its last command's
+            found[-1] = (found[-1][0] + [token],) + found[-1][1:]
         else:
             current.append(token)
     return found
@@ -1346,6 +1358,8 @@ def test_run(run):
     redirection, or a wrapper script (`wrapper_test`); not one of the commands that change a
     file by their own words."""
     words = next((run[:at] for at, w in enumerate(run) if operator(w)), run)
+    if not words:  # only a redirection (`> o.log`): no command, no test run
+        return False
     return os.path.basename(run[0]) not in SEDS + ("perl", "tee", "mv", "cp", "git", "patch",
                                                    "echo", "printf") \
         and (bool(TESTS.search(" ".join(words))) or wrapper_test(words))
