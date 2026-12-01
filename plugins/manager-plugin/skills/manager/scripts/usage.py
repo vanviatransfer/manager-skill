@@ -64,11 +64,16 @@ Since plugin 0.9.24 each `streaks` line is followed by an `errors` line:
   digit and a letter) and digits replaced by a placeholder; signatures are never printed. A
   first line that is only `Exit code N` (how every failed Bash call's result begins) tells no
   failure from another, so since plugin 0.9.31 such a signature is the tool, the command's first
-  word (found as for searches, below) and the first non-blank line after it (none: that word and the
-  `Exit code N` line); since 0.9.33, when that line only opens a Python traceback, the output's
-  last non-blank line instead (usually the exception). repeated errors: those whose signature an
-  earlier error of this agent had (consecutive or not); requests after first repeat: the agent's
-  requests after the first one's result (0 without a repeat).
+  word (found as for searches, below) and, since 0.9.41, the output's last non-blank line (before
+  0.9.41 the first one after `Exit code N`; only that line: that word and the line); for an output
+  holding a Python traceback (0.9.33), its exception: the last unindented non-blank line after
+  the final `File "...` frame (since 0.9.41; before, the output's last line). Since 0.9.41 the
+  file's basename stays in the signature (taken before quoted strings and paths are replaced) of
+  a Read `File does not exist` or `File content (N tokens) exceeds` error (the call's
+  `file_path`) and of an `ls: cannot access '<path>'` line: two missing files are two
+  signatures, the same file twice one. repeated errors: those whose signature an earlier error of
+  this agent had (consecutive or not); requests after first repeat: the agent's requests after
+  the first one's result (0 without a repeat).
 
 With `--tools`, each agent's lines (`usage`, then `streaks` if asked) are followed by where its
 context went (off by default):
@@ -77,10 +82,14 @@ context went (off by default):
   reads | agent | Read calls | distinct files | re-reads unchanged | bash reads | bash read chars |
     bash re-reads unchanged
   map | agent | map queries | other map calls | searches
+  waits | agent | notification wakes | wake-only requests | foreground poll commands |
+    foreground marker waits | background poll-loop commands | resume-nudge blocks |
+    resume resends | blocks then fresh dispatch
 
 (`carried chars`, `bash reads` and `bash read chars` are new in plugin 0.9.24, which also
 changed the order of the `tools` lines; the lines had no consumer. `bash re-reads unchanged` is
-new in 0.9.30, a trailing field: the fields before it are unchanged.)
+new in 0.9.30, a trailing field: the fields before it are unchanged. The `waits` line is new in
+0.9.41.)
 
 - tools: one line per tool the agent called, the most carried characters first (then the most
   result characters, the most calls, by name); none for an agent that called none. result
@@ -140,8 +149,30 @@ new in 0.9.30, a trailing field: the fields before it are unchanged.)
   `||` or newline, and a quoted `>` is text. A read later in a pipeline or after another command
   is not seen.
 
+- waits (since plugin 0.9.41): how the agent waited. notification wakes: requests started by a
+  harness task notification (the last `user` record before the request, one that carries no
+  tool result, holds `<task-notification>`), not by a tool result or another prompt (the owner's,
+  a SendMessage). wake-only requests: the requests of the wake episodes (a notification wake and
+  the requests after it up to the next prompt) of at most 3 requests that made no change (an
+  Edit, MultiEdit, Write or NotebookEdit call or a Bash change, as `--after-green` finds them),
+  no SubagentHandback call, and whose text says it waits (`wait`, `waiting`, `still running`,
+  `not done yet` ...). The three command counts are `poll_hint.py`'s (the plugin's poll-hint
+  hook, imported: the hook and this line agree) on each Bash or PowerShell call: foreground poll
+  commands, those the hook blocks in the foreground (a sleep/poll loop, more than one, a
+  PowerShell loop with a sleep); foreground marker waits, apart and in no poll count, the form the
+  implementer and reviewer briefs prescribe (exactly one loop, in the foreground, inside `timeout
+  N` with N <= 600, every sleep >= 10 s, testing a marker or summary file); background poll-loop
+  commands, the `run_in_background` calls that only wait. A service readiness wait (the hook's
+  other allowed form) counts in none. The last three count on the sender's line (the agent whose
+  transcript holds the SendMessage calls, usually the orchestrator; 0 on the others):
+  resume-nudge blocks, SendMessage results that are an error (or say blocked) and hold the resume
+  nudge's line (`resume_nudge.py`'s `LINE`: its fixed opening and `ended its turn`); resume
+  resends, blocks whose next SendMessage to the same target sends the same message within 60
+  seconds of the block; blocks then fresh dispatch, blocks followed by an Agent (or Task) call
+  before the next SendMessage to that target (the caller switched to a fresh agent).
+
 The tool names are printed, never their inputs, paths or commands; `unknown` (one `tools` line)
-for a transcript that can't be read. `--since` bounds them too.
+for a transcript that can't be read (and every `waits` field). `--since` bounds them too.
 
 With `--prefix`, each agent's lines end with (off by default):
 
@@ -172,11 +203,20 @@ With `--after-green`, after them (off by default):
   ran a test or validation command and did not error: its command has the word `unittest`,
   `pytest` or `ctest` (not before a `.`: `pytest.ini`), or `npm test`, `npm run test`, `yarn
   test`, `pnpm test`, `go test`, `cargo test`, `mvn test`, `gradle test`, `make test` or `make
-  check`, in a simple command that runs it (not `echo`, `printf`, `sed`, `perl`, `tee`, `mv`,
-  `cp`, `git` or `patch`: `echo "import pytest" > test_x.py` is no test run; since 0.9.30); or
-  it redirects output to a `.log` file and later runs `echo $?`, and then its result's last
-  non-blank line must be `0` (the call itself does not fail). A command that hides a failure
-  otherwise (`| tail`) counts as passed.
+  check`, or (since 0.9.41) runs a wrapper script whose name holds `test` or `valid` (`.sh`,
+  `.ps1`, `.py`; not `check`) by sh, bash, pwsh, powershell, python or py (`bash
+  scripts/validate.sh`), in a simple command that runs it (not `echo`, `printf`, `sed`, `perl`,
+  `tee`, `mv`, `cp`, `git` or `patch`: `echo "import pytest" > test_x.py` is no test run; since
+  0.9.30); or it redirects output to a `.log` file and later runs `echo $?`, and then its
+  result's last non-blank line must be `0` (the call itself does not fail). Since 0.9.41: a
+  `run_in_background` launch is never green; a command whose last test run's status the call's
+  may not be (its output piped into `tail` or `head`, or more commands after it past a `;`, a
+  newline or a lone `&`; before, `| tail` counted as passed) is green only when the result's
+  shown end (its last 20 non-blank lines, before a system reminder) has a pass summary: pytest's
+  `N passed` with no `N failed` or `N error`, unittest's `OK` after `Ran N tests`, cargo's `test
+  result: ok`, go's `ok  <package>  <time>`, and no failure line (`FAILED (`, `FAIL`, `ERROR`,
+  `test result: FAILED`); a read of a log (a Read call, or a bash read as `--tools` finds one)
+  whose shown end has a pass summary is green too (a Read's line-number prefixes dropped).
 - k: the requests up to the one that made that call, of the agent's n; after: the requests,
   tool calls and tokens (input as for `--prefix`) after the call, the request that read its
   result included. `none` when there is no change or no green call after the last one.
@@ -199,7 +239,10 @@ With `--after-green`, after them (off by default):
   "$S/a.py"`, `export S=...`). The command words are judged after leading assignments, `timeout`,
   `env` (and the value of its `-u`, `-C`), `sudo` (and the value of its `-u`, `-g`, `-C` ...
   options), `nohup`, `command`, `exec` and `xargs` (and the value of its `-I`, `-L`, `-n`, `-P`,
-  `-s`, `-d`, `-E`, `-a` ...) (and their option words). Up to 256 variables of 4,096 characters
+  `-s`, `-d`, `-E`, `-a` ...) (and their option words). Since 0.9.41 a write outside the
+  repository is none: an edit tool's path, or a redirection, `tee`, `mv` or `cp` target, that is
+  absolute and not under the call record's `cwd` (taken as the repository's root; a relative
+  target is inside): a report file, the scratchpad. Up to 256 variables of 4,096 characters
   each are followed per command (`A=$A$A` doubling, thousands of assignments: the rest are
   unknown), so an adversarial command stays quick. `perl -V:i` (a `-V` argument) is no `-i`. `git
   commit`, `git add`, `git push`, `git rebase` and any other command are no change. A heuristic:
@@ -209,7 +252,7 @@ With `--after-green`, after them (off by default):
   '...'`, `find -exec sed -i`, `git checkout`, `git restore`, `rm`).
 
 The order after each `usage` line: `streaks`, `errors`, the `tools` lines, `reads`, `map`,
-`prefix`, `after green`, each only with its flag. `--since` bounds them all; each is
+`waits`, `prefix`, `after green`, each only with its flag. `--since` bounds them all; each is
 `unknown` for a transcript that can't be read.
 
 A value that can't be read is `unknown`: every value of a missing transcript, the role without a
@@ -245,6 +288,7 @@ GAP = 60  # seconds after the previous request's end from which the next one cou
 PROMPT = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 TAIL = 1 << 20  # the bytes of a transcript's end that `back` and `last` read
 NAME = re.compile(r"[A-Za-z0-9_-]+")  # a session id, an agent id: never a path or a pattern
+HERE = os.path.dirname(os.path.abspath(__file__))  # poll_hint.py and resume_nudge.py beside it
 
 
 def when(record):
@@ -633,10 +677,10 @@ def assign(current, values):
     return values
 
 
-def simple(command):
+def pieces(command):
     """The command's simple commands, each (its tokens (as `tokens`) without its leading
-    assignments, `timeout` and `WRAPPERS`, the variables assigned before it), split at
-    `ENDS`."""
+    assignments, `timeout` and `WRAPPERS`, the variables assigned before it, the operator that
+    ends it), split at `ENDS`."""
     found, current, values = [], [], {}
     for token in tokens(bodiless(command)) + [";"]:
         if token in ENDS or (operator(token) and not token.startswith(("<", ">", "&>"))):
@@ -647,7 +691,7 @@ def simple(command):
                 while run and run[0].startswith("-"):
                     run = run[2 if run[0] in valued else 1:]
             if run:
-                found.append((run, values))
+                found.append((run, values, token))
             values = assign(current, values)
             current = []
         else:
@@ -655,12 +699,32 @@ def simple(command):
     return found
 
 
-def written(target, values=None):
+def simple(command):
+    """`pieces` without the operators: (tokens, variables) of each simple command."""
+    return [(run, values) for run, values, _ in pieces(command)]
+
+
+def outside(path, root):
+    """True for an absolute path not under `root` (the records' `cwd`, taken as the repository);
+    a relative path, `~...` or one starting with a variable is inside; no root: nothing is."""
+    if not root or not isinstance(path, str):
+        return False
+    path, root = path.replace("\\", "/"), root.replace("\\", "/").rstrip("/")
+    if not path.startswith("/") and not re.match(r"[A-Za-z]:/", path):
+        return False
+    if re.match(r"[A-Za-z]:", root) or re.match(r"[A-Za-z]:", path):
+        path, root = path.lower(), root.lower()
+    path = posixpath.normpath(path)
+    return not (path == root or path.startswith(root + "/"))
+
+
+def written(target, values=None, root=None):
     """True for a target a write is a change of: not under `/dev/`, not a `.log` or `.out`
     file, not under a temp folder (`${TMPDIR:-/tmp}/x` too; a Windows one: `C:\\Temp\\`,
-    `...\\AppData\\Local\\Temp\\`). `values`: the variables to expand in it first."""
+    `...\\AppData\\Local\\Temp\\`), not outside `root` (`outside`). `values`: the variables to
+    expand in it first."""
     target = expand(target, values) if values else target
-    if not target or operator(target) or target.startswith("/dev/"):
+    if not target or operator(target) or target.startswith("/dev/") or outside(target, root):
         return False
     if target.endswith((".log", ".out")) or WINDOWS_TEMP.search(target):
         return False
@@ -689,7 +753,7 @@ def perl_in_place(own):
     return False
 
 
-def changed(found, values, command):
+def changed(found, values, command, root=None):
     """True for a simple command (`simple`'s) that changes a file (see `--after-green`)."""
     name = os.path.basename(found[0])
     own = found[1:]
@@ -703,14 +767,14 @@ def changed(found, values, command):
             continue  # another descriptor: `2>/dev/null`, `2>&1`
         if token == ">&" and (target.isdigit() or target == "-"):
             continue  # a duplication: `>&2`
-        if written(target, values):
+        if written(target, values, root):
             return True
     if name in SEDS and (any("i" in f for f in flags) or any(
             w.startswith("--in-place") for w in own)):
         return True
     if name == "perl" and perl_in_place(own):
         return True
-    if name == "tee" and any(written(w, values) for w in own if not w.startswith("-")):
+    if name == "tee" and any(written(w, values, root) for w in own if not w.startswith("-")):
         return True
     if PYTHON.match(name) and WRITES.search(command):
         return True
@@ -728,14 +792,14 @@ def changed(found, values, command):
             target = own[own.index("-t") + 1]
         else:
             target = operands[-1] if len(operands) >= 2 else ""
-        if written(target, values):
+        if written(target, values, root):
             return True
     return False
 
 
-def bash_change(command):
-    """True for a Bash command that changes a file (see `--after-green`)."""
-    return any(changed(run, values, command) for run, values in simple(command))
+def bash_change(command, root=None):
+    """True for a Bash command that changes a file (see `--after-green`); `root`: as `outside`."""
+    return any(changed(run, values, command, root) for run, values in simple(command))
 
 
 def mapped(command):
@@ -974,15 +1038,59 @@ def kept(record):
     return found
 
 
+NOTIFICATION = "<task-notification>"  # a harness task notification's prompt holds it
+END = 20  # the non-blank lines at a result's end that a pass summary is looked for in
+FRAME = re.compile(r"\s+File \"")  # a Python traceback's frame line
+
+
+def shown(said):
+    """A result's last END non-blank lines, stripped, without a trailing system reminder."""
+    rest = [part.strip() for part in said.split("<system-reminder>")[0].splitlines()]
+    return [part for part in rest if part][-END:]
+
+
+def traceback_end(said):
+    """A Python traceback's exception line: the last unindented non-blank line after the final
+    `File "...` frame of an output holding a traceback; `` without one."""
+    if "Traceback (most recent call last):" not in said:
+        return ""
+    found = said.splitlines()
+    frames = [at for at, part in enumerate(found) if FRAME.match(part)]
+    if not frames:
+        return ""
+    rest = [part for part in found[frames[-1] + 1:] if part.strip() and not part[:1].isspace()]
+    return rest[-1].strip() if rest else ""
+
+
+NUDGE = []  # the resume nudge's fixed parts, read once from `resume_nudge.LINE`
+
+
+def nudged(said):
+    """True for a text that holds the resume nudge's line (`resume_nudge.py`): its fixed
+    opening and its `ended its turn` part."""
+    if not NUDGE:
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import resume_nudge
+        parts = re.split(r"\{[^}]*\}", resume_nudge.LINE)
+        NUDGE.extend([parts[0], next(p for p in parts if "ended its turn" in p)])
+    return all(part in said for part in NUDGE)
+
+
 def timeline(paths, since=None):
     """One conversation's transcript files as events in time order (records without a time
     last, then in file order), or None when no file can be read. Each event is a dict with
-    `kind`: `request` (`prompt`, `output`), `call` (`id`, `name`, `input`), `result` (`id`,
+    `kind`: `request` (`prompt`, `output`, `text`: its text blocks), `call` (`id`, `name`,
+    `input`, `at`: its time or None, `cwd`: its record's working folder or None), `result` (`id`,
     `chars`, `error`, `head`: its first line, `after`: the first non-blank line after that,
-    `tail`: its last non-blank line, `uuid`: its
-    record's) or `compact` (`kept`: the uuids it preserved). A request, call or result in two
-    files counts once, at its first record; `since` as in `read`."""
+    `tail`: its last non-blank line, `end`: its last `END` non-blank lines, `exception`: a Python
+    traceback's (`traceback_end`), `nudge`: whether it holds the resume nudge's line, `at`,
+    `uuid`: its record's), `prompt` (a `user` record that carries no tool result; `notification`:
+    whether it holds a task notification) or `compact` (`kept`: the uuids it preserved). A
+    request, call, result or prompt (by uuid) in two files counts once, at its first record;
+    `since` as in `read`."""
     requests, calls, results, compactions, opened, seq = {}, {}, {}, [], False, 0
+    prompts, prompted = [], set()
     for path in paths:
         try:
             with open(path, encoding="utf-8", errors="replace") as fh:
@@ -1002,19 +1110,31 @@ def timeline(paths, since=None):
                     if record.get("type") == "system" \
                             and record.get("subtype") == "compact_boundary":
                         compactions.append((place, {"kind": "compact", "kept": kept(record)}))
+                    uuid = record.get("uuid")
+                    if record.get("type") == "user" and not answer(record) \
+                            and (not isinstance(uuid, str) or uuid not in prompted):
+                        prompted.add(uuid)
+                        message = record.get("message")
+                        said = text(message.get("content") if isinstance(message, dict) else "")
+                        prompts.append((place + (0,), {"kind": "prompt",
+                                                       "notification": NOTIFICATION in said}))
                     found = request(record)
                     if found:
                         key, use, _ = found
-                        entry = requests.setdefault(key, [place, None])
+                        entry = requests.setdefault(key, [place, None, []])
                         entry[0] = min(entry[0], place)
                         entry[1] = use  # the last record's: the complete one
+                        entry[2] += [part["text"] for part in blocks(record, "text")
+                                     if isinstance(part.get("text"), str)]
                     for n, use in enumerate(blocks(record, "tool_use")):
                         key = use.get("id")
                         key = key if isinstance(key, str) else object()  # no id: its own call
                         given = use.get("input")
+                        cwd = record.get("cwd")
                         calls.setdefault(key, (place + (n + 1,), {
                             "kind": "call", "id": key, "name": use.get("name"),
-                            "input": given if isinstance(given, dict) else {}}))
+                            "input": given if isinstance(given, dict) else {}, "at": at,
+                            "cwd": cwd if isinstance(cwd, str) else None}))
                     for done in blocks(record, "tool_result"):
                         key = done.get("tool_use_id")
                         if not isinstance(key, str) or key in results:
@@ -1027,15 +1147,19 @@ def timeline(paths, since=None):
                             "head": said.splitlines()[0] if said else "",
                             "after": next((part for part in said.splitlines()[1:]
                                            if part.strip()), ""),
-                            "tail": rest[-1].strip() if rest else "", "uuid": record.get("uuid")})
+                            "tail": rest[-1].strip() if rest else "",
+                            "end": shown(said),
+                            "exception": traceback_end(said), "nudge": nudged(said),
+                            "at": at, "uuid": record.get("uuid")})
         except OSError:
             continue
     if not opened:
         return None
     events = [(place + (0,), {"kind": "request",
                               "prompt": sum(count(use, key) for key in PROMPT),
-                              "output": count(use, "output_tokens")})
-              for place, use in requests.values()]
+                              "output": count(use, "output_tokens"), "text": "\n".join(said)})
+              for place, use, said in requests.values()]
+    events += prompts
     events += [(place + (0,), event) for place, event in compactions]
     events += list(calls.values()) + list(results.values())
     events.sort(key=lambda item: item[0])
@@ -1083,27 +1207,94 @@ def prefix_line(agent, events):
 TESTS = re.compile(r"\b(?:unittest|pytest|ctest)\b(?!\.)|\bmake (?:test|check)\b"
                    r"|\b(?:npm(?: run)?|yarn|pnpm|go|cargo|mvn|gradle) test\b")
 LOGGED = re.compile(r">>?\s*[^\s;&|]+\.log\b.*\becho \$\?", re.S)
+RUNNERS = ("sh", "bash", "pwsh", "powershell")  # with Python's, run a wrapper script
+WRAPPER_SCRIPT = re.compile(r"(?i)(?:test|valid)[^\\/]*\.(?:sh|ps1|py)$")
+SHOWN = ("tail", "head")  # a test's output piped into one hides its status
+PASSES = (re.compile(r"\b\d+ passed\b"), re.compile(r"test result: ok\b"),
+          re.compile(r"ok\s+\S+\s+(?:\d|\(cached\))"))
+FAILS = re.compile(r"\b[1-9]\d* (?:failed|errors?)\b|^FAILED \(|test result: FAILED"
+                   r"|^FAIL\b|^ERROR\b")
+NUMBERED = re.compile(r"^\s*\d+(?:\t|\u2192)")  # a Read result's line-number prefix
+
+
+def passed(lines):
+    """True when the lines (a result's shown end) hold a pass summary and no failure: pytest's
+    `N passed` (no `failed` or `error`), unittest's `OK` after `Ran N tests`, cargo's `test
+    result: ok`, go's `ok  <package>  <time>`."""
+    found, ran = False, False
+    for line in lines:
+        line = NUMBERED.sub("", line).strip()
+        if FAILS.search(line):
+            return False
+        if re.match(r"Ran \d+ tests?\b", line):
+            ran = True
+        elif ran and re.fullmatch(r"OK(?: \(.*\))?", line):
+            found = True
+        elif PASSES[0].search(line) or PASSES[1].search(line) or PASSES[2].match(line):
+            found = True
+    return found
 
 
 def green(event, result):
-    """True for a Bash call that runs a test or validation command that passed (see
-    `--after-green`)."""
+    """True for a call that ran a test or validation command that passed, or read a log whose
+    shown end has a pass summary (see `--after-green`)."""
     command = event["input"].get("command")
-    if event["name"] != "Bash" or not isinstance(command, str) or result is None:
+    if result is None or result["error"]:
         return False
+    end = result.get("end") or [result.get("tail", "")]
+    if event["name"] == "Read":
+        return passed(end)
+    if event["name"] != "Bash" or not isinstance(command, str):
+        return False
+    if event["input"].get("run_in_background") is True:
+        return False  # a launch: nothing has run yet
     if LOGGED.search(command):  # the status is printed, the call itself does not fail
-        return not result["error"] and result["tail"] == "0"
-    return bool(TESTS.search(command)) and not result["error"] \
-        and any(test_run(run) for run, _ in simple(command))
+        return result["tail"] == "0"
+    if not any(test_run(run) for run, _ in simple(command)):
+        return bash_read(command) and passed(end)
+    return not masked(command) or passed(end)
+
+
+def wrapper_test(words):
+    """True for a run of a wrapper script whose name holds `test` or `valid` (`.sh`, `.ps1`,
+    `.py`) by sh, bash, pwsh, powershell or Python: `bash scripts/validate.sh`."""
+    name = re.split(r"[\\/]", words[0])[-1].lower()
+    name = name[:-4] if name.endswith(".exe") else name
+    if name not in RUNNERS and not PYTHON.match(name):
+        return False
+    script = next((word for word in words[1:] if not word.startswith("-")), "")
+    return bool(WRAPPER_SCRIPT.search(re.split(r"[\\/]", script)[-1]))
 
 
 def test_run(run):
     """True for a simple command (`simple`'s) that runs a test: `TESTS` in its words before a
-    redirection, not one of the commands that change a file by their own words."""
+    redirection, or a wrapper script (`wrapper_test`); not one of the commands that change a
+    file by their own words."""
     words = next((run[:at] for at, w in enumerate(run) if operator(w)), run)
     return os.path.basename(run[0]) not in SEDS + ("perl", "tee", "mv", "cp", "git", "patch",
                                                    "echo", "printf") \
-        and bool(TESTS.search(" ".join(words)))
+        and (bool(TESTS.search(" ".join(words))) or wrapper_test(words))
+
+
+def masked(command):
+    """True when the call's status may not be its last test run's: that run's output is piped
+    into `tail` or `head`, or more commands follow it after a `;`, a newline or a lone `&`."""
+    found = pieces(command)
+    runs = [at for at, (run, _, _) in enumerate(found) if test_run(run)]
+    if not runs:
+        return False
+    at = runs[-1]
+    piped = True
+    for step in range(at, len(found) - 1):
+        sep = found[step][2].strip("\n") or "\n"
+        if sep in ("|", "|&") and piped:
+            if os.path.basename(found[step + 1][0][0]) in SHOWN:
+                return True
+        else:
+            piped = False
+        if ";" in sep or sep in ("\n", "&"):
+            return True
+    return False
 
 
 def tee_of_test(found, at):
@@ -1112,23 +1303,28 @@ def tee_of_test(found, at):
     return at > 0 and os.path.basename(found[at][0][0]) == "tee" and test_run(found[at - 1][0])
 
 
-def tested_after(command):
+def tested_after(command, root=None):
     """True for a command that runs its test after its last change (`sed -i ... && pytest`;
     not `pytest && sed -i ...`), as `green` finds a test in the simple commands after it. A
     test run is no change here: its output written to a file, or the whole-text Python rule
     (`python3 -m pytest` beside a Python edit)."""
     found = simple(command)
-    at = max((at for at, (run, values) in enumerate(found) if changed(run, values, command)
+    at = max((at for at, (run, values) in enumerate(found) if changed(run, values, command, root)
               and not test_run(run) and not tee_of_test(found, at)), default=-1)
     rest = " ; ".join(" ".join(run) for run, _ in found[at + 1:])
-    return bool(TESTS.search(rest) or LOGGED.search(rest))
+    return bool(TESTS.search(rest) or LOGGED.search(rest)) \
+        or any(test_run(run) for run, _ in found[at + 1:])
 
 
 def changes(event):
-    """True for a call that changes a file: an edit tool's, or a Bash change."""
+    """True for a call that changes a file: an edit tool's, or a Bash change; a write outside
+    the call's working folder (its record's `cwd`, as `outside`) is none."""
     command = event["input"].get("command")
-    return event["name"] in EDITS or (event["name"] == "Bash" and isinstance(command, str)
-                                      and bash_change(command))
+    root = event.get("cwd")
+    if event["name"] in EDITS:
+        return not outside(event["input"].get(
+            "notebook_path" if event["name"] == "NotebookEdit" else "file_path"), root)
+    return event["name"] == "Bash" and isinstance(command, str) and bash_change(command, root)
 
 
 def after_green_line(agent, events):
@@ -1142,7 +1338,8 @@ def after_green_line(agent, events):
     found = None if edited is None else next(  # a Bash change can be its own green
         (at for at in range(edited, len(events)) if events[at]["kind"] == "call"
          and green(events[at], results.get(events[at]["id"])) and (
-             at > edited or tested_after(events[at]["input"]["command"]))), None)
+             at > edited or tested_after(events[at]["input"]["command"],
+                                         events[at].get("cwd")))), None)
     if found is None:
         return " | ".join(["after green", tag(agent), "none"])
     later = events[found + 1:]
@@ -1150,6 +1347,96 @@ def after_green_line(agent, events):
     return " | ".join(["after green", tag(agent), "%d of %d" % (before[found], before[-1]),
                        str(len(asked)), str(sum(e["kind"] == "call" for e in later)),
                        str(sum(e["output"] for e in asked)), str(sum(e["prompt"] for e in asked))])
+
+
+WAITING = re.compile(r"(?i)\bwait(?:s|ed|ing)?\b|\bstill (?:running|going|in progress|pending)\b"
+                     r"|\bnot (?:yet )?(?:done|finished|complete)\b")
+WAKE = 3  # requests at most in a wake episode that only waits
+HANDBACK = "SubagentHandback"
+DISPATCHES = ("Agent", "Task")  # a fresh agent
+RESEND = 60  # seconds after a block within which the same message again is a resend
+
+
+def target_of(given):
+    """(target, message) of a SendMessage call's input."""
+    to = given.get("to") if isinstance(given.get("to"), str) and given.get("to") \
+        else given.get("recipient")
+    said = given.get("message", given.get("content"))
+    try:
+        said = said if isinstance(said, str) else json.dumps(said, sort_keys=True)
+    except (TypeError, ValueError, RecursionError):
+        said = repr(said)
+    return (to if isinstance(to, str) else None), said
+
+
+def waits(events):
+    """(notification wakes, wake-only requests, foreground poll commands, foreground marker
+    waits, background poll-loop commands, resume-nudge blocks, resume resends, blocks then fresh
+    dispatch) of a conversation's events (see `--tools`)."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import poll_hint
+    results = {e["id"]: e for e in events if e["kind"] == "result"}
+    wakes = alone = polls = markers = background = 0
+    starter, episode = None, None  # episode: [requests, acted, waiting text]
+
+    def close():
+        return episode[0] if episode and episode[0] <= WAKE and not episode[1] \
+            and episode[2] else 0
+    sends = []  # (index, target, message, block result or None) of the SendMessage calls
+    for at, event in enumerate(events):
+        kind = event["kind"]
+        if kind == "prompt":
+            alone += close()
+            starter, episode = "notification" if event["notification"] else "prompt", None
+        elif kind == "result":
+            starter = "result"
+        elif kind == "request":
+            if starter == "notification":
+                wakes += 1
+                episode = [0, False, False]
+            starter = None
+            if episode:
+                episode[0] += 1
+                episode[2] = episode[2] or bool(WAITING.search(event["text"]))
+        elif kind == "call":
+            name, given = event["name"], event["input"]
+            if episode and (name == HANDBACK or changes(event)):
+                episode[1] = True
+            command = given.get("command")
+            if name in ("Bash", "PowerShell") and isinstance(command, str):
+                try:
+                    found = poll_hint.classify(name, command,
+                                               given.get("run_in_background") is True)
+                except Exception:  # its parse fails open, as the hook's
+                    found = None
+                polls += found == "poll"
+                markers += found == "marker"
+                background += found == "background"
+            elif name == "SendMessage":
+                done = results.get(event["id"])
+                blocked = done if done and done["nudge"] and (
+                    done["error"] or "block" in done["head"].lower()) else None
+                sends.append((at, *target_of(given), blocked))
+    alone += close()
+    blocks = resends = fresh = 0
+    for n, (at, to, said, blocked) in enumerate(sends):
+        if not blocked:
+            continue
+        blocks += 1
+        again = next((s for s in sends[n + 1:] if s[1] == to), None)
+        if again and again[2] == said and None not in (blocked["at"], events[again[0]]["at"]) \
+                and events[again[0]]["at"] - blocked["at"] <= RESEND:
+            resends += 1
+        stop = again[0] if again else len(events)
+        fresh += any(e["kind"] == "call" and e["name"] in DISPATCHES for e in events[at:stop])
+    return wakes, alone, polls, markers, background, blocks, resends, fresh
+
+
+def waits_line(agent, events):
+    if events is None:
+        return " | ".join(["waits", tag(agent)] + ["unknown"] * 8)
+    return " | ".join(["waits", tag(agent)] + [str(v) for v in waits(events)])
 
 
 NORMAL = ((re.compile(r"\"[^\"]*\"|'[^']*'|`[^`]*`"), "Q"),  # quoted strings
@@ -1161,36 +1448,47 @@ NORMAL = ((re.compile(r"\"[^\"]*\"|'[^']*'|`[^`]*`"), "Q"),  # quoted strings
 
 BARE_EXIT = re.compile(r"\s*Exit code -?\d+\s*$")  # how a failed Bash call's result begins
 TRACEBACK = re.compile(r"\s*Traceback \(most recent call last\):\s*$")  # says nothing either
+MISSING = "File does not exist"  # a Read of a missing file: the path is the call's
+TOO_BIG = re.compile(r"File content \(\d+ tokens\) exceeds")  # a Read too large: the same
+LS_MISSING = re.compile(r"ls: cannot access (?:'([^']*)'|\"([^\"]*)\"|(\S+?)):")
 
 
-def signature(name, line, after="", command=None, tail=""):
+def signature(name, line, after="", command=None, tail="", exception="", path=None):
     """An error's signature: its tool and its first line without quoted strings, paths, hex ids
     and digits. A bare `Exit code N` first line (every failed Bash call's) says nothing of the
-    failure: then the command's first word (as for searches) and the first non-blank line after
-    it, so unrelated failures are no repeats; when that line only opens a Python traceback, the
-    output's last non-blank line (usually the exception) instead."""
+    failure: then the command's first word (as for searches) and the output's last non-blank
+    line (`tail`; none given: the first non-blank line after the first, `after`), so unrelated
+    failures are no repeats; for a Python traceback, its exception line (`traceback_end`). The
+    file's basename stays in the signature of a Read `File does not exist` or `File content (N
+    tokens) exceeds` (`path`: the call's) and of an `ls: cannot access` line."""
+    base = ""
+    if name == "Read" and isinstance(path, str) and (MISSING in line or TOO_BIG.search(line)):
+        base = re.split(r"[\\/]", path)[-1]
     if BARE_EXIT.match(line):
         word = first(command) if isinstance(command, str) else []
-        if TRACEBACK.match(after) and tail:
-            after = tail
-        line = " ".join([os.path.basename(word[0]) if word else "", after or line])
+        chosen = exception or tail or after
+        line = " ".join([os.path.basename(word[0]) if word else "", chosen or line])
+    missing = LS_MISSING.search(line)
+    if missing:
+        base = re.split(r"[\\/]", next(g for g in missing.groups() if g is not None))[-1]
     for pattern, mark in NORMAL:
         line = pattern.sub(mark, line)
-    return tag(name), " ".join(line.split())
+    return tag(name), " ".join(line.split() + ([base] if base else []))
 
 
 def error_line(agent, events):
     if events is None:
         return " | ".join(["errors", tag(agent)] + ["unknown"] * 4)
     names, before = counted(events)
-    commands = {e["id"]: e["input"].get("command") for e in events if e["kind"] == "call"}
+    given = {e["id"]: e["input"] for e in events if e["kind"] == "call"}
     seen, errors, repeated, first_repeat = set(), 0, 0, None
     for at, event in enumerate(events):
         if event["kind"] != "result" or not event["error"] or event["id"] not in names:
             continue
         errors += 1
-        mark = signature(names[event["id"]], event["head"], event["after"],
-                         commands.get(event["id"]), event.get("tail", ""))
+        use = given.get(event["id"], {})
+        mark = signature(names[event["id"]], event["head"], event["after"], use.get("command"),
+                         event.get("tail", ""), event.get("exception", ""), use.get("file_path"))
         if mark in seen:
             repeated += 1
             first_repeat = at if first_repeat is None else first_repeat
@@ -1351,8 +1649,8 @@ def main(argv=None):
                          "`errors` line: errors, distinct signatures, repeats")
     ap.add_argument("--tools", action="store_true",
                     help="after each agent's lines, its `tools` lines (calls, result characters "
-                         "errors and carried characters by tool), a `reads` line and a `map` "
-                         "line")
+                         "errors and carried characters by tool), a `reads` line, a `map` line "
+                         "and a `waits` line")
     ap.add_argument("--prefix", action="store_true",
                     help="after each agent's lines, a `prefix` line: its first request's input "
                          "tokens, all its requests' and the first one's share")
@@ -1372,6 +1670,7 @@ def main(argv=None):
         if args.tools:
             for line in tool_lines(row[0], tools(files, args.since), events):
                 print(line)
+            print(waits_line(row[0], events))
         if args.prefix:
             print(prefix_line(row[0], events))
         if args.after_green:

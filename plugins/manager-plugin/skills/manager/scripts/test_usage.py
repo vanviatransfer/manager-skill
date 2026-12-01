@@ -23,6 +23,7 @@ import usage  # noqa: E402
 SCRIPT = os.path.join(HERE, "usage.py")
 SESSION = "0f3c9a1e-5b7d-4c2a-9e1f-0123456789ab"
 UNKNOWN = " | unknown" * 11
+QUIET = " | 0" * 8  # a `waits` line with nothing to count
 
 # What the fixture below adds up to, by hand.
 ORCHESTRATOR = "usage | orchestrator | main | model-c | 4 | 10 | 47000 | 400 | 35500 | 650 | " \
@@ -761,17 +762,20 @@ class ToolsTest(Fixture):
         self.assertEqual(lines(SESSION), [ORCHESTRATOR, REVIEWER, IMPLEMENTER, UNTIMED])
         self.assertEqual(lines(SESSION, "--tools"), [
             ORCHESTRATOR, "reads | orchestrator | 0 | 0 | 0 | 0 | 0 | 0",
-            "map | orchestrator | 0 | 0 | 0",
+            "map | orchestrator | 0 | 0 | 0", "waits | orchestrator" + QUIET,
             REVIEWER, "reads | b2 | 0 | 0 | 0 | 0 | 0 | 0", "map | b2 | 0 | 0 | 0",
+            "waits | b2" + QUIET,
             IMPLEMENTER, "reads | a1 | 0 | 0 | 0 | 0 | 0 | 0", "map | a1 | 0 | 0 | 0",
-            UNTIMED, "reads | c3 | 0 | 0 | 0 | 0 | 0 | 0", "map | c3 | 0 | 0 | 0"])
+            "waits | a1" + QUIET,
+            UNTIMED, "reads | c3 | 0 | 0 | 0 | 0 | 0 | 0", "map | c3 | 0 | 0 | 0",
+            "waits | c3" + QUIET])
 
     def test_a_transcript_that_cannot_be_read_is_unknown(self):
         self.assertEqual(lines(SESSION, "zz", "--tools"), [
             "usage | zz | unknown" + UNKNOWN,
             "tools | zz | unknown | unknown | unknown | unknown | unknown",
             "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
-            "map | zz | unknown | unknown | unknown"])
+            "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8])
 
     def test_both_flags_streaks_first(self):
         self.agent(self.new, "t1", None, (failing(10, "x1"), failing(20, "x2"),
@@ -779,7 +783,7 @@ class ToolsTest(Fixture):
         self.assertEqual(lines(SESSION, "t1", "--tools", "--streaks")[1:], [
             "streaks | t1 | 1 | 3 | Bash", "errors | t1 | 3 | 1 | 2 | 0",
             "tools | t1 | Bash | 3 | 51 | 3 | 0", "reads | t1 | 0 | 0 | 0 | 0 | 0 | 0",
-            "map | t1 | 0 | 0 | 0"])
+            "map | t1 | 0 | 0 | 0", "waits | t1" + QUIET])
 
     def test_calls_chars_errors_most_chars_first(self):
         out = self.tools(
@@ -865,12 +869,15 @@ class ToolsTest(Fixture):
         for since, expected in (
                 (stamp(0), ["tools | t1 | Read | 2 | 6 | 0 | 0",
                             "tools | t1 | Bash | 1 | 5 | 0 | 0",
-                            "reads | t1 | 2 | 1 | 1 | 0 | 0 | 0", "map | t1 | 0 | 0 | 1"]),
+                            "reads | t1 | 2 | 1 | 1 | 0 | 0 | 0", "map | t1 | 0 | 0 | 1",
+                            "waits | t1" + QUIET]),
                 (stamp(15), ["tools | t1 | Bash | 1 | 5 | 0 | 0",
                              "tools | t1 | Read | 1 | 3 | 0 | 0",
-                             "reads | t1 | 1 | 1 | 0 | 0 | 0 | 0", "map | t1 | 0 | 0 | 1"]),
+                             "reads | t1 | 1 | 1 | 0 | 0 | 0 | 0", "map | t1 | 0 | 0 | 1",
+                             "waits | t1" + QUIET]),
                 (stamp(31), [  # only b1's result: not counted
-                 "reads | t1 | 0 | 0 | 0 | 0 | 0 | 0", "map | t1 | 0 | 0 | 0"])):
+                 "reads | t1 | 0 | 0 | 0 | 0 | 0 | 0", "map | t1 | 0 | 0 | 0",
+                 "waits | t1" + QUIET])):
             self.assertEqual(lines(SESSION, "t1", "--tools", "--since", since)[1:], expected,
                              since)
 
@@ -1217,12 +1224,12 @@ class MeasureTest(Fixture):
         self.assertEqual(lines(SESSION, "m1", *flags)[1:], [
             "streaks | m1 | 0 | 0 | none", "errors | m1 | 2 | 1 | 1 | 3",
             "tools | m1 | Edit | 3 | 10 | 2 | 32", "tools | m1 | Bash | 1 | 2 | 0 | 2",
-            "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0",
+            "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0", "waits | m1" + QUIET,
             "prefix | m1 | 100 | 1500 | 33.3", "after green | m1 | 4 of 5 | 1 | 0 | 50 | 500"])
         self.assertEqual(lines(SESSION, "m1", *flags, "--since", stamp(3))[1:], [
             "streaks | m1 | 0 | 0 | none", "errors | m1 | 1 | 1 | 0 | 0",
             "tools | m1 | Edit | 2 | 6 | 1 | 16", "tools | m1 | Bash | 1 | 2 | 0 | 2",
-            "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0",
+            "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0", "waits | m1" + QUIET,
             "prefix | m1 | 200 | 1400 | 57.1", "after green | m1 | 3 of 4 | 1 | 0 | 50 | 500"])
 
     def test_unknown_transcript_all_flags(self):
@@ -1233,7 +1240,7 @@ class MeasureTest(Fixture):
             "errors | zz | unknown | unknown | unknown | unknown",
             "tools | zz | unknown | unknown | unknown | unknown | unknown",
             "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
-            "map | zz | unknown | unknown | unknown",
+            "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8,
             "prefix | zz | unknown | unknown | unknown", "after green | zz | unknown"])
 
     def test_without_the_flags_the_lines_are_unchanged(self):
@@ -1312,7 +1319,8 @@ class Release0930Test(Fixture):
         result = {"error": False, "tail": "x"}
         for command, passed in (('echo "import pytest" > test_x.py', False),
                                 ("printf 'pytest' > notes.md", False),
-                                ("cd x && python3 -m pytest -q", True), ("make test | tail", True)):
+                                ("cd x && python3 -m pytest -q", True),
+                                ("make test | tail", False)):  # 0.9.41: no pass summary shown
             event = {"name": "Bash", "input": {"command": command}}
             self.assertEqual(usage.green(event, result), passed, command)
 
@@ -1451,6 +1459,229 @@ class Release0931Test(Fixture):
                         "S=/x/codemap.py; echo $S"):
             self.assertIs(usage.mapped(command), False, command)  # other map calls
         self.assertIsNone(usage.mapped("S=/x/codemap.py"))
+
+
+
+def talk(at, key, words, *uses):
+    """A request whose text is `words`, with the tool calls `uses` as `ask` takes them."""
+    record = ask(at, key, 100, 5, *uses)[0]
+    record["message"]["content"].insert(0, {"type": "text", "text": words})
+    return [record]
+
+
+def note(at):
+    """A harness task notification: the prompt that wakes an agent after a background job."""
+    return other(at, message={"role": "user", "content": "<task-notification>\n<task-id>x9"
+                                                         "</task-id>\n</task-notification>"})
+
+
+def rooted(group, root="/r"):
+    """The records of a group stamped with the working folder `root`."""
+    for record in group:
+        record["cwd"] = root
+    return group
+
+
+class Release0941Test(Fixture):
+    """Plugin 0.9.41: the `waits` line, after-green fixes (outside the repository, background
+    launches, hidden statuses, log reads, wrapper scripts) and error signatures."""
+
+    def out(self, *groups, flag="--tools", kind="waits", name="n1"):
+        self.agent(self.new, name, "manager-plugin:worker", groups)
+        return [line for line in lines(SESSION, name, flag) if line.startswith(kind + " ")]
+
+    def test_notification_wakes_and_wake_only_requests(self):
+        launch = {"command": "make all > b.log 2>&1", "run_in_background": True}
+        out = self.out(
+            other(0), ask(1, "q1", 100, 5, ("b1", "Bash", launch)), reply(2, "b1", "started"),
+            ask(3, "q2", 100, 5),
+            note(10), talk(11, "q3", "Still running.", ("r0", "Read", {"file_path": "/w/a"})),
+            reply(12, "r0", "x"), talk(13, "q4", "Waiting for the build."),  # wake-only: 2
+            note(20), talk(21, "q5", "Waiting.", ("c1", "Bash", {"command": "sed -i x a.py"})),
+            reply(22, "c1", ""), talk(23, "q6", "Fixed."),  # an edit: no wake-only
+            note(30), talk(31, "q7", "The build finished."),  # no waiting text
+            note(40), talk(41, "q8", "waiting", ("r1", "Read", {"file_path": "/w/a"})),
+            reply(42, "r1", "x"), talk(43, "q9", "waiting", ("r2", "Read", {"file_path": "/w/b"})),
+            reply(44, "r2", "x"), talk(45, "q10", "waiting", ("r3", "Read", {"file_path": "/c"})),
+            reply(46, "r3", "x"), talk(47, "q11", "still waiting"),  # 4 requests: too many
+            note(60), talk(61, "q12", "Not done yet; waiting.",
+                            ("h1", "SubagentHandback", {"message": "x"})),  # a hand-back
+            other(70), talk(71, "q13", "waiting"))  # a prompt, no notification: no wake
+        self.assertEqual(out, ["waits | n1 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0"])
+
+    def test_poll_commands_and_marker_waits(self):
+        marker = "timeout 540 sh -c 'until grep -qx END run.log; do sleep 15; done'"
+        ready = "timeout 30 sh -c 'until curl -sf localhost:1; do sleep 1; done'"
+        out = self.out(
+            bash(10, "b1", "until [ -s r.txt ]; do sleep 20; done"),  # a poll
+            bash(11, "b2", marker),  # a marker wait: no poll
+            bash(12, "b3", marker + " &"),  # detached: a poll
+            used(13, "b4", "Bash", {"command": "until grep -q x f; do sleep 30; done",
+                                    "run_in_background": True}),  # a background wait
+            used(14, "b5", "Bash", {"command": marker, "run_in_background": True}),
+            used(15, "b6", "Bash", {"command": "make all > b.log 2>&1",
+                                    "run_in_background": True}),  # real work
+            bash(16, "b7", ready),  # a readiness wait: neither
+            used(17, "p1", "PowerShell", {"command": "while ($true) { Start-Sleep 5 }"}),
+            bash(18, "b8", "pytest -q"))
+        self.assertEqual(out, ["waits | n1 | 0 | 0 | 3 | 1 | 2 | 0 | 0 | 0"])
+
+    def test_resume_nudge_blocks_resends_and_fresh_dispatches(self):
+        import resume_nudge
+        said = "PreToolUse:SendMessage hook error: " + resume_nudge.LINE.format(
+            agent="a9", age="10 minutes ago", size=160000)
+
+        def send(at, key, to, message, content="queued", error=None):
+            return used(at, key, "SendMessage", {"to": to, "message": message}, content, error)
+        out = self.out(
+            send(10, "s1", "a9", "go on", said, error=True),  # a block
+            send(30, "s2", "a9", "go on"),  # its resend, 19 s after the block
+            send(100, "s3", "b8", "fix", said, error=True),  # a block
+            used(110, "d1", "Agent", {"prompt": "fix"}, "started"),  # then a fresh agent
+            send(300, "s4", "b8", "fix"),  # the same message 199 s later: no resend
+            send(400, "s5", "c7", "x", "No such agent", error=True),  # no nudge: no block
+            send(500, "s6", "d6", "y", said, error=True),  # a block, nothing after
+            send(510, "s7", "d6", "z"))  # another message: no resend
+        self.assertEqual(out, ["waits | n1 | 0 | 0 | 0 | 0 | 0 | 3 | 1 | 1"])
+
+    TEST = ("t1", "Bash", {"command": "python3 -m unittest discover -s x -q"})
+
+    def test_writes_outside_the_repository_are_no_change(self):
+        def run(name, *later):
+            return self.out(
+                rooted(other(0)),
+                rooted(ask(1, "q1", 100, 10, ("e1", "Edit", {"file_path": "/r/src/a.py"}))),
+                rooted(reply(2, "e1", "ok")), rooted(ask(3, "q2", 200, 20, self.TEST)),
+                rooted(reply(4, "t1", "OK")), rooted(ask(5, "q3", 300, 30, *later)),
+                rooted(reply(6, later[0][0], "ok")), rooted(ask(7, "q4", 400, 40)),
+                flag="--after-green", kind="after green", name=name)
+        self.assertEqual(run("o1", ("w1", "Write", {"file_path": "/w/notes/report.md"})),
+                         ["after green | o1 | 2 of 4 | 2 | 1 | 70 | 700"])
+        self.assertEqual(run("o2", ("c1", "Bash", {"command": "cat > /w/b.md <<'EOF'\nx\nEOF"})),
+                         ["after green | o2 | 2 of 4 | 2 | 1 | 70 | 700"])
+        self.assertEqual(run("o3", ("w1", "Write", {"file_path": "/r/src/b.py"})),
+                         ["after green | o3 | none"])
+        for path, root, out in (("/w/a.md", "/r", True), ("/r/a.md", "/r", False),
+                                ("a.md", "/r", False), ("/rr/a.md", "/r", True),
+                                ("/r/../w/a.md", "/r", True), ("C:\\R\\a.py", "c:\\r", False),
+                                ("D:\\w\\a.py", "C:\\r", True), ("/w/a.md", None, False),
+                                ("~/a.md", "/r", False), ("$D/a.md", "/r", False)):
+            self.assertEqual(usage.outside(path, root), out, (path, root))
+        self.assertFalse(usage.bash_change("cat > /w/a.md <<'EOF'\nx\nEOF", "/r"))
+        self.assertFalse(usage.bash_change("cp a.py /w/b.py", "/r"))
+        self.assertTrue(usage.bash_change("cat > /r/a.md", "/r"))
+        self.assertTrue(usage.bash_change("echo x > notes.md", "/r"))
+        self.assertTrue(usage.bash_change("cat > /w/a.md"))  # no root: as before
+
+    def check(self, command, end, error=False, background=False):
+        given = {"command": command}
+        if background:
+            given["run_in_background"] = True
+        rest = [line for line in end if line.strip()]
+        return usage.green({"name": "Bash", "input": given},
+                           {"error": error, "tail": rest[-1] if rest else "", "end": rest})
+
+    def test_a_background_launch_is_never_green(self):
+        self.assertFalse(self.check("pytest -q", ["3 passed"], background=True))
+        self.assertFalse(self.check("pytest -q > t.log 2>&1; echo $?", ["0"], background=True))
+        self.assertTrue(self.check("pytest -q", ["3 passed"]))
+
+    def test_a_hidden_status_needs_a_pass_summary(self):
+        for command, end, passed in (
+                ("pytest -q | tail -5", ["== 3 passed in 0.1s =="], True),
+                ("pytest -q | tail -5", ["x"], False),
+                ("pytest -q 2>&1 | head -20", ["1 failed, 2 passed"], False),
+                ("pytest -q 2>&1 | tee o.txt | tail -3", ["2 passed, 1 error"], False),
+                ("pytest -q; echo done", ["done"], False),
+                ("pytest -q; echo done", ["3 passed", "done"], True),
+                ("pytest -q\necho done", ["done"], False),
+                ("python3 -m unittest -q 2>&1 | tail -3", ["Ran 5 tests in 0.1s", "", "OK"],
+                 True),
+                ("python3 -m unittest 2>&1 | tail -3", ["Ran 5 tests", "FAILED (errors=1)"],
+                 False),
+                ("cargo test | tail -3", ["test result: ok. 3 passed; 0 failed"], True),
+                ("go test ./... | tail -3", ["ok  \texample.com/x\t0.01s"], True),
+                ("go test ./... | tail -3", ["FAIL\texample.com/x\t0.01s"], False),
+                ("pytest -q && echo ok", ["ok"], True),  # `&&`: the status is the test's
+                ("pytest -q > t.log 2>&1; echo $?", ["0"], True),  # the logged form, as before
+                ("pytest -q > t.log 2>&1; echo $?", ["1"], False)):
+            self.assertEqual(self.check(command, end), passed, (command, end))
+        self.assertTrue(usage.masked("pytest | tail"))
+        self.assertFalse(usage.masked("sed -i x a.py; pytest -q"))
+        self.assertFalse(usage.masked("ls | tail; pytest -q"))
+        self.assertFalse(usage.masked("pytest | grep x"))
+
+    def test_reading_a_passing_log_is_green(self):
+        log = "     1\tcollected 5 items\n     2\t===== 5 passed in 0.2s =====\n"
+        out = self.out(
+            other(0), ask(1, "q1", 100, 10, ("e1", "Edit", {"file_path": "/s/a.py"})),
+            reply(2, "e1", "ok"), ask(3, "q2", 200, 20, ("r1", "Read", {"file_path": "/s/t.log"})),
+            reply(4, "r1", log), ask(5, "q3", 300, 30),
+            flag="--after-green", kind="after green")
+        self.assertEqual(out, ["after green | n1 | 2 of 3 | 1 | 0 | 30 | 300"])
+        read = {"name": "Read", "input": {"file_path": "/s/t.log"}}
+        self.assertFalse(usage.green(read, {"error": False, "tail": "", "end": [
+            "1\t2 passed, 1 failed"]}))
+        self.assertTrue(self.check("tail -5 t.log", ["4 passed in 1s"]))
+        self.assertFalse(self.check("tail -5 t.log", ["4 passed", "1 failed"]))
+        self.assertFalse(self.check("tail -5 t.log", ["x"]))
+        self.assertFalse(self.check("echo '3 passed'", ["3 passed"]))  # no read, no test
+
+    def test_wrapper_scripts_are_test_runs(self):
+        for run, found in ((["bash", "scripts/validate.sh"], True), (["sh", "run_tests.sh"], True),
+                           (["pwsh", "-File", "validate.ps1"], True),
+                           (["python3", "test_x.py"], True), (["py", "-3", "validate.py"], True),
+                           (["powershell.exe", "-File", "C:\\r\\run-tests.ps1"], True),
+                           (["bash", "hooks/codemap-commit-check.sh"], False),
+                           (["python3", "record_check.py"], False), (["./validate.sh"], False),
+                           (["cat", "test.sh"], False), (["bash", "build.sh"], False)):
+            self.assertEqual(usage.test_run(run), found, run)
+        self.assertTrue(self.check("bash scripts/validate.sh", ["done"]))
+        self.assertTrue(usage.tested_after("sed -i s/a/b/ a.py && bash scripts/validate.sh"))
+
+    def test_error_signatures_keep_the_basename(self):
+        def fail(at, key, tool, said, **given):
+            return ask(at, "q" + key, 100, 5, (key, tool, given)) \
+                + reply(at + 1, key, said, error=True)
+        missing = "File does not exist. Note: your current working directory is /r."
+        big = "File content (30000 tokens) exceeds maximum allowed tokens (25000)."
+        lost = "Exit code 2\nls: cannot access '%s': No such file or directory"
+        out = self.out(
+            other(0),
+            fail(10, "a", "Read", missing, file_path="/s/a.py"),
+            fail(20, "b", "Read", missing, file_path="/s/b.py"),  # another file
+            fail(30, "c", "Read", missing, file_path="/t/a.py"),  # a.py again: a repeat
+            fail(40, "d", "Read", big, file_path="/s/big1.json"),
+            fail(50, "e", "Read", big, file_path="/s/big2.json"),  # another file
+            fail(60, "f", "Bash", lost % "/s/c.py", command="ls /s/c.py"),
+            fail(70, "g", "Bash", lost % "/s/d.py", command="ls /s/d.py"),  # another file
+            fail(80, "h", "Bash", lost % "/t/c.py", command="ls /t/c.py"),  # c.py again
+            ask(90, "qz", 100, 5), flag="--streaks", kind="errors")
+        # Requests after the first repeat's result (at 31): qd ... qh and qz.
+        self.assertEqual(out, ["errors | n1 | 8 | 6 | 2 | 6"])
+        self.assertEqual(usage.signature("Read", missing, path="/s/a.py"),
+                         ("Read", "File does not exist. Note: your current working directory "
+                                  "is P a.py"))
+        self.assertEqual(usage.signature("Read", missing, path="C:\\s\\a.py")[1][-5:],
+                         " a.py")
+
+    def test_exit_code_signed_by_the_last_line(self):
+        def fail(at, key, said):
+            return ask(at, "q" + key, 100, 5, (key, "Bash", {"command": "make lint"})) \
+                + reply(at + 1, key, said, error=True)
+        out = self.out(
+            other(0), fail(10, "a", "Exit code 1\nrunning 3 checks\nFAILED: lint"),
+            fail(20, "b", "Exit code 1\nrunning 3 checks\nFAILED: types\n\n"),  # another
+            fail(30, "c", "Exit code 2\nrunning 4 checks\nFAILED: lint"),  # a repeat of a
+            ask(40, "qz", 100, 5), flag="--streaks", kind="errors")
+        self.assertEqual(out, ["errors | n1 | 3 | 2 | 1 | 1"])
+        tb = ("Exit code 1\nTraceback (most recent call last):\n  File \"t.py\", line 3\n"
+              "    raise KeyError('x')\nKeyError: 'x'\n    detail\n")
+        self.assertEqual(usage.traceback_end(tb), "KeyError: 'x'")
+        self.assertEqual(usage.traceback_end("Exit code 1\nplain"), "")
+        self.assertEqual(usage.signature("Bash", "Exit code 1", "Traceback (most recent call "
+                                         "last):", "python3 t.py", "detail", "KeyError: 'x'"),
+                         ("Bash", "pythonN KeyError: Q"))
 
 
 if __name__ == "__main__":

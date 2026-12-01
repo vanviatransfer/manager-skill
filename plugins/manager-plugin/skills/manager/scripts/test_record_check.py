@@ -144,6 +144,25 @@ class RecordCheckTest(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertTrue(out[0].startswith(usage + ":3: missing-agent: usage | e5f6 |"))
 
+    def test_the_usage_column_line_is_no_agent(self):
+        """Plugin 0.9.41: the column line pasted with usage.py's lines is skipped."""
+        usage = self.write("u.txt", "\n".join([
+            record_check.COLUMNS[1], record_check.COLUMNS[1].replace(" | ", "  |  "),
+            USAGE % ("orchestrator", "main")]) + "\n")
+        self.assertEqual(self.run_check(self.write("r.md", GOOD), "--usage", usage), (0, []))
+
+    def test_empty_number_parts(self):
+        """Plugin 0.9.41: an empty part of a number field (`150000 +`, `++`) is no integer."""
+        for old, new in (("| 150000+90000 |", "| 150000 + |"),
+                         ("| 150000+90000 |", "| 150000++90000 |"),
+                         ("| 150000+90000 |", "| +90000 |"),
+                         ("| 120000, 80000 |", "| 120000++80000 |"),
+                         ("| 120000, 80000 |", "| 120000, |")):
+            self.assertEqual(self.rules(GOOD.replace(old, new)), (1, ["integer"]), new)
+        for new in ("| 120000 / 80000 |", "| 120000 80000 |", "| 120000 + 80000 |",
+                    "| 120000;80000 |"):
+            self.assertEqual(self.rules(GOOD.replace("| 120000, 80000 |", new)), (0, []), new)
+
     def test_ledger_comments(self):
         ledger = self.write("l.txt", "\n".join([
             "review-ledger R2026-01-01-0900 round 1: CHANGES REQUIRED at 0123abc; blockers: B1 "

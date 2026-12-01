@@ -16,7 +16,8 @@ The rules, by name:
 - header, columns: the header missing from the first line; a column line missing.
 - integer: a number field that is not an integer or `unknown` (`193k`, `~150000`, `?`, `1.5`):
   a phase line's `impl context` (parts joined by `+`) and `review context per round` (one
-  value per round; parts split at `+`, `,`, `/`, `;` or spaces); a `usage` line's `requests`
+  value per round; parts split at `+`, `,`, `/`, `;` or spaces); an empty part (`150000 +`,
+  `1++2`) too; a `usage` line's `requests`
   to `seconds`; a `summary:` line's counts and totals.
 - rounds: a phase line's `rounds` that is not one integer (or `unknown`).
 - blocker-tag: a `blocker classes` entry (entries split at `,`, `;`, `/` or `+`) that is not a
@@ -31,7 +32,8 @@ The rules, by name:
   wrote no **Run marker** file (the rules' exception: no marker, no `orchestrator` line). The
   record itself has no sign of that, so the caller says it.
 - missing-agent (`--usage FILE`: `usage.py` output for the run's agents): an agent of a `usage`
-  line there with no `usage` line in the record; the line number is the usage file's.
+  line there with no `usage` line in the record (its column line, `usage | agent | role | ...`,
+  is skipped); the line number is the usage file's.
 - ledger (`--ledger FILE`: the run's PR comment bodies, pasted): a line that starts, after
   Markdown signs (`>`, `*`, `_`, `` ` ``, `#`, spaces), with `review-ledger` or `review ledger`
   (any case) and is neither `review-ledger <run-id> round <k>: <PASS | PASS WITH NOTES | CHANGES
@@ -70,9 +72,9 @@ def fields(line):
 
 
 def numbers(value, splitter):
-    """The parts of a number field that are not an integer or `unknown`."""
-    parts = [part for part in re.split(splitter, value) if part]
-    return [part for part in parts if not NUMBER.match(part)] if parts else [value]
+    """The parts of a number field that are not an integer or `unknown`; an empty part (`150000
+    +`, `1++2`, an empty field) is one too."""
+    return [part for part in re.split(splitter, value) if not NUMBER.match(part)]
 
 
 def check_record(lines, no_marker=False):
@@ -103,7 +105,7 @@ def check_record(lines, no_marker=False):
             phases.append(number)
             if not NUMBER.match(parts[3]):
                 found.append((number, "rounds", line))
-            if numbers(parts[4], r"\s*\+\s*") or numbers(parts[5], r"[+,/;\s]+"):
+            if numbers(parts[4], r"\s*\+\s*") or numbers(parts[5], r"\s*[+,/;]\s*|\s+"):
                 found.append((number, "integer", line))
             tags = [tag.strip() for tag in re.split(r"[,;/+]", parts[7])]
             if parts[7] not in ("", "none") and not all(TAG.match(tag) for tag in tags):
@@ -121,10 +123,12 @@ def check_record(lines, no_marker=False):
 
 def check_usage(lines, agents):
     """[(line number, rule, text)]: `usage` lines of usage.py output whose agent the record
-    lacks."""
+    lacks; the column line (`usage | agent | role | ...`) is no agent."""
     found = []
     for number, line in enumerate(lines, 1):
         parts = fields(line)
+        if parts == fields(COLUMNS[1]):
+            continue
         if parts[0] == "usage" and len(parts) == USAGE_FIELDS and parts[1] not in agents:
             found.append((number, "missing-agent", line))
     return found

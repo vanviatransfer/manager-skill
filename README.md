@@ -187,6 +187,17 @@ through a variable set earlier in the same command (`CM="py -3 .../codemap.py"; 
 Since 0.9.31 a failed Bash call's bare `Exit code N` line no longer makes unrelated failures
 repeats in the `errors` line, and Bash re-reads see a read's own later change, `../` paths and
 `cd x && cat f`; since 0.9.33 a Python traceback is signed by its last line, usually the exception.
+Since 0.9.41 `--tools` adds a `waits` line: requests woken by a background task's notification,
+short wake episodes that only waited, foreground poll loops and marker waits (counted apart, as the
+poll-hint hook judges them), background jobs that only wait, and on the orchestrator's line the
+resume nudge's blocks, the resends within 60 seconds and the switches to a fresh agent after one.
+`--after-green` no longer counts a write outside the repository (a report, the scratchpad) as an
+edit, never counts a `run_in_background` launch as green, counts a test piped into `tail`/`head` or
+followed by `;` only when its shown output has a pass summary, and counts a read of a passing log
+and a `test`/`valid` wrapper script (`bash scripts/validate.sh`). An `Exit code N` error is signed
+by the output's last line, and missing-file and too-large Read errors and `ls: cannot access` keep
+the file name, so two missing files are two signatures. `record_check.py --usage` skips a pasted
+column line instead of calling it a missing agent.
 
 Two things learn from the record:
 

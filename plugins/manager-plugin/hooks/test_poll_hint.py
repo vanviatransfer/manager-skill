@@ -124,6 +124,32 @@ class CodeTest(unittest.TestCase):
         self.assertEqual(got, "timeout 5 bash -c  \x01until a; do sleep 1; done\x02 ")
 
 
+class ReviewNotesTest(unittest.TestCase):
+    """Plugin 0.9.41: the 0.9.39 review notes, and `classify` (what usage.py counts)."""
+
+    def test_rest_of_a_detached_script_is_no_foreground_wait(self):
+        wait = "timeout 540 sh -c 'until grep -q x f; do sleep 15; done; echo hi'"
+        self.assertTrue(poll_hint.flagged("Bash", wait + " &", False))
+        self.assertFalse(poll_hint.flagged("Bash", wait, False))
+        self.assertFalse(poll_hint.flagged("Bash", wait + " && echo ok", False))
+
+    def test_length_expansion_is_code_not_a_comment(self):
+        self.assertTrue(poll_hint.flagged(
+            "Bash", "n=${#a}; until grep -q x f; do sleep 5; done", False))
+        self.assertFalse(poll_hint.flagged("Bash", "ls # until x; do sleep 5; done", False))
+
+    def test_classify(self):
+        marker = "timeout 540 sh -c 'until grep -qx END r.log; do sleep 15; done'"
+        ready = "timeout 30 sh -c 'until curl -sf localhost:1; do sleep 1; done'"
+        for command, background, kind in (
+                (marker, False, "marker"), (ready, False, "ready"),
+                ("until [ -s r.txt ]; do sleep 20; done", False, "poll"),
+                (marker + "; " + marker, False, "poll"),
+                ("until grep -q x f; do sleep 30; done", True, "background"),
+                ("make all > b.log 2>&1", True, None), ("pytest -q", False, None)):
+            self.assertEqual(poll_hint.classify("Bash", command, background), kind, command)
+
+
 class LineTest(unittest.TestCase):
 
     def setUp(self):
