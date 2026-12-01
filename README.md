@@ -615,6 +615,10 @@ started in a repository with an older block then names the `rules-hint` command 
 **0.9.31** changes the agents and the code-map rules block (`v4`: plan and batch reads, cap
 output, small edits): after updating, restart open sessions and run `rules-hint` again.
 
+**0.9.43** changes the code-map rules block (`v5`: the worker also runs code to measure
+something): after updating, run `codemap.py rules-hint` once in each project and commit the
+change; until then a session started there prints the one-line "older block" notice.
+
 <a id="restart-after-update"></a>
 
 **After an update, restart open sessions.** A session loads the plugin's hooks and agents when it
