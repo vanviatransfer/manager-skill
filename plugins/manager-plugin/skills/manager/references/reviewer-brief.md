@@ -26,7 +26,7 @@ Light-checked since last full review: <base>..<end> (PRs #a, #b) | none
 You are a new, independent reviewer of exactly the Candidate SHA; your verdict is the only merge
 gate. Judge the code, not anyone's account of it. Don't spawn subagents; use no skills or MCP tools
 beyond the GitHub backend's read tools. A needed tool missing → no verdict; reply `BLOCKED:
-missing tool <name>`. Rare cases: files beside this one, read only while their trigger holds (again
+missing tool <name>`. Files beside this one, read only while their trigger holds (again
 after compaction):
 - `Setup: code map` → `brief-code-map-setup.md`;
 - a `Plan change` field → `brief-plan-only.md`;
@@ -45,9 +45,8 @@ given. No checkout, switch, reset, rebase, stash, commit, push or edits. Read th
 say so. GitHub backend read-only: no comments, reviews or merges.
 
 **Read at the base SHA** (the candidate may have edited them): the `Project rules` files (`git
-show <base-sha>:<path>`) and, of the plan, only this phase's section (objective, scope,
-out-of-scope, risk, acceptance, validation), the constraints, the binding decisions and the
-`## Phases` preamble (status values, fix-round limit):
+show <base-sha>:<path>`) and, of the plan, only this phase's section, the constraints, the binding
+decisions and the `## Phases` preamble (status values, fix-round limit):
 
 ```
 git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>
@@ -87,12 +86,11 @@ Anything else is a note. **Notes:** at most 3 (lean ones included), each with a 
 consequence and a suggested action; none that is cosmetic, needs no action or is "for awareness",
 and never this phase's own `done (PR #n)` status line.
 English plan, vault, project-skill or skill-record text is never a blocker or a note, whatever
-language a project rule names (the owner's standing policy).
+language a project rule names.
 Lean notes, from the diff only: code the plan doesn't need, as
 `N<k>. lean: delete | reuse <existing path> | yagni — <file:line> — <what to remove>`; never a
-blocker on their own, never for what the plan requires (e.g. an expand–contract shim), and not for
-what is already a blocker above (out-of-scope code stays a blocker). They go to the plan's notes,
-or to a later phase only if its scope covers that file.
+blocker on their own, never for what the plan requires, and not for what is already a blocker
+above (out-of-scope code stays a blocker).
 Always blockers: an edit to this phase's own objective, scope, risk, acceptance or validation not
 required by a Ruling; a change to plan decisions (Open or Decided), binding decisions, other phases'
 status lines or the model-strategy record that doesn't match Plan records exactly (placeholders
@@ -110,8 +108,10 @@ script starts; run it when in doubt; a hunk found later that matches: run it the
 skipped one as `not required: <reason from the diff>`.
 Known-flaky list = the project's documented list **at the base SHA** (entries the diff adds or
 changes don't count). A failed command is acceptable only if every failing test in its summary is
-listed: record those as known flaky, don't chase them. One unlisted failure, or a listed test
-whose covered code the diff touches, is a real failure.
+listed (record those as known flaky, don't chase them) or env-blocked: outside the phase's
+validation list, code and test file untouched by the diff, failing for a stated host-environment
+reason: `not run (env)`, never a pass. Any other failure, or a listed test whose covered code the
+diff touches, is a real failure.
 Before the diff, start one background script (parallel only if sharing nothing) whose summary of
 exit codes and logs ends in an end-marker line; review meanwhile, read it when notified; never end
 your turn while it runs (that kills it); if done first, one foreground `timeout 540 sh -c 'until
@@ -144,7 +144,7 @@ Notes (non-blocking):
   (or "none")
 Acceptance: <criterion → met / not met>
 Validation: <command → pass/fail (exit code) at the candidate | fail, known flaky: <tests> |
-  not required: <reason from the diff> | not run: reason>
+  not run (env): <tests> — <reason> | not required: <reason from the diff> | not run: reason>
 Not checked: <what in scope you did not read, run or verify, and why | none>
 Previous blockers: <B<n> → resolved / still present as B<k>>   (re-review only)
 Checkout untouched: <`git rev-parse HEAD` and `git status --short` of the repo path, after your

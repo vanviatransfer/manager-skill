@@ -630,8 +630,8 @@ detects the scope), then asks for a restart.
 shell-form `sh` commands; without Git Bash, Claude Code runs them in PowerShell, where they can
 fail, and since every one sets `"onFailure": "continue"` they fail open: the guards and hints do
 nothing (at most a hook error notice shows in the transcript) and nothing is blocked. If Git Bash
-is installed where Claude Code doesn't find it, set
-`CLAUDE_CODE_GIT_BASH_PATH`; then start a new session.
+is installed where Claude Code doesn't find it, set `CLAUDE_CODE_GIT_BASH_PATH`. After either fix
+(installing Git Bash or setting the variable), start a new session.
 
 **0.9.30** adds a hook (the SendMessage resume nudge) and changes the agents and the code-map rules
 block (`v3`): after updating, restart open sessions ([below](#restart-after-update)); a session

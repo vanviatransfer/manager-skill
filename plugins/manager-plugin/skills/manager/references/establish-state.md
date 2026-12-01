@@ -18,7 +18,10 @@ ls "${CLAUDE_SKILL_DIR}/references"
 - The first output line is the retro switch: `on` or `off`, then in brackets what decided it.
   Note that line for the final report. `on` → this run keeps a run record (**Run record**);
   anything else, an error or no output included → no run record and no `usage.py`.
-- Note the plugin version (the `version` line, if the file resolves) for the final report.
+- Note the plugin version (the `version` line, if the file resolves) for the final report, as a
+  working-notes line `Plugin version: <v>`. When item 1 runs again in the run (after a compaction)
+  and the version differs, the loaded plugin changed during the run: make it `Plugin version:
+  <old> → <new>` and give that line in the final report.
 - The listing must hold both brief files, the eight `brief-*.md` files and `github-backends.md`: a
   missing one means an incomplete plugin copy (environment failure: report it). A listing that
   fails as a whole (a sandboxed shell that can't read the plugin's folder) settles nothing: look

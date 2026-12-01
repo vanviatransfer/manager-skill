@@ -37,7 +37,9 @@ asked.
 
 Fill fields with paths, not pasted documents (an excerpt only when clearly better); an undecided
 question is an owner decision, never a placeholder in a field. Keep the project-specific Rulings
-you add to every dispatch as one working-notes line.
+you add to every dispatch as one working-notes line, written verbatim before the run's first
+dispatch. After a compaction, dispatch fields come only from the notes and the brief files, never
+from the transcript.
 
 The implementer's fields (loop step 1): derive its `Integration method` from the project rules and
 landing method (**Integration method** below). Branch name: the designated branch if any; else

@@ -130,7 +130,7 @@ class ReviewerValidationTest(unittest.TestCase):
                        "once each (SKILL.md's retry after an invalid run excepted)",
                        "exits 0 while its log shows zero tests run",
                        "Known-flaky list = the project's documented list **at the base SHA**",
-                       "One unlisted failure, or a listed test whose covered code the diff "
+                       "Any other failure, or a listed test whose covered code the diff "
                        "touches, is a real failure.", "the full `git diff <base>...<candidate>`",
                        "changed functions' callers: `<code map> calls <name>` plus grep",
                        "that doesn't match Plan records exactly",
