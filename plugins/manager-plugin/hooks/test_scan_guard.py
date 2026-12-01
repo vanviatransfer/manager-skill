@@ -310,7 +310,6 @@ class HookTest(unittest.TestCase):
                 portability.symlink(self, path, os.path.join(bin_dir, t))
         return dict(self.env, PATH=bin_dir)
 
-    @needs_sh
     @unittest.skipUnless(os.path.exists("/bin/sh") and hasattr(os, "symlink"), "POSIX")
     def test_fallback_without_python(self):
         env = self.nopy_env()

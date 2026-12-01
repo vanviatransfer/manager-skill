@@ -2929,9 +2929,10 @@ Git Bash: 9 non-passing tests in 4 causes; PowerShell (no `sh` on PATH): 133 mor
 the guard and the SessionStart lines themselves worked. A real run's retro found two rule gaps.
 
 - `codemap.py` `main()`: on Windows a write or flush to a pipe its reader closed raises
-  `OSError` with `EINVAL`, not `BrokenPipeError`. An `OSError` with `EPIPE` or `EINVAL` now ends
-  quietly like a broken pipe (stdout to devnull, exit 0); any other `OSError` still propagates.
-  Tests fake both (`PipeTest`), so Linux covers the Windows case.
+  `OSError` with `EINVAL`, not `BrokenPipeError`. During an action `sys.stdout` is wrapped
+  (`PipeStdout`): `EPIPE` or `EINVAL` from a stdout write or flush becomes `BrokenPipeError` and
+  ends quietly (stdout to devnull, exit 0); the same errors from anywhere else, and any other
+  `OSError`, still propagate. Tests fake each case (`PipeTest`), so Linux covers the Windows one.
 - Tests, Git Bash: the ignored-data guard tests pass the list path with `/` separators (the
   guard's `${f%/*}` finds no `/` in `C:\...`; `dispatch.md` now says `<list>` uses `/`);
   `test_record_check` reads a finding's line number with `:(\d+):`, not `split(":")[1]` (a drive
@@ -2939,17 +2940,20 @@ the guard and the SessionStart lines themselves worked. A real run's retro found
   device name on Windows; `git add` failed).
 - Tests, no `sh` on PATH: every test or class that runs `sh` skips (`needs_sh`, or `sh` added to
   an existing tool guard) instead of erroring; the clean-filter test of `test_codemap` skips
-  without `tr`. Checked on Linux with a PATH holding only `python3` and `git`, and with a PATH of
-  every tool but `sh`: no errors, only skips. All six suites are now meant to pass under Git Bash
-  on Windows and to skip, not error, without `sh` [not re-run on Windows].
+  without `tr`. Checked on Linux with a PATH holding only `python3`, `git`, `cat` and `grep`, and
+  with a PATH of every tool but `sh`: no errors, only skips. All six suites are now meant to
+  pass under Git Bash on Windows and to skip, not error, without `sh` [not re-run on Windows].
 - `references/code-map-check.md`: a remote `setup/code-map` branch without an open PR (its PR
   merged, closed or none) is never reused: report it and use `setup/code-map-<run-id>` (a run
   read the old wording as not covering a merged PR and reused the merged branch).
 - `references/dispatch.md`: branch name = the designated branch if any; else the branch the
-  phase's plan row names, if it names one; else `phase/<id>-<slug>` (a plan-only PR had written
-  branch names into a table plan's branch column, the orchestrator dispatched another slug and the
-  phase PR had to rewrite the column). `establish-state.md`'s resume check also looks at a branch
-  a plan row names. `implementer-brief.md` unchanged (its slot is filled from this rule).
+  phase's plan row names, if it names one that is not the default branch and has no merged or
+  closed-unmerged PR; else `phase/<id>-<slug>`, and the phase PR updates the row's branch column
+  (a plan-only PR had written branch names into a table plan's branch column, the orchestrator
+  dispatched another slug and the phase PR had to rewrite the column). `establish-state.md`'s
+  resume check also looks at a branch a plan row names, and a new attempt after an abandoned
+  branch names the same fallback. `implementer-brief.md` unchanged (its slot is filled from this
+  rule).
 
 Verified on Windows (the same machine):
 - The rules-version and the scripts-path SessionStart lines reach the model in the CLI and in

@@ -1211,21 +1211,59 @@ class PipeTest(unittest.TestCase):
 
     def test_einval_on_a_closed_pipe_exits_quietly(self):
         # Windows reports a write to a pipe its reader closed as EINVAL, not EPIPE.
-        fail = OSError(errno.EINVAL, "Invalid argument")
-        with mock.patch.object(codemap, "run_action", side_effect=fail), \
+        out = ClosedStdout(errno.EINVAL)
+        with mock.patch.object(sys, "stdout", out), \
+                mock.patch.object(codemap, "run_action", side_effect=print_a_line), \
+                mock.patch.object(codemap.os, "open", return_value=99) as fdopen, \
                 mock.patch.object(codemap.os, "dup2") as dup2:
             self.assertEqual(codemap.main(["query", "x"]), 0)
-        self.assertTrue(dup2.called)
+            self.assertIs(sys.stdout, out)  # restored
+        self.assertTrue(out.written)
+        fdopen.assert_called_once_with(os.devnull, os.O_WRONLY)
+        dup2.assert_called_once_with(99, 1)
 
-    def test_an_unrelated_os_error_still_propagates(self):
-        fail = OSError(errno.ENOSPC, "No space left on device")
+    def test_einval_not_from_stdout_still_propagates(self):
+        fail = OSError(errno.EINVAL, "Invalid argument")
         with mock.patch.object(codemap, "run_action", side_effect=fail), \
                 mock.patch.object(codemap.os, "dup2") as dup2:
             with self.assertRaises(OSError) as ctx:
                 codemap.main(["query", "x"])
+        self.assertEqual(ctx.exception.errno, errno.EINVAL)
+        self.assertNotIsInstance(ctx.exception, BrokenPipeError)
+        self.assertFalse(dup2.called)
+
+    def test_an_unrelated_os_error_on_stdout_still_propagates(self):
+        out = ClosedStdout(errno.ENOSPC)
+        with mock.patch.object(sys, "stdout", out), \
+                mock.patch.object(codemap, "run_action", side_effect=print_a_line), \
+                mock.patch.object(codemap.os, "dup2") as dup2:
+            with self.assertRaises(OSError) as ctx:
+                codemap.main(["query", "x"])
+            self.assertIs(sys.stdout, out)
         self.assertEqual(ctx.exception.errno, errno.ENOSPC)
         self.assertFalse(dup2.called)
 
+
+def print_a_line(argv):
+    print("pkg/a.py:1 x")
+    return 0
+
+
+class ClosedStdout:
+    """A stdout whose every write and flush fails with one errno."""
+
+    def __init__(self, code):
+        self.code, self.written = code, False
+
+    def write(self, text):
+        self.written = True
+        raise OSError(self.code, os.strerror(self.code))
+
+    def flush(self):
+        raise OSError(self.code, os.strerror(self.code))
+
+    def fileno(self):
+        return 1
 
 if __name__ == "__main__":
     unittest.main()

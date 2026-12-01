@@ -70,7 +70,9 @@ phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a 
   (`gh pr list --state closed --head <branch> --json number,headRefOid,mergedAt`). Head =
   a merged PR's head → landed work, at most a designated branch still to reconcile (loop step
   5). Head = a PR closed unmerged → abandoned: report it, don't resume it (a new attempt at that
-  phase uses a fresh branch name; on a designated branch, report it). Otherwise, if it has
+  phase uses `phase/<id>-<slug>`, with a new slug if that was the abandoned branch, and its PR
+  updates the plan row's branch column, as `dispatch.md` says; on a designated branch, report
+  it). Otherwise, if it has
   changes against the default (`git diff --stat origin/<default>...origin/<branch>`), that
   phase resumes from the branch (the implementer opens the PR), not from scratch;
 - work on a designated branch from an earlier session that this session can't push to →
