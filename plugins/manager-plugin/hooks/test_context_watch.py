@@ -40,9 +40,10 @@ def request(key, fresh, cached, written, output, model="model-a", tool="Agent"):
                                   "output_tokens": output}}}
 
 
-def floor(tokens, key="f1"):
-    """A first request (no Agent call) of that many input tokens: the floor."""
-    return request(key, 3, tokens - 1003, 1000, 50, tool="Bash")
+def floor(tokens, key="f1", tool="Agent"):
+    """A first dispatch (an Agent call) of that many input tokens: the floor; with another tool,
+    a re-read before it."""
+    return request(key, 3, tokens - 1003, 1000, 50, tool=tool)
 
 
 def sized(tokens, key="m1", tool="Agent"):
@@ -50,7 +51,7 @@ def sized(tokens, key="m1", tool="Agent"):
     return request(key, 3, tokens - 1203, 1000, 200, tool=tool)
 
 
-# The first request: its input tokens are the floor, 100,000, so the budget is BUDGET.
+# The first dispatch: its input tokens are the floor, 100,000, so the budget is BUDGET.
 FLOOR = floor(100000, "f0")
 
 RETURNED = {"type": "user", "timestamp": "2026-01-01T09:05:00.000Z",
@@ -140,12 +141,27 @@ class ContextWatchHookTest(unittest.TestCase):
         self.assertTrue(text.startswith(
             "manager-plugin: this session's context is 200,001 tokens, over the manager run's "
             "budget of 200,000 (floor 100,000 + 100,000): at the next phase boundary, not "
-            "mid-phase, update your notes file (never print it), "), text)
+            "mid-phase, update your notes file (never print it), then offer the owner "
+            "`/compact`; go on (establish-state.md, Context hook). "), text)
         self.assertEqual(NOTES, "~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md")
-        self.assertIn("then ask the owner once for `/compact` (establish-state.md, Context hook).",
+        self.assertIn("then offer the owner `/compact`; go on (establish-state.md, Context hook).",
                       text)
         self.assertNotIn("next stop", text)
+        self.assertNotIn("ask the owner", text)  # it never stops the run (0.9.51)
         self.assertIn("## Context hook", manager_texts()["establish-state.md"])
+        hook = " ".join(manager_texts()["establish-state.md"].split(
+            "## Context hook")[1].split("\n## ")[0].split())
+        for part in ("Never stop or wait for it, and never act on it mid-phase.",
+                     "first bring the notes file current, `Next:` included, then write one line "
+                     "to the owner, in their language, and go on with the next dispatch",
+                     "every orchestrator request re-reads the whole context",
+                     "interrupt (Esc), run `/compact`, then say \"continue\"",
+                     "best when the next agent returns, since an interrupt stops the one just "
+                     "dispatched", "Once per crossing", "(a decision batch, the final report)",
+                     "the notes file and the brief files are the state",
+                     "their results still arrive", "`no-report.md`"):
+            self.assertIn(part, hook)
+        self.assertNotIn("ask the owner", hook)
         self.assertNotIn("write every working-notes line", text)
         # A condition, never a statement: read as one, it ended a live run's notes.
         self.assertTrue(text.endswith(
@@ -199,12 +215,16 @@ class ContextWatchHookTest(unittest.TestCase):
         self.assertIn(" is 209,000 tokens, ", self.line())
         self.transcript(over, RETURNED, *tools, now)
         self.assert_silent()
-        self.transcript(sized(9000, "b0", tool="Bash"), now)  # no earlier Agent call: as before
+        self.transcript(sized(9000, "b0", tool="Bash"), now)  # the previous Agent call: FLOOR's
         self.assertIn(" is 209,000 tokens, ", self.line())
-        self.transcript(now)  # no earlier Agent call at all
+        self.transcript(now)
         self.assertIn(" is 209,000 tokens, ", self.line())
-        self.transcript(now, floor=False)  # no earlier request: it is the floor, never over
+        self.transcript(now, floor=False)  # no earlier Agent call: it is the floor, never over
         self.assert_silent()
+        self.env["MANAGER_CONTEXT_BUDGET"] = str(BUDGET)  # no earlier Agent call at all: speaks
+        self.transcript(sized(9000, "b0", tool="Bash"), now, floor=False)
+        self.assertIn(" is 209,000 tokens, ", self.line())
+        del self.env["MANAGER_CONTEXT_BUDGET"]
         # A compaction brings the context under the budget; the next crossing speaks again.
         compacted = {"type": "system", "subtype": "compact_boundary"}
         self.transcript(over, compacted, sized(40000, "m2"), RETURNED, now)
@@ -425,7 +445,8 @@ class ContextWatchHookTest(unittest.TestCase):
     @needs_sh
     def test_the_budget_is_the_floor_plus_growth(self):
         """The budget: the input tokens of the first request after the last `compact_boundary`
-        record (none: the transcript's first) + GROWTH_RUN; its output tokens don't count."""
+        record (none: from the start) that called the Agent or Task tool + GROWTH_RUN; its output
+        tokens don't count."""
         self.mark()
         first = floor(60000)
         self.transcript(first, sized(160000, "m1"), floor=False)
@@ -441,7 +462,7 @@ class ContextWatchHookTest(unittest.TestCase):
 
     @needs_sh
     def test_the_floor_after_a_compaction(self):
-        """After a compaction the floor is its first request; only the last boundary counts, and
+        """After a compaction the floor is its first dispatch; only the last boundary counts, and
         only the record itself, wherever it stands in the file."""
         self.mark()
         compacted = {"type": "system", "subtype": "compact_boundary"}
@@ -466,6 +487,45 @@ class ContextWatchHookTest(unittest.TestCase):
                         floor=False)
         self.assertGreater(os.path.getsize(self.path), 1 << 20)
         self.assertIn(" budget of 220,000 (floor 120,000 + 100,000): ", self.line())
+
+    @needs_sh
+    def test_the_floor_is_the_first_dispatch(self):
+        """The floor: the first Agent or Task request after the boundary, not the re-reads
+        before it, however large; `--start`'s first request stays the transcript's first."""
+        self.mark()
+        rereads = (floor(60000, "r1", tool="Bash"), floor(95000, "r2", tool="Read"))
+        for tool in ("Agent", "Task"):
+            self.transcript(*rereads, floor(110000, "f1", tool=tool), sized(210000, "m1"),
+                            floor=False)
+            self.assertEqual(context_watch.head(self.path, compaction=True)[1], 110000)
+            self.assertEqual(context_watch.head(self.path)[1], 60000)
+            self.assert_silent()  # under the dispatch + 100,000, over every re-read's
+            self.transcript(*rereads, floor(110000, "f1", tool=tool), sized(210001, "m1"),
+                            floor=False)
+            self.assertIn(" is 210,001 tokens, over the manager run's budget of 210,000 "
+                          "(floor 110,000 + 100,000): ", self.line())
+        # Larger re-reads before the dispatch: still the dispatch.
+        self.transcript(floor(150000, "r1", tool="Bash"), floor(90000, "f1"),
+                        sized(190001, "m1"), floor=False)
+        self.assertIn(" (floor 90,000 + 100,000): ", self.line())
+        # No dispatch after the boundary (or at all): no floor, silent.
+        compacted = {"type": "system", "subtype": "compact_boundary"}
+        markers = os.path.dirname(self.mark())
+        payload = {"session_id": SESSION, "transcript_path": self.path}
+        for records in ((floor(60000), sized(300000, "m1"), RETURNED, compacted,
+                         floor(70000, "r1", tool="Bash"), sized(400000, "b1", tool="Bash")),
+                        (floor(60000, "r1", tool="Bash"), sized(400000, "b1", tool="Bash"))):
+            self.transcript(*records, floor=False)
+            self.assertIsNone(context_watch.head(self.path, compaction=True))
+            self.assertIsNone(context_watch.line(payload, markers))
+        # Compaction, re-reads, then a dispatch: the new floor.
+        self.transcript(floor(60000), sized(300000, "m1"), RETURNED, compacted,
+                        floor(70000, "r1", tool="Bash"), floor(130000, "r2", tool="Read"),
+                        floor(100000, "f2", tool="Task"), RETURNED, sized(200001, "m2"),
+                        floor=False)
+        self.assertEqual(context_watch.head(self.path, compaction=True)[1], 100000)
+        self.assertIn(" is 200,001 tokens, over the manager run's budget of 200,000 "
+                      "(floor 100,000 + 100,000): ", self.line())
 
     @needs_sh
     def test_the_set_budget_wins(self):

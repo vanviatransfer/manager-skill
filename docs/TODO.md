@@ -3067,3 +3067,7 @@ Not adopted:
 To measure: the gain is unproven here; measure it on the next real run with
 `usage.py --tools --prefix` (the orchestrator's share of cache reads and its per-request prefix,
 against item 67's numbers).
+- 0.9.51: the floor is the first request after the boundary that called the Agent or Task tool
+  (none yet: silent), since the re-reads before the first dispatch spent part of the 100,000 at
+  once; and the manager no longer stops for the line: notes first, then one line telling the
+  owner they may interrupt, `/compact` and say "continue", and it dispatches on.
