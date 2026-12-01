@@ -64,8 +64,9 @@ Since plugin 0.9.24 each `streaks` line is followed by an `errors` line:
   digit and a letter) and digits replaced by a placeholder; signatures are never printed. A
   first line that is only `Exit code N` (how every failed Bash call's result begins) tells no
   failure from another, so since plugin 0.9.31 such a signature is the tool, the command's first
-  word (found as for searches, below) and, since 0.9.41, the output's last non-blank line (before
-  0.9.41 the first one after `Exit code N`; only that line: that word and the line); for an output
+  word (found as for searches, below) and, since 0.9.41, the output's last non-blank line before
+  a system reminder (a trailing reminder dropped, as for a pass summary; before 0.9.41 the first
+  line after `Exit code N`; only that line: that word and the line); for an output
   holding a Python traceback (0.9.33), its exception: the last unindented non-blank line after
   the final `File "...` frame (since 0.9.41; before, the output's last line). Since 0.9.41 the
   file's basename stays in the signature (taken before quoted strings and paths are replaced) of
@@ -155,7 +156,8 @@ new in 0.9.30, a trailing field: the fields before it are unchanged. The `waits`
   a SendMessage). wake-only requests: the requests of the wake episodes (a notification wake and
   the requests after it up to the next prompt) of at most 3 requests that made no change (an
   Edit, MultiEdit, Write or NotebookEdit call or a Bash change, as `--after-green` finds them),
-  no SubagentHandback call, and whose text says it waits (`wait`, `waiting`, `still running`,
+  no SubagentHandback, Agent, Task or SendMessage call (a dispatch or a message is action), and
+  whose text says it waits (`wait`, `waiting`, `still running`,
   `not done yet` ...). The three command counts are `poll_hint.py`'s (the plugin's poll-hint
   hook, imported: the hook and this line agree) on each Bash or PowerShell call: foreground poll
   commands, those the hook blocks in the foreground (a sleep/poll loop, more than one, a
@@ -169,7 +171,10 @@ new in 0.9.30, a trailing field: the fields before it are unchanged. The `waits`
   nudge's line (`resume_nudge.py`'s `LINE`: its fixed opening and `ended its turn`); resume
   resends, blocks whose next SendMessage to the same target sends the same message within 60
   seconds of the block; blocks then fresh dispatch, blocks followed by an Agent (or Task) call
-  before the next SendMessage to that target (the caller switched to a fresh agent).
+  within 10 minutes (600 seconds) after the block and before the next SendMessage to that target
+  (the caller switched to a fresh agent; a later dispatch is another phase's; without timestamps
+  none counts). Changes are judged against the call record's `cwd` as the repository's root, as
+  for `--after-green` (and with its limitation).
 
 The tool names are printed, never their inputs, paths or commands; `unknown` (one `tools` line)
 for a transcript that can't be read (and every `waits` field). `--since` bounds them too.
@@ -209,14 +214,18 @@ With `--after-green`, after them (off by default):
   `tee`, `mv`, `cp`, `git` or `patch`: `echo "import pytest" > test_x.py` is no test run; since
   0.9.30); or it redirects output to a `.log` file and later runs `echo $?`, and then its
   result's last non-blank line must be `0` (the call itself does not fail). Since 0.9.41: a
-  `run_in_background` launch is never green; a command whose last test run's status the call's
-  may not be (its output piped into `tail` or `head`, or more commands after it past a `;`, a
-  newline or a lone `&`; before, `| tail` counted as passed) is green only when the result's
+  `run_in_background` launch is never green; a command where any test run's status may not be
+  the call's (its output piped into `tail` or `head`, or more commands after it past a `;`, a
+  newline or a lone `&`: `pytest a; pytest b`; before, `| tail` counted as passed) is green only
+  when the result's
   shown end (its last 20 non-blank lines, before a system reminder) has a pass summary: pytest's
   `N passed` with no `N failed` or `N error`, unittest's `OK` after `Ran N tests`, cargo's `test
   result: ok`, go's `ok  <package>  <time>`, and no failure line (`FAILED (`, `FAIL`, `ERROR`,
-  `test result: FAILED`); a read of a log (a Read call, or a bash read as `--tools` finds one)
-  whose shown end has a pass summary is green too (a Read's line-number prefixes dropped).
+  `test result: FAILED`), and a result whose shown text (before a system reminder) holds such a
+  failure line anywhere is never green (the logged form aside); a read of a log (a Read call, or
+  a bash read as `--tools` finds one, every path it names) whose shown end has a pass summary is
+  green too (a Read's line-number prefixes dropped). A log here is a file whose name ends in
+  `.log`, `.out` or `.txt`: a Read of `test_doc.py` or `notes.md` that says `5 passed` is not.
 - k: the requests up to the one that made that call, of the agent's n; after: the requests,
   tool calls and tokens (input as for `--prefix`) after the call, the request that read its
   result included. `none` when there is no change or no green call after the last one.
@@ -242,7 +251,9 @@ With `--after-green`, after them (off by default):
   `-s`, `-d`, `-E`, `-a` ...) (and their option words). Since 0.9.41 a write outside the
   repository is none: an edit tool's path, or a redirection, `tee`, `mv` or `cp` target, that is
   absolute and not under the call record's `cwd` (taken as the repository's root; a relative
-  target is inside): a report file, the scratchpad. Up to 256 variables of 4,096 characters
+  target is inside): a report file, the scratchpad. A known limitation: the `cwd` follows a `cd`,
+  so after a `cd` into a subfolder an edit of a file above it, or any edit in a worktree outside
+  the `cwd`, is judged outside and no change. Up to 256 variables of 4,096 characters
   each are followed per command (`A=$A$A` doubling, thousands of assignments: the rest are
   unknown), so an adversarial command stays quick. `perl -V:i` (a `-V` argument) is no `-i`. `git
   commit`, `git add`, `git push`, `git rebase` and any other command are no change. A heuristic:
@@ -1049,6 +1060,13 @@ def shown(said):
     return [part for part in rest if part][-END:]
 
 
+def failing(said):
+    """True for a result whose shown text (before a system reminder) has a failure line anywhere
+    (`FAILS`: pytest's `N failed`, unittest's `FAILED (`, ...)."""
+    return any(FAILS.search(NUMBERED.sub("", part).strip())
+               for part in said.split("<system-reminder>")[0].splitlines())
+
+
 def traceback_end(said):
     """A Python traceback's exception line: the last unindented non-blank line after the final
     `File "...` frame of an output holding a traceback; `` without one."""
@@ -1148,7 +1166,7 @@ def timeline(paths, since=None):
                             "after": next((part for part in said.splitlines()[1:]
                                            if part.strip()), ""),
                             "tail": rest[-1].strip() if rest else "",
-                            "end": shown(said),
+                            "end": shown(said), "failed": failing(said),
                             "exception": traceback_end(said), "nudge": nudged(said),
                             "at": at, "uuid": record.get("uuid")})
         except OSError:
@@ -1214,6 +1232,7 @@ PASSES = (re.compile(r"\b\d+ passed\b"), re.compile(r"test result: ok\b"),
           re.compile(r"ok\s+\S+\s+(?:\d|\(cached\))"))
 FAILS = re.compile(r"\b[1-9]\d* (?:failed|errors?)\b|^FAILED \(|test result: FAILED"
                    r"|^FAIL\b|^ERROR\b")
+LOGS = (".log", ".out", ".txt")  # a log's endings: only a read of one can be green
 NUMBERED = re.compile(r"^\s*\d+(?:\t|\u2192)")  # a Read result's line-number prefix
 
 
@@ -1243,16 +1262,26 @@ def green(event, result):
         return False
     end = result.get("end") or [result.get("tail", "")]
     if event["name"] == "Read":
-        return passed(end)
+        return log_file(event["input"].get("file_path")) and not result.get("failed") \
+            and passed(end)
     if event["name"] != "Bash" or not isinstance(command, str):
         return False
     if event["input"].get("run_in_background") is True:
         return False  # a launch: nothing has run yet
     if LOGGED.search(command):  # the status is printed, the call itself does not fail
         return result["tail"] == "0"
+    if result.get("failed"):
+        return False  # a failure summary shown anywhere: never green
     if not any(test_run(run) for run, _ in simple(command)):
-        return bash_read(command) and passed(end)
+        paths = read_paths(command) if bash_read(command) else []
+        return bool(paths) and all(log_file(path) for path in paths) and passed(end)
     return not masked(command) or passed(end)
+
+
+def log_file(path):
+    """True for a path whose name ends in one of LOGS (`.log`, `.out`, `.txt`): a log a pass
+    summary in which counts; a source or a note (`test_doc.py`, `notes.md`) does not."""
+    return isinstance(path, str) and path.lower().endswith(LOGS)
 
 
 def wrapper_test(words):
@@ -1277,23 +1306,21 @@ def test_run(run):
 
 
 def masked(command):
-    """True when the call's status may not be its last test run's: that run's output is piped
-    into `tail` or `head`, or more commands follow it after a `;`, a newline or a lone `&`."""
+    """True when the call's status may not be one of its test runs': any test run's output is
+    piped into `tail` or `head`, or more commands follow it after a `;`, a newline or a lone
+    `&` (`pytest a; pytest b`: the call's status is `b`'s alone)."""
     found = pieces(command)
-    runs = [at for at, (run, _, _) in enumerate(found) if test_run(run)]
-    if not runs:
-        return False
-    at = runs[-1]
-    piped = True
-    for step in range(at, len(found) - 1):
-        sep = found[step][2].strip("\n") or "\n"
-        if sep in ("|", "|&") and piped:
-            if os.path.basename(found[step + 1][0][0]) in SHOWN:
+    for at in (at for at, (run, _, _) in enumerate(found) if test_run(run)):
+        piped = True
+        for step in range(at, len(found) - 1):
+            sep = found[step][2].strip("\n") or "\n"
+            if sep in ("|", "|&") and piped:
+                if os.path.basename(found[step + 1][0][0]) in SHOWN:
+                    return True
+            else:
+                piped = False
+            if ";" in sep or sep in ("\n", "&"):
                 return True
-        else:
-            piped = False
-        if ";" in sep or sep in ("\n", "&"):
-            return True
     return False
 
 
@@ -1354,6 +1381,8 @@ WAITING = re.compile(r"(?i)\bwait(?:s|ed|ing)?\b|\bstill (?:running|going|in pro
 WAKE = 3  # requests at most in a wake episode that only waits
 HANDBACK = "SubagentHandback"
 DISPATCHES = ("Agent", "Task")  # a fresh agent
+ACTS = (HANDBACK, "SendMessage") + DISPATCHES  # a wake that calls one acts
+FRESH = 600  # seconds after a block within which a dispatch is a fresh one
 RESEND = 60  # seconds after a block within which the same message again is a resend
 
 
@@ -1401,7 +1430,7 @@ def waits(events):
                 episode[2] = episode[2] or bool(WAITING.search(event["text"]))
         elif kind == "call":
             name, given = event["name"], event["input"]
-            if episode and (name == HANDBACK or changes(event)):
+            if episode and (name in ACTS or changes(event)):
                 episode[1] = True
             command = given.get("command")
             if name in ("Bash", "PowerShell") and isinstance(command, str):
@@ -1429,7 +1458,9 @@ def waits(events):
                 and events[again[0]]["at"] - blocked["at"] <= RESEND:
             resends += 1
         stop = again[0] if again else len(events)
-        fresh += any(e["kind"] == "call" and e["name"] in DISPATCHES for e in events[at:stop])
+        fresh += blocked["at"] is not None and any(
+            e["kind"] == "call" and e["name"] in DISPATCHES and e["at"] is not None
+            and 0 <= e["at"] - blocked["at"] <= FRESH for e in events[at:stop])
     return wakes, alone, polls, markers, background, blocks, resends, fresh
 
 
@@ -1488,7 +1519,8 @@ def error_line(agent, events):
         errors += 1
         use = given.get(event["id"], {})
         mark = signature(names[event["id"]], event["head"], event["after"], use.get("command"),
-                         event.get("tail", ""), event.get("exception", ""), use.get("file_path"))
+                         (event.get("end") or [event.get("tail", "")])[-1],
+                         event.get("exception", ""), use.get("file_path"))
         if mark in seen:
             repeated += 1
             first_repeat = at if first_repeat is None else first_repeat

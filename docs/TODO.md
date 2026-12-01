@@ -2666,5 +2666,13 @@ Change (`skills/manager/scripts`):
 Not done: the `tools()` re-read rule's `elif` for a read's own redirect/tee (a read piped into
 `tee` still drops its own entry; left as is).
 
-Tests: `test_usage.py` (`Release0941Test`), `test_record_check.py`, `hooks/test_poll_hint.py`, on
-synthetic transcripts and commands.
+Review round 1: `masked` judges every test run, not only the last (`pytest a; pytest b`), and a
+result whose shown text holds a failure summary anywhere is never green (the `echo $?` log form
+aside); a log read is green only for a `.log`, `.out` or `.txt` file; the `Exit code N` signature
+takes the last line after a trailing system reminder is dropped; a wake that calls Agent, Task or
+SendMessage acts; a fresh dispatch counts only within 10 minutes after the block. Documented: the
+repository root is the record's `cwd` (after a `cd` into a subfolder, or for a worktree outside
+it, writes are judged against that `cwd`).
+
+Tests: `test_usage.py` (`Release0941Test`, `FixRound0941Test`), `test_record_check.py`,
+`hooks/test_poll_hint.py`, on synthetic transcripts and commands.

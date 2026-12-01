@@ -1172,7 +1172,7 @@ class MeasureTest(Fixture):
                 ("pytest && sed -i s/a/b/ a.py", False),
                 ("sed -i s/pytest/x/ a.py", False),
                 ("sed -i s/a/b/ a.py; pytest > t.log 2>&1; echo $?", True),
-                ("pytest -q; sed -i s/a/b/ a.py; echo > b.py && pytest -q", True),
+                ("pytest -q && sed -i s/a/b/ a.py && echo > b.py && pytest -q", True),
                 ("sed -i s/a/b/ a.py && pytest -q && echo > b.py", False),
                 ("python3 - <<'EOF'\nopen('a.py', 'w')\nEOF\npython3 -m pytest -q", True),
                 ("pytest -q; python3 -c \"open('a.py', 'w')\"", False),
@@ -1579,7 +1579,8 @@ class Release0941Test(Fixture):
             given["run_in_background"] = True
         rest = [line for line in end if line.strip()]
         return usage.green({"name": "Bash", "input": given},
-                           {"error": error, "tail": rest[-1] if rest else "", "end": rest})
+                           {"error": error, "tail": rest[-1] if rest else "", "end": rest,
+                            "failed": usage.failing("\n".join(end))})
 
     def test_a_background_launch_is_never_green(self):
         self.assertFalse(self.check("pytest -q", ["3 passed"], background=True))
@@ -1607,6 +1608,9 @@ class Release0941Test(Fixture):
                 ("pytest -q > t.log 2>&1; echo $?", ["1"], False)):
             self.assertEqual(self.check(command, end), passed, (command, end))
         self.assertTrue(usage.masked("pytest | tail"))
+        self.assertTrue(usage.masked("pytest a; pytest b"))
+        self.assertTrue(usage.masked("pytest a | tail -3 && pytest b"))
+        self.assertFalse(usage.masked("pytest a && pytest b"))
         self.assertFalse(usage.masked("sed -i x a.py; pytest -q"))
         self.assertFalse(usage.masked("ls | tail; pytest -q"))
         self.assertFalse(usage.masked("pytest | grep x"))
@@ -1682,6 +1686,89 @@ class Release0941Test(Fixture):
         self.assertEqual(usage.signature("Bash", "Exit code 1", "Traceback (most recent call "
                                          "last):", "python3 t.py", "detail", "KeyError: 'x'"),
                          ("Bash", "pythonN KeyError: Q"))
+
+
+class FixRound0941Test(Fixture):
+    """Plugin 0.9.41, review round 1: every test run's status, logs only, the cleaned last line,
+    wake actions and the fresh-dispatch window."""
+
+    out, check = Release0941Test.out, Release0941Test.check
+
+    def test_an_earlier_hidden_test_run_is_not_green(self):
+        for command, out in (("pytest a; pytest b", "1 failed, 2 passed\n3 passed"),
+                             ("python3 -m unittest a; python3 -m unittest b",
+                              "FAILED (failures=1)\nOK"),
+                             ("pytest a | tail -3 && pytest b", "1 failed, 2 passed\n3 passed")):
+            given = {"name": "Bash", "input": {"command": command}}
+            result = {"error": False, "end": usage.shown(out), "tail": out.split("\n")[-1],
+                      "failed": usage.failing(out)}
+            self.assertFalse(usage.green(given, result), command)
+        # A failure shown anywhere: never green, though the last lines pass.
+        self.assertFalse(self.check("pytest a && pytest b", ["1 failed"] + ["x"] * 30
+                                    + ["3 passed"]))
+        self.assertTrue(self.check("pytest a; pytest b", ["2 passed", "3 passed"]))
+        self.assertTrue(self.check("pytest -q > t.log 2>&1; echo $?", ["0"]))  # logged: as before
+        self.assertTrue(usage.failing("     4\t1 failed, 2 passed\n"))
+        self.assertFalse(usage.failing("3 passed\n<system-reminder>\n1 failed\n"))
+
+    def test_only_a_log_read_is_green(self):
+        def read(path, said="     1\t===== 5 passed in 0.2s =====\n"):
+            return usage.green({"name": "Read", "input": {"file_path": path}},
+                               {"error": False, "tail": "", "end": usage.shown(said),
+                                "failed": usage.failing(said)})
+        self.assertTrue(read("/s/t.log"))
+        self.assertTrue(read("/s/run.OUT"))
+        self.assertTrue(read("/s/results.txt"))
+        self.assertFalse(read("/s/test_doc.py", '     1\tx = "5 passed"\n'))
+        self.assertFalse(read("/s/notes.md", "     1\tthe suite: 12 passed\n"))
+        self.assertFalse(read("/s/t.log", "     1\t1 failed\n     2\t5 passed\n"))
+        self.assertTrue(self.check("tail -5 run.out", ["4 passed"]))
+        self.assertFalse(self.check("tail -5 test_doc.py", ["4 passed"]))
+        self.assertFalse(self.check("cat notes.md", ["4 passed"]))
+        self.assertFalse(self.check("cat t.log notes.md", ["4 passed"]))
+
+    def test_exit_code_signed_by_the_cleaned_last_line(self):
+        def fail(at, key, said):
+            return ask(at, "q" + key, 100, 5, (key, "Bash", {"command": "make lint"})) \
+                + reply(at + 1, key, said, error=True)
+        tip = "\n<system-reminder>\nA note.\n</system-reminder>\n"
+        out = self.out(
+            other(0), fail(10, "a", "Exit code 1\nFAILED: lint" + tip),
+            fail(20, "b", "Exit code 1\nFAILED: types" + tip),  # another failure
+            fail(30, "c", "Exit code 1\nFAILED: lint" + tip),  # a repeat of a
+            ask(40, "qz", 100, 5), flag="--streaks", kind="errors")
+        self.assertEqual(out, ["errors | n1 | 3 | 2 | 1 | 1"])
+
+    def test_a_wake_that_dispatches_or_messages_acts(self):
+        out = self.out(
+            other(0), ask(1, "q1", 100, 5),
+            note(10), talk(11, "q2", "Waiting for the verdict.",
+                           ("d1", "Agent", {"prompt": "review"})),
+            reply(12, "d1", "started"), talk(13, "q3", "waiting"),  # a dispatch: acts
+            note(20), talk(21, "q4", "waiting", ("s1", "SendMessage", {"to": "a1",
+                                                                     "message": "go"})),
+            reply(22, "s1", "queued"),  # a message: acts
+            note(30), talk(31, "q5", "waiting", ("t1", "Task", {"prompt": "x"})),
+            reply(32, "t1", "started"),  # a Task: acts
+            note(40), talk(41, "q6", "Still waiting."))  # wake-only: 1
+        self.assertEqual(out, ["waits | n1 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0"])
+
+    def test_a_fresh_dispatch_only_within_ten_minutes_of_the_block(self):
+        import resume_nudge
+        said = "PreToolUse:SendMessage hook error: " + resume_nudge.LINE.format(
+            agent="a9", age="10 minutes ago", size=160000)
+
+        def send(at, key, to, message, content="queued", error=None):
+            return used(at, key, "SendMessage", {"to": to, "message": message}, content, error)
+        out = self.out(
+            send(10, "s1", "a9", "go on", said, error=True),  # a block
+            used(500, "d1", "Agent", {"prompt": "fix"}, "started"),  # 490 s later: fresh
+            send(1000, "s2", "b8", "fix", said, error=True),  # a block
+            used(1700, "d2", "Agent", {"prompt": "next phase"}, "started"),  # 700 s: not
+            send(2000, "s3", "c7", "x", said, error=True),  # a block
+            send(2100, "s4", "c7", "x2"),  # the next message to c7 first
+            used(2200, "d3", "Agent", {"prompt": "y"}, "started"))  # after it: not
+        self.assertEqual(out, ["waits | n1 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 1"])
 
 
 if __name__ == "__main__":
