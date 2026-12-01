@@ -2878,8 +2878,8 @@ skipped (owner-approved narrowing; it stays a stop rule).
   `git ls-files --others --ignored --exclude-standard --directory` call it records, per top-level
   entry, a file's byte size (`wc -c <`) or whether a directory is non-empty (`ls -A`, first entry
   only), writes the sorted list to
-  `~/.claude/manager-runs/notes/<session>-ignored-<phase or job id>-before.tsv` (`-after.tsv`
-  after the dispatch; one pair per dispatch, removed once compared) and prints one line:
+  `~/.claude/manager-runs/notes/<session>-ignored-<id>-before.tsv` (`-after.tsv` after the
+  dispatch; one pair per dispatch, removed only when nothing calls for a stop) and prints one line:
   entries, file KiB, non-empty directories. After the dispatch
   `LC_ALL=C comm -23 <before> <after>` names each entry that vanished or changed; an unexplained
   vanished entry, shrunk file or emptied directory is a stop. It states that a deletion inside a
@@ -2903,6 +2903,9 @@ skipped (owner-approved narrowing; it stays a stop rule).
   an entry that vanished because the subagent's own untracked output made git list a directory's
   files instead falls under the existing exemption; `comm -23` also lists grown files, no stop;
   the list path is absolute or an unquoted `~`, never single-quoted.
+- Fix round 2: the pair is removed only when nothing calls for a stop; on a stop both lists stay
+  and the report names both paths. A missing before or after list is a failed measurement.
+  `<id>` is the phase id, else a label unique among running dispatches (`<role>-<n>`).
 
 Windows findings from that run (Claude Code 2.1.330):
 - The detached path works there: `nohup sh -c ... &` from Git Bash and

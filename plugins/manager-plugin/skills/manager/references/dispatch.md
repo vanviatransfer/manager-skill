@@ -48,8 +48,9 @@ repo root: the number of top-level git-ignored entries, the KiB of the files amo
 number of non-empty directories. The command writes the per-entry list (name, `f` with a byte size
 or `d` with `1` non-empty / `0` empty) to `<list>`, outside every repository and one pair per
 dispatch, so parallel dispatches keep their own baselines:
-`~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}-ignored-<phase or job id>-before.tsv`,
-`-after.tsv` after it. Give it as an absolute path or with an unquoted `~`, never single-quoted.
+`~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}-ignored-<id>-before.tsv`, `-after.tsv` after
+it; `<id>` is the phase id, else a label unique among running dispatches (`<role>-<n>`). Give it
+as an absolute path or with an unquoted `~`, never single-quoted.
 
 ```
 f=<list> && git rev-parse --show-toplevel >/dev/null && mkdir -p "${f%/*}" &&
@@ -63,11 +64,12 @@ f=<list> && git rev-parse --show-toplevel >/dev/null && mkdir -p "${f%/*}" &&
 
 It never walks a directory, so it doesn't see a deletion inside a directory that leaves it
 non-empty. Names holding a newline, tab, `"` or `\` are counted but not measured (`f ?`): only
-their vanishing is seen, never a shrink or an emptied directory. A git error, or `0 ...` where the
-checkout holds ignored data, is a failed measurement: stop and report as for a drop. After the
-subagent returns, measure again into its `-after.tsv` and compare its pair
-(`LC_ALL=C comm -23 <before> <after>`: each line is an entry that vanished or changed; check each
-one's after line, as a grown file is no stop), then remove the pair. A vanished entry, a shrunk
+their vanishing is seen, never a shrink or an emptied directory. A git error, `0 ...` where the
+checkout holds ignored data, or a missing before or after list is a failed measurement: stop and
+report as for a drop. After the subagent returns, measure again into its `-after.tsv` and compare
+its pair (`LC_ALL=C comm -23 <before> <after>`: each line is an entry that vanished or changed;
+check each one's after line, as a grown file is no stop). Remove the pair only when nothing calls
+for a stop; on a stop keep both lists and name both paths in the report. A vanished entry, a shrunk
 file or an emptied directory the dispatch can't explain (untracked output the subagent listed as
 its own doesn't count, including an entry that vanished because that output made git list the
 directory's files instead) is a stop: dispatch nothing more, don't try to restore it from memory
