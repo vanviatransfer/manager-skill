@@ -106,8 +106,8 @@ its log shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items
 phase's diff matches the trigger, judged by you against the current diff (its `--stat` before the
 script starts; run it when in doubt; a hunk found later that matches: run it then); report a
 skipped one as `not required: <reason from the diff>`.
-Known-flaky list = the project's documented list **at the base SHA** (the diff's entries don't
-count). A failed command is acceptable only if every failing test in its summary is
+Known-flaky list = the project's documented list **at the base SHA** (entries the diff adds or
+changes don't count). A failed command is acceptable only if every failing test in its summary is
 listed: record those as known flaky, don't chase them. One unlisted failure, or a listed test
 whose covered code the diff touches, is a real failure.
 Before the diff, start one background script (parallel only if sharing nothing) whose summary of
@@ -116,11 +116,11 @@ your turn while it runs (that kills it); if done first, one foreground `timeout 
 grep -qx <marker> <summary>; do sleep 15; done'` per call (Bash tool `timeout` 600000 ms), no other
 wait. First place that works:
 1. the shared checkout, if `git rev-parse HEAD` = Candidate SHA and `git status --short` is empty;
-   recheck both afterwards. Delete and list only the untracked files your run created.
+   recheck both afterwards. Delete and list only untracked files your run created.
    A modified tracked file invalidates the result: report `not run: validation changed <files>`,
    leave them for the orchestrator;
-2. if a Worktree dir was given: `git worktree add --detach <worktree-dir> <candidate>`, validate
-   there, then remove it as `brief-worktrees.md` says;
+2. given a Worktree dir: `git worktree add --detach <worktree-dir> <candidate>`, validate there,
+   then remove it as `brief-worktrees.md` says;
 3. otherwise `not run: <reason>` (e.g. HEAD ≠ candidate, dirty tree, command unavailable,
    `Validation env`: not here). Never move the checkout to make it work, nor imply a pass.
 

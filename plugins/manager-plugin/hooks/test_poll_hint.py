@@ -39,6 +39,23 @@ FLAGGED = (
     ("PowerShell", "while (-not (Test-Path x)) { Start-Sleep 5 }", False),
     ("PowerShell", "do { $t = Get-Content r.log } until ($t -match 'END'); Start-Sleep 5", False),
     ("Bash", "pwsh -c \"while (-not (Test-Path x)) { Start-Sleep -Seconds 30 }\"", False),
+    ("Bash", "powershell -Command 'while (-not (Test-Path x)) { Start-Sleep 30 }'", False),
+    # The script of `sh -c` is code, also in double quotes and nested.
+    ("Bash", "bash -c \"until grep -q \\\"OK\\\" r.log; do sleep 30; done\"", False),
+    ("Bash", "sh -c 'zsh -c \"until [ -f x ]; do sleep 30; done\"'", False),
+    ("Bash", "dash -c 'while ! grep -q OK r.log; do sleep 30; done'", False),
+    # A heredoc body is data, but the code after it is not.
+    ("Bash", "cat > a.txt <<'EOF'\nnotes\nEOF\nuntil [ -s r.txt ]; do sleep 20; done", False),
+    # `$( )` outside quotes stays code.
+    ("Bash", "x=$(until [ -s r.txt ]; do sleep 20; done; cat r.txt)", False),
+    # A lone `&` right after the loop's own command detaches it.
+    ("Bash", "nohup sh -c 'until grep -qx END t.log; do sleep 15; done' >/dev/null 2>&1 &",
+     False),
+    ("Bash", "(timeout 540 sh -c 'until grep -qx END t.log; do sleep 15; done') &", False),
+    ("Bash", "timeout 60 sh -c 'until curl -sf localhost:8000; do sleep 1; done' & make", False),
+    # A `for` that sleeps and tests a log polls.
+    ("Bash", "for i in $(seq 1 9); do tail -1 r.log | grep -q OK && break; sleep 30; done",
+     False),
 )
 # (tool, command, run_in_background) of commands that pass.
 PASSED = (
@@ -58,6 +75,24 @@ PASSED = (
     ("Bash", "echo 'waiting for the do loop'; sleep 1", False),
     ("PowerShell", "Start-Sleep 2", False),
     ("PowerShell", "foreach ($f in Get-ChildItem) { Write-Host $f }", False),
+    # Quoted text and here-document bodies are data (0.9.39 review).
+    ("Bash", "echo 'until x; do sleep 5; done' >> notes.md", False),
+    ("Bash", "gh pr create --body 'The loop `while true; do sleep 5; done` was removed'", False),
+    ("Bash", "git commit -m \"$(cat <<'EOF'\nFix the wait\n\nuntil grep -q x f; do sleep 30; "
+             "done\nEOF\n)\"", False),
+    ("Bash", "cat > wait.sh <<'EOF'\nuntil [ -f x ]; do sleep 30; done\nEOF", False),
+    ("Bash", "cat <<-END > w.sh\n\tuntil [ -f x ]; do sleep 30; done\n\tEND\nls", False),
+    ("Bash", "echo \"while true; do sleep 5; done\"; Write-Host 'while (1) { Start-Sleep 1 }'",
+     False),
+    # An `&` in quoted text or after another command does not detach the loop.
+    ("Bash", "timeout 60 sh -c 'until curl -sf \"http://localhost:8000/health?a=1&b=2\"; do "
+             "sleep 1; done'", False),
+    ("Bash", "python -m http.server 8000 & timeout 30 sh -c 'until curl -sf localhost:8000; do "
+             "sleep 1; done'", False),
+    # A `for` that retries a download or a push tests no file: no poll.
+    ("Bash", "for i in 1 2 3; do curl -fsSO https://example.com/a.tgz && break; sleep 5; done",
+     False),
+    ("Bash", "for i in 1 2 3; do git push && break; sleep 5; done", False),
 )
 
 
@@ -78,6 +113,15 @@ class FlagTest(unittest.TestCase):
     def test_jobs_and_allowed_waits_pass(self):
         for tool, command, background in PASSED:
             self.assertFalse(poll_hint.flagged(tool, command, background), command)
+
+
+class CodeTest(unittest.TestCase):
+
+    def test_data_and_scripts(self):
+        self.assertEqual(poll_hint.code("echo 'a; b' \"c\" x"), "echo _ _ x")
+        self.assertEqual(poll_hint.code("cat <<'E'\nuntil x\nE\nls"), "cat  <<_ \nls")
+        got = poll_hint.code("timeout 5 bash -c 'until a; do sleep 1; done'")
+        self.assertEqual(got, "timeout 5 bash -c  \x01until a; do sleep 1; done\x02 ")
 
 
 class LineTest(unittest.TestCase):

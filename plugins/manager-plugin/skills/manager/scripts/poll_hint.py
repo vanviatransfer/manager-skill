@@ -8,8 +8,9 @@ The logic of `hooks/poll-hint.sh`, the plugin's PreToolUse hook on the Bash and 
 Polling persisted after the agents' rules forbade it: foreground poll loops in most workers, and
 background jobs that only wait (each wakes its agent again later). This script reads the command
 (`tool_input.command`) and blocks it once (exit 2, one line on stderr) when it is:
-- a foreground `until`/`while` loop that sleeps, or a `for` loop that sleeps and tests a file, a
-  log or a service (a poll loop), other than the two allowed forms below;
+- a foreground `until`/`while` loop that sleeps, or a `for` loop that sleeps and tests a file or
+  a log (a poll loop; a `for` retrying a download or a push is none), other than the two allowed
+  forms below;
 - more than one poll loop in one command;
 - a PowerShell loop (`while (`, `do {`, `for (`, `foreach (`) with Start-Sleep (or `sleep` in the
   PowerShell tool): no PowerShell form is allowed;
@@ -28,8 +29,12 @@ Allowed (owner decision, 0.9.39), in the foreground only (no `run_in_background`
   health or `docker inspect`).
 No rule for a plain foreground `sleep N`: the harness already refuses a long one.
 
-The parse is a light tokenizer, not a shell: quotes are separators, so a loop inside `sh -c '...'`
-is found; a sleep whose duration is not a number fails both allowed forms.
+The parse is a light tokenizer, not a shell. Quoted strings (a commit message, a PR body, an
+`echo`) and here-document bodies are data, except the script of `sh -c`, `bash -c`, `zsh -c`,
+`dash -c` or `pwsh`/`powershell -c`/`-Command`, which is parsed as code (the allowed forms live
+there); `$( )` and backticks outside quotes stay code. Only a lone `&` after the loop's own command
+(its `sh -c`, groups and redirections) detaches it. A sleep whose duration is not a number fails
+both allowed forms.
 
 State: once per (session_id, agent_id, transcript_path), so one agent's block does not use up
 another agent's: an empty marker file in the search nudge's state folder under the OS temp dir
@@ -55,33 +60,128 @@ LINE = ("manager-plugin: a wait or poll loop: run the job itself in the foregrou
 
 MARKER_MAX, MARKER_SLEEP = 600, 10  # a marker wait: timeout <= 600 s, every sleep >= 10 s
 READY_MAX, READY_SLEEP = 300, 5  # a readiness wait: timeout <= 300 s, every sleep <= 5 s
-OPS = set(";&|(){}\n'\"`")
-TOKEN = re.compile(r"[;&|(){}\n'\"`]|[^\s;&|(){}'\"`]+")
+OPEN, CLOSE = "\x01", "\x02"  # around a `sh -c` script inlined as code
+OPS = set(";&|(){}\n`" + OPEN + CLOSE)
+TOKEN = re.compile(r"[;&|(){}\n`\x01\x02]|[^\s;&|(){}`\x01\x02]+")
 CMD_AFTER = ("do", "then", "else", "!", "time")  # words after which a command starts
-SLEEP = re.compile(r"(?<![\w-])sleep\s+([^\s;&|()'\"`]+)")
+SLEEP = re.compile(r"(?<![\w-])sleep\s+([^\s;&|()`\x01\x02]+)")
 UNITS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
 MARKER_TEST = re.compile(r"(?<![\w-])(?:e?grep|fgrep|test|ls|cat|tail)(?![\w-])|"
                          r"\[\[?\s+!?\s*-[sfe]\s")
 SERVICE_TEST = re.compile(r"(?<![\w-])(?:curl|wget|nc|ncat|pg_isready)(?![\w-])|"
                           r"(?<![\w-])redis-cli\b.*\bping\b|(?<![\w-])docker\b.*(?:health|inspect)",
                           re.S)
-FILE_TEST = re.compile(MARKER_TEST.pattern + r"|" + SERVICE_TEST.pattern + r"|(?<![\w-])stat\b",
-                       re.S)
 TIMEOUT = re.compile(r"(?<![\w-])timeout((?:\s+(?:-[ks]\s+\S+|--?[\w-]+(?:=\S+)?))*)\s+"
-                     r"(\d+(?:\.\d+)?)([smhd]?)\s+(?:\S*/)?(?:sh|bash|dash|zsh|ksh)"
-                     r"(?:\s+-[a-z]+)*?\s+-[a-z]*c\s+(['\"])")
-LONE_AMP = re.compile(r"(?<![&>|<])&(?![&>])")
+                     r"(\d+(?:\.\d+)?)([smhd]?)\s+(?:\S*/)?(?:sh|bash|dash|zsh|ksh)(?:\.exe)?"
+                     r"(?:\s+-[a-z]+)*?\s+-[a-z]*c\s+\x01")
 PS_LOOP = re.compile(r"(?i)(?<![\w-])(?:while|do|for|foreach|until)\s*[({]")
 PS_SLEEP = re.compile(r"(?i)(?<![\w-])start-sleep(?![\w-])")
 PS_ALIAS = re.compile(r"(?i)(?<![\w-])(?:start-)?sleep(?![\w-])")
 WRAPPERS = ("nohup", "exec", "setsid", "env")
 SHELLS = ("sh", "bash", "dash", "zsh", "ksh")
+PWSH = ("pwsh", "powershell")
 WAIT_WORDS = ("echo", "printf", "date", "true", ":", "sleep", "break", "exit")
-REDIRECT = re.compile(r"\d*(?:&>>?|[<>]{1,2}&?)(?:\s*[^\s;&|()<>'\"`]+)?")
+REDIRECT = re.compile(r"\d*(?:&>>?|[<>]{1,2}&?)(?:\s*[^\s;&|()<>`\x01\x02]+)?")
+HEREDOC = re.compile(r"<<(-?)\s*(['\"]?)([\w.-]+)\2")
+DEPTH = 4  # `sh -c` scripts nested deeper are data
+
+
+def script_arg(words):
+    """True when the next word is the script of a shell's `-c` (or PowerShell's `-Command`)."""
+    if not words:
+        return False
+    flag = words[-1].lower()
+    for word in words[:-1]:
+        name = os.path.basename(word.replace("\\", "/")).lower()
+        name = name[:-4] if name.endswith(".exe") else name
+        if name in SHELLS and re.fullmatch(r"-[a-z]*c", flag):
+            return True
+        if name in PWSH and re.fullmatch(r"-(?:c|com\w*|-command)", flag):
+            return True
+    return False
+
+
+def unescape(text):
+    return re.sub(r'\\([\\"$`])', r"\1", text)
+
+
+def code(cmd, depth=0):
+    """The command's code: a quoted string becomes the word `_` and a here-document's body is
+    dropped (both are data), except the script of `sh -c` / `bash -c` / `pwsh -Command`, which is
+    inlined, itself as code, between OPEN and CLOSE. `$( )` and backticks outside quotes stay."""
+    out, words, cur, heredocs = [], [], "", []
+    i, n = 0, len(cmd)
+
+    def end_word():
+        nonlocal cur
+        if cur:
+            words.append(cur)
+            cur = ""
+    while i < n:
+        c = cmd[i]
+        if c in "'\"":
+            if c == "'":
+                j = cmd.find("'", i + 1)
+                j = n if j < 0 else j
+                text = cmd[i + 1:j]
+            else:
+                j = i + 1
+                while j < n and cmd[j] != '"':
+                    j += 2 if cmd[j] == "\\" else 1
+                text = unescape(cmd[i + 1:min(j, n)])
+            if not cur and depth < DEPTH and script_arg(words):
+                out.append(" %s%s%s " % (OPEN, code(text, depth + 1), CLOSE))
+                words.append("_")
+            else:
+                out.append("_")
+                cur += "_"
+            i = j + 1
+            continue
+        if c == "\\":
+            out.append(cmd[i:i + 2])
+            cur += cmd[i:i + 2]
+            i += 2
+            continue
+        if c == "#" and not cur:
+            while i < n and cmd[i] != "\n":
+                i += 1
+            continue
+        m = HEREDOC.match(cmd, i) if c == "<" and not cmd.startswith("<<<", i) else None
+        if m:
+            end_word()
+            heredocs.append((m.group(3), m.group(1)))
+            out.append(" <<_ ")
+            i = m.end()
+            continue
+        if c == "\n":
+            end_word()
+            words = []
+            out.append("\n")
+            i += 1
+            for delim, dash in heredocs:  # skip each body up to its end line
+                while i < n:
+                    j = cmd.find("\n", i)
+                    j = n if j < 0 else j
+                    body_line = cmd[i:j]
+                    i = j + 1
+                    if (body_line.lstrip("\t") if dash else body_line) == delim:
+                        break
+            heredocs = []
+            continue
+        if c.isspace():
+            end_word()
+        elif c in OPS:
+            end_word()
+            words = []
+        else:
+            cur += c
+        out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def tokens(cmd):
-    """(word, start, end, at a command position) of each token; quotes are separators."""
+    """(word, start, end, at a command position) of each token of a command's code."""
     out, prev = [], None
     for m in TOKEN.finditer(cmd):
         word = m.group()
@@ -114,45 +214,63 @@ def seconds(value):
 
 def poll_loops(cmd):
     """The outermost poll loops: an `until`/`while` that sleeps, a `for` that sleeps and tests a
-    file, a log or a service."""
+    file or log (a `for` that retries a download or a push is no poll)."""
     found = []
     for loop in loops(cmd):
         kw, _, _, test, body = loop
-        text = test + body
-        if not SLEEP.search(text):
+        if not SLEEP.search(test + body):
             continue
-        if kw == "for" and not FILE_TEST.search(body):
+        if kw == "for" and not MARKER_TEST.search(body):
             continue
         found.append(loop)
     return [a for a in found if not any(b is not a and b[1] <= a[1] and a[2] <= b[2]
                                         for b in found)]
 
 
+def closing(cmd, open_at):
+    """The position of the CLOSE that ends the script opened just before open_at."""
+    depth = 1
+    for i in range(open_at, len(cmd)):
+        if cmd[i] == OPEN:
+            depth += 1
+        elif cmd[i] == CLOSE:
+            depth -= 1
+            if not depth:
+                return i
+    return len(cmd)
+
+
 def timeout_of(cmd, start):
     """The smallest `timeout N` (seconds) whose `sh -c` script holds the position, or None."""
     best = None
     for m in TIMEOUT.finditer(cmd):
-        quote, open_at = m.group(4), m.end()
-        close = open_at
-        while True:
-            close = cmd.find(quote, close)
-            if close < 0:
-                close = len(cmd)
-                break
-            if quote == "'" or cmd[close - 1] != "\\":
-                break
-            close += 1
-        if open_at <= start < close:
+        if m.end() <= start < closing(cmd, m.end()):
             n = float(m.group(2)) * UNITS[m.group(3)]
             best = n if best is None else min(best, n)
     return best
 
 
+def detached(cmd, end):
+    """True when an `&` backgrounds the loop's own command: the loop, the `sh -c` scripts and
+    groups around it, then redirections, followed by a lone `&`."""
+    rest = cmd[end:]
+    while True:
+        stripped = rest.lstrip()
+        if stripped[:1] in (CLOSE, ")", "}"):
+            rest = stripped[1:]
+            continue
+        m = REDIRECT.match(stripped)
+        if m and m.group():
+            rest = stripped[m.end():]
+            continue
+        return stripped.startswith("&") and not stripped.startswith("&&")
+
+
 def allowed(cmd, loop):
     """True for a foreground marker wait or a service readiness wait."""
-    kw, start, _, test, body = loop
-    if LONE_AMP.search(cmd):
-        return False  # detached: not a foreground wait
+    kw, start, end, test, body = loop
+    if detached(cmd, end):
+        return False  # not a foreground wait
     limit = timeout_of(cmd, start)
     sleeps = [seconds(v) for v in SLEEP.findall(test + body)]
     if limit is None or not sleeps or None in sleeps:
@@ -194,6 +312,7 @@ def only_waits(cmd, found):
 
 
 def flagged(tool, cmd, background):
+    cmd = code(cmd)
     if tool == "PowerShell":
         if PS_LOOP.search(cmd) and PS_ALIAS.search(cmd):
             return True
