@@ -216,15 +216,20 @@ With `--after-green`, after them (off by default):
   result's last non-blank line must be `0` (the call itself does not fail). Since 0.9.41: a
   `run_in_background` launch is never green; a command where any test run's status may not be
   the call's (its output piped into `tail` or `head`, or more commands after it past a `;`, a
-  newline or a lone `&`: `pytest a; pytest b`; before, `| tail` counted as passed) is green only
-  when the result's
-  shown end (its last 20 non-blank lines, before a system reminder) has a pass summary: pytest's
+  newline or a lone `&`: `pytest a; pytest b`; before, `| tail` counted as passed; since 0.9.44
+  also its output piped, through any `tee`, into another command, `| grep -c passed`, `| wc -l`,
+  or a `||` after it, `|| true`, `|| :`) is green only when the result's
+  shown end (its last 20 non-blank lines, before a trailing system reminder: since 0.9.44 only a
+  block that runs to the result's end, from a line that starts with the tag; a tag a test prints
+  cuts nothing) has a pass summary: pytest's
   `N passed` with no `N failed` or `N error`, unittest's `OK` after `Ran N tests`, cargo's `test
   result: ok`, go's `ok  <package>  <time>`, and no failure line (`FAILED (`, `FAIL`, `ERROR`,
-  `test result: FAILED`), and a result whose shown text (before a system reminder) holds such a
-  failure line anywhere is never green (the logged form aside); a read of a log (a Read call, or
-  a bash read as `--tools` finds one, every path it names) whose shown end has a pass summary is
-  green too (a Read's line-number prefixes dropped). A log here is a file whose name ends in
+  `test result: FAILED`), and a result whose shown text (before a trailing system reminder)
+  holds such a failure line anywhere is never green (the logged form aside); a read of a log (a
+  Read call, or a Bash call whose every command, since 0.9.44, is a bash read as `--tools` finds
+  one, every path it names a log, a `cd` or a `tail` or `head` reading the pipe aside: `tail -3
+  x.log && cat notes.md` is none) whose shown end has a pass summary is green too (a Read's
+  line-number prefixes dropped). A log here is a file whose name ends in
   `.log`, `.out` or `.txt`: a Read of `test_doc.py` or `notes.md` that says `5 passed` is not.
 - k: the requests up to the one that made that call, of the agent's n; after: the requests,
   tool calls and tokens (input as for `--prefix`) after the call, the request that read its
@@ -1054,17 +1059,34 @@ END = 20  # the non-blank lines at a result's end that a pass summary is looked 
 FRAME = re.compile(r"\s+File \"")  # a Python traceback's frame line
 
 
+REMINDER, REMINDER_END = "<system-reminder>", "</system-reminder>"
+
+
+def unreminded(said):
+    """The result's text without a TRAILING system reminder: from the last line that starts
+    with the tag, when that block runs to the end (closed by the end tag at the very end, or
+    never closed). A tag printed inside the output (a test's assertion text) cuts nothing."""
+    lines = said.splitlines()
+    for at in range(len(lines) - 1, -1, -1):
+        if lines[at].strip().startswith(REMINDER):
+            block = "\n".join(lines[at:]).strip()
+            if block.endswith(REMINDER_END) or REMINDER_END not in block:
+                return "\n".join(lines[:at])
+            break
+    return said
+
+
 def shown(said):
     """A result's last END non-blank lines, stripped, without a trailing system reminder."""
-    rest = [part.strip() for part in said.split("<system-reminder>")[0].splitlines()]
+    rest = [part.strip() for part in unreminded(said).splitlines()]
     return [part for part in rest if part][-END:]
 
 
 def failing(said):
-    """True for a result whose shown text (before a system reminder) has a failure line anywhere
-    (`FAILS`: pytest's `N failed`, unittest's `FAILED (`, ...)."""
+    """True for a result whose shown text (before a trailing system reminder) has a failure line
+    anywhere (`FAILS`: pytest's `N failed`, unittest's `FAILED (`, ...)."""
     return any(FAILS.search(NUMBERED.sub("", part).strip())
-               for part in said.split("<system-reminder>")[0].splitlines())
+               for part in unreminded(said).splitlines())
 
 
 def traceback_end(said):
@@ -1273,9 +1295,29 @@ def green(event, result):
     if result.get("failed"):
         return False  # a failure summary shown anywhere: never green
     if not any(test_run(run) for run, _ in simple(command)):
-        paths = read_paths(command) if bash_read(command) else []
-        return bool(paths) and all(log_file(path) for path in paths) and passed(end)
-    return not masked(command) or passed(end)
+        return log_read(command) and passed(end)
+    return not (masked(command) or filtered(command)) or passed(end)
+
+
+def log_read(command):
+    """True for a Bash call whose every command reads only logs (`log_file`): each one a read
+    (`bash_read`) whose paths (`read_paths`) are all logs, a `cd` aside, or `tail` or `head`
+    reading a pipe (`cat a.log | tail -5`). `tail -3 x.log && cat notes.md` is no log read."""
+    found, after = pieces(command), ""
+    for run, _, sep in found:
+        name = os.path.basename(run[0])
+        text = " ".join(word if operator(word) else shlex.quote(word) for word in run)
+        if name == "cd" and after not in ("|", "|&"):
+            pass
+        elif after in ("|", "|&"):
+            if name not in SHOWN or read_paths(text):
+                return False
+        else:
+            paths = read_paths(text) if bash_read(text) else []
+            if not paths or not all(log_file(path) for path in paths):
+                return False
+        after = sep.strip("\n") or "\n"
+    return bool(found)
 
 
 def log_file(path):
@@ -1321,6 +1363,26 @@ def masked(command):
                 piped = False
             if ";" in sep or sep in ("\n", "&"):
                 return True
+    return False
+
+
+def filtered(command):
+    """True when a test run's shown output may not be its own, or a failure is excused: its
+    output piped (through any `tee`) into a command other than `tee` (`grep -c`, `grep`, `wc`;
+    `tail` and `head`: `masked`), or a `||` after it (`|| true`, `|| :`); `; true` is
+    `masked`'s."""
+    found = pieces(command)
+    for at in (at for at, (run, _, _) in enumerate(found) if test_run(run)):
+        piped = True
+        for step in range(at, len(found) - 1):
+            sep = found[step][2].strip("\n") or "\n"
+            if sep == "||":
+                return True
+            if sep in ("|", "|&") and piped:
+                if os.path.basename(found[step + 1][0][0]) != "tee":
+                    return True
+            else:
+                piped = False
     return False
 
 

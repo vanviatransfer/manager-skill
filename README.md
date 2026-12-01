@@ -197,10 +197,14 @@ edit, never counts a `run_in_background` launch as green, counts a command where
 piped into `tail`/`head` or followed by `;` only when its shown output has a pass summary, never
 counts one whose shown output holds a failure summary, and counts a read of a passing log (a file
 ending in `.log`, `.out` or `.txt`) and a `test`/`valid` wrapper script (`bash
-scripts/validate.sh`). The repository is taken to be the record's `cwd`: after a `cd` into a
-subfolder, or for a worktree outside it, writes are judged against that `cwd` (a known
-limitation). An `Exit code N` error is signed by the output's last line (a trailing system
-reminder dropped), and missing-file and too-large Read errors and `ls: cannot access` keep
+scripts/validate.sh`). Since 0.9.44 a test run piped into any other command (`| grep -c passed`,
+`| wc -l`; a `tee` passes its output on) or followed by `||` (`|| true`) also counts only with a
+pass summary shown, a Bash log read is green only when every command in the call reads logs
+(`tail -3 x.log && cat notes.md` is not), and only a trailing system reminder is cut from the
+output (a tag a test prints hides nothing after it). The repository is taken to be the record's
+`cwd`: after a `cd` into a subfolder, or for a worktree outside it, writes are judged against that
+`cwd` (a known limitation). An `Exit code N` error is signed by the output's last line (a trailing
+system reminder dropped), and missing-file and too-large Read errors and `ls: cannot access` keep
 the file name, so two missing files are two signatures. `record_check.py --usage` skips a pasted
 column line instead of calling it a missing agent.
 
@@ -277,7 +281,8 @@ against run records, not measurements):
   but `INTEGRATE`) and the phase is `Risk: standard`; any
   doubt means a normal review. `CLAUDE.md`, `AGENTS.md` and anything under `.claude/` are never
   light files. Its ledger line keeps the standard shape:
-  `review-ledger <run-id> round <k>: PASS (light check) at <sha>; blockers: none`. The next full
+  `review-ledger <run-id> round <k>: PASS (light check) at <sha>; blockers: none`, posted (since
+  0.9.44) before the PR lands, so a session that ends in between loses no range. The next full
   reviewer gets the light-checked range (`Light-checked since last full review: <base>..<end>`)
   and re-reviews it as a group: a real defect there becomes a fix phase, never a blocker of the
   PR under review, and a failure blamed on the range counts so only when the same test also
@@ -286,6 +291,11 @@ against run records, not measurements):
   ends with light-checked changes and no full review after them
   dispatches one fresh reviewer as a run-end audit of that range before the final report; it
   lands nothing and gives no PR a verdict, and its ledger line goes on the last light-checked PR.
+  Since 0.9.44 an audit whose validation did not run posts `<verdict> (validation not run)` (for
+  projects without CI it is the only independent check of light changes) and leaves the range
+  open: the next full review or the next run's audit covers it. A new session restores an open
+  range from the merged PRs' ledger lines, back to the last full review whose validation ran (or
+  the first merged PR without a ledger line); within a session the working notes win.
   In the run record a light row has rounds `0`, verdicts `PASS (light check)`, review context `0`
   and model rev `none`; the audit gets a `usage` line only, and its context counts in the review
   total.
