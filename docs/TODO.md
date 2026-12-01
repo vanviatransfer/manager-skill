@@ -2962,3 +2962,28 @@ Verified on Windows (the same machine):
 - The 0.9.46 ignored-data guard took about 0.7 s over 20,000 ignored files.
 - Claude Desktop loads its own copy of the plugin, synced from claude.ai (not the CLI's plugin
   cache); it refreshed to a new version on its own within minutes.
+
+### 66. Git Bash note, fallback deny list, validate step, review follow-ups (plugin 0.9.48)
+
+Why: a scan of the Claude Code changelog and docs for 2.1.326-2.1.333 found nothing breaking and a
+few small openings; the 0.9.47 review left non-blocking notes.
+
+- README, Install: on Windows the hooks need Git for Windows (Git Bash). The hooks docs say a
+  shell-form hook with no `shell` set runs in PowerShell when Git Bash isn't installed, where it
+  can fail; every plugin hook sets `"onFailure": "continue"`, so they fail open (guards and hints
+  off, nothing blocked). `CLAUDE_CODE_GIT_BASH_PATH` for a Git Bash Claude Code doesn't find.
+- `agents/fallback.md`: `disallowedTools` also drops the built-in tools no brief role uses, each
+  confirmed in the docs or the changelog (task, worktree, plan-mode, question, messaging, agent
+  list, skill and plugin search tools, `Workflow`, `Monitor`). Names seen in a cloud session but
+  not found in the docs or the changelog are not listed. A test checks the list never holds a
+  tool a role agent lists, nor the hand-back tool.
+- README, Development: `claude plugin validate plugins/manager-plugin` and `claude plugin
+  validate .` after the unit suites; both pass (the missing LICENSE and icon are directory notes).
+- `codemap.py` `main()`: stdout is wrapped in `PipeStdout` only when `sys.stdout` is not None
+  (pythonw, fd 1 closed); tests for that and for an `EINVAL` raised only by the final flush (the
+  path the Windows failure took; the test fails without `PipeStdout.flush`).
+- `test_scan_guard`: the no-Python fallback test also skips without `cat` or `grep`.
+- `dispatch.md`, `establish-state.md`: the phase PR updates the plan row's branch column only if
+  the plan has one.
+
+Claude Code 2.1.326-2.1.333: checked, nothing breaking.

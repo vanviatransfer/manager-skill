@@ -157,6 +157,19 @@ class AgentRulesTest(unittest.TestCase):
             self.assertNotIn(": ", value, path)
             self.assertNotIn(" #", value, path)
 
+    def test_fallback_denies_no_role_tool(self):
+        """0.9.48: the fallback drops built-in tools no brief role uses, never one a role
+        agent lists (it stands in for them), nor the hand-back tool."""
+        denied = {t.strip() for t in
+                  frontmatter(os.path.join(AGENTS, "fallback.md"))["disallowedTools"].split(",")}
+        for name in ("Monitor", "TaskStop", "SendMessage", "EnterWorktree", "ListSkills"):
+            self.assertIn(name, denied)
+        self.assertNotIn("SubagentHandback", denied)
+        for name in ("implementer.md", "reviewer.md", "worker.md"):
+            tools = frontmatter(os.path.join(AGENTS, name))["tools"].split(",")
+            for tool in tools:
+                self.assertNotIn(tool.strip(), denied, name)
+
     def test_lines_fit(self):
         for name in os.listdir(AGENTS):
             if not name.endswith(".md"):

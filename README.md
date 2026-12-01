@@ -404,7 +404,8 @@ research an orchestrating session delegates (evaluating a repository or a librar
 use it instead of `general-purpose` so the research agent doesn't inherit every skill and MCP tool.
 The manager loop itself doesn't dispatch it. A fourth, `manager-plugin:fallback`, replaces
 `general-purpose` when the implementer or reviewer type can't work in an environment (e.g.
-differently named GitHub MCP tools): it inherits the session's tools but drops skills, subagents and
+differently named GitHub MCP tools): it inherits the session's tools but drops skills, subagents,
+built-in tools no role uses (tasks, worktrees, plan mode, messaging, skill and plugin search) and
 the known MCP servers no role uses (mail, calendar, drive, docs, browser and remote-session tools;
 other connectors you add are still inherited, though its instructions forbid using them), so
 connectors you need in other sessions stay on. Only if no plugin agent type is available does the
@@ -625,6 +626,13 @@ listing only, and `claude plugin update manager-plugin@vanvia-manager` installs 
 (add `--scope project` or `--scope local` for an install at that scope; without `--scope` it
 detects the scope), then asks for a restart.
 
+**On Windows**, install Git for Windows (Git Bash) so the plugin's hooks run. Its hooks are
+shell-form `sh` commands; without Git Bash, Claude Code runs them in PowerShell, where they can
+fail, and since every one sets `"onFailure": "continue"` they fail open: the guards and hints do
+nothing (at most a hook error notice shows in the transcript) and nothing is blocked. If Git Bash
+is installed where Claude Code doesn't find it, set
+`CLAUDE_CODE_GIT_BASH_PATH`; then start a new session.
+
 **0.9.30** adds a hook (the SendMessage resume nudge) and changes the agents and the code-map rules
 block (`v3`): after updating, restart open sessions ([below](#restart-after-update)); a session
 started in a repository with an older block then names the `rules-hint` command that updates it.
@@ -761,6 +769,9 @@ Tests for the living-plan skill's `plan.py`:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/living-plan/scripts`.
 Tests that hold the eval cases (below) to the CLI's case format:
 `python3 -m unittest discover -s plugins/manager-plugin/evals`.
+Then check the manifests with the CLI: `claude plugin validate plugins/manager-plugin` and
+`claude plugin validate .` (the marketplace); both must end `Validation passed` (the plugin's
+missing LICENSE and icon are known plugin-directory notes, not errors).
 On Windows, run the same commands with `py -3` in Git Bash (0.9.47 fixed what a Windows 11 run found
 there; not yet re-run on Windows); without `sh` on PATH (PowerShell) the tests that run `sh` skip.
 The tests share `plugins/manager-plugin/portability.py` (stdlib only), which skips what Windows

@@ -1222,6 +1222,25 @@ class PipeTest(unittest.TestCase):
         fdopen.assert_called_once_with(os.devnull, os.O_WRONLY)
         dup2.assert_called_once_with(99, 1)
 
+    def test_einval_only_on_the_final_flush_exits_quietly(self):
+        # The Windows failure: every write succeeded, the flush after the action raised EINVAL.
+        out = ClosedStdout(errno.EINVAL, write_ok=True)
+        with mock.patch.object(sys, "stdout", out), \
+                mock.patch.object(codemap, "run_action", side_effect=print_a_line), \
+                mock.patch.object(codemap.os, "open", return_value=99), \
+                mock.patch.object(codemap.os, "dup2") as dup2:
+            self.assertEqual(codemap.main(["query", "x"]), 0)
+            self.assertIs(sys.stdout, out)
+        self.assertTrue(out.written)
+        dup2.assert_called_once_with(99, 1)
+
+    def test_no_stdout_is_left_alone(self):
+        # pythonw, or fd 1 closed at start: sys.stdout is None and stays None.
+        with mock.patch.object(sys, "stdout", None), \
+                mock.patch.object(codemap, "run_action", return_value=0):
+            self.assertEqual(codemap.main(["query", "x"]), 0)
+            self.assertIsNone(sys.stdout)
+
     def test_einval_not_from_stdout_still_propagates(self):
         fail = OSError(errno.EINVAL, "Invalid argument")
         with mock.patch.object(codemap, "run_action", side_effect=fail), \
@@ -1250,13 +1269,15 @@ def print_a_line(argv):
 
 
 class ClosedStdout:
-    """A stdout whose every write and flush fails with one errno."""
+    """A stdout whose every write (unless `write_ok`) and flush fails with one errno."""
 
-    def __init__(self, code):
-        self.code, self.written = code, False
+    def __init__(self, code, write_ok=False):
+        self.code, self.written, self.write_ok = code, False, write_ok
 
     def write(self, text):
         self.written = True
+        if self.write_ok:
+            return len(text)
         raise OSError(self.code, os.strerror(self.code))
 
     def flush(self):

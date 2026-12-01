@@ -4404,10 +4404,12 @@ def main(argv=None):
     """Run one action; output into a pipe that closes early (`query x | head`) ends quietly."""
     TYPED.clear()
     stdout = sys.stdout
-    sys.stdout = PipeStdout(stdout)
+    if stdout is not None:  # None under pythonw or with fd 1 closed: nothing to wrap
+        sys.stdout = PipeStdout(stdout)
     try:
         code = run_action(argv)
-        sys.stdout.flush()
+        if sys.stdout is not None:
+            sys.stdout.flush()
         return code
     except BrokenPipeError:  # the reader stopped: no traceback, exit 0
         try:
