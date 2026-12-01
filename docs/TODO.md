@@ -2601,3 +2601,35 @@ another command doesn't); a `for` loop is a poll only when it tests a file or lo
 
 Not verified: PowerShell at runtime and Windows (the tests are POSIX sh); the parse is a light
 tokenizer, not a shell.
+
+### 58. Context-cost doc and owner-question wording (plugin 0.9.40)
+
+Why: MCP tool schemas were measured as a large share of an empty desktop-app session (42.4k of
+113.2k tokens, about 37%), which a user setting removes, and the 0.9.37 review left five notes
+(17-21) on the owner-question rounds.
+
+Change:
+- `docs/context-cost.md` (with a README paragraph linking it): the measurement (one desktop-app
+  setup, 2026-12-01: empty session 113.2k to 85k tokens, MCP tools 42.4k to 11.8k after a
+  project-level deny of `claude-code-remote` and `Claude_Browser`), where to deny (browser per
+  project in a git-ignored `.claude/settings.local.json`, the remote server at user level, since a
+  user-level deny cannot be re-allowed per project), what the remote deny loses, that the plugin's
+  agents already exclude both servers, a paste-ready prompt and how to undo it.
+- Note 17: `SKILL.md` step 2 now batches only unresolved decisions once no ready phase is left,
+  and one hinging on an open one waits a round or is conditional (17,599 of 17,600 characters);
+  **Asking the batch** opens with one batch per round. The living-plan skill asks "in batches",
+  one per round.
+- Note 18: `owner-decisions.md` **Asking the batch**: a deferred decision stays visible as its own
+  line (`D4 sonraki turda (D3'e bağlı)`), also in the template.
+- Note 19: a conditional names its condition by item number and D id (`1/D3 = A ise: ...`) and
+  lapses to the next batch when the answer fails it; answers may use the item number or the D id.
+- Note 20: a re-asked unresolved or conflicting Decided entry goes in with a recommendation, so a
+  bare `evet` covers it.
+- Note 21: the README's three "one batch" lines now say batches, a later round for dependent ones,
+  and that a bare `evet` accepts every recommendation.
+
+Tests: `hooks/test_text_rules.py` pins the new texts, the README wording and the doc (prompt fence,
+undo line, no personal paths or emails).
+
+Left: the context-cost numbers come from one setup; whether `SendMessage` still delivers with the
+remote server denied is untested.

@@ -3,9 +3,11 @@
 `owner-decisions.md` Plan records rule for owner words quoted in `Rulings`; and 0.9.31's: the
 reviewer's one-pass validation and diff reading, and the orchestration rules for
 environment-gated validation, exclusive resources, integrations and reviewer resumes;
-and 0.9.35's dispatch fit check; and 0.9.37's question rounds.
+and 0.9.35's dispatch fit check; and 0.9.37's question rounds, with 0.9.40's deferred and
+conditional items; and 0.9.40's context-cost doc.
 python3 -m unittest discover -s <this folder>"""
 import os
+import re
 import unittest
 
 from test_manager_compaction import manager_texts
@@ -235,16 +237,83 @@ class QuestionRoundsTest(unittest.TestCase):
                        '"Evet" derseniz hepsi önerdiğim gibi olur;'):
             self.assertIn(needle, text)
 
+    def test_deferred_conditional_and_reasked_items(self):
+        """0.9.40: a deferred decision shows in the batch, a conditional names item and D id and
+        lapses when its condition fails, answers may use either, and a re-asked unresolved
+        Decided entry carries a recommendation; the skill's step 2 allows a later round."""
+        texts = manager_texts()
+        text = texts["owner-decisions.md"]
+        for needle in ("an answer may use the item number or the D id (`1A` or `D3A`).",
+                       "A deferred decision stays visible in the batch as a line of its own "
+                       "(`D4 sonraki turda (D3'e bağlı)`).",
+                       "A conditional names its condition by item number and D id "
+                       "(`1/D3 = A ise: ...`); when the answer fails that condition, the "
+                       "conditional lapses and is asked again in the next batch.",
+                       "D4 sonraki turda (D3'e bağlı).",
+                       "2. D5 — 1/D3 = A ise: <soru>",
+                       "It goes in with a recommendation like every other item, so a bare "
+                       "`evet` covers it too."):
+            self.assertIn(needle, text)
+        self.assertIn("One batch per round, when no ready phase is left (a decision deferred "
+                      "below comes in the next round); only unresolved decisions.", text)
+        self.assertIn("2. With no ready phase left (or at a checkpoint the owner chose), batch "
+                      "only unresolved decisions; one hinging on an open one waits a round or is "
+                      "conditional.", texts["SKILL.md"])
+        self.assertNotIn("Ask the whole batch once", texts["SKILL.md"])
+
+    def test_readme_mentions_rounds(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(AGENTS))),
+                            "README.md")
+        with open(path, encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        for gone in ("the open decisions are asked in one batch",
+                     "asks you its questions in one batch", "(asked as one batch)"):
+            self.assertNotIn(gone, text)
+        for needle in ("waits for a later round), and a bare `evet` (yes) accepts every "
+                       "recommendation.",
+                       "(asked in batches, a later round for dependent ones; a bare `evet` "
+                       "accepts every recommendation)",
+                       "[`docs/context-cost.md`](docs/context-cost.md)"):
+            self.assertIn(needle, text)
+
     def test_living_plan_questions(self):
         path = os.path.join(os.path.dirname(AGENTS), "skills", "living-plan", "SKILL.md")
         with open(path, encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
-        for needle in ("with your best guess for each, worded so a yes confirms it.",
+        self.assertNotIn("**in one batch**", text)
+        for needle in ("**in batches**, one per round, numbered,",
+                       "with your best guess for each, worded so a yes confirms it.",
                        "A question whose answer depends on another one still open in the batch "
                        "waits for the next round, or is asked as conditional on your guess;",
                        "a fact you are still looking up holds only the questions that need it, "
                        "so ask the rest now."):
             self.assertIn(needle, text)
+
+
+class ContextCostDocTest(unittest.TestCase):
+    """0.9.40: `docs/context-cost.md` holds the paste-ready deny prompt in a four-backtick fence
+    and the undo line, and no personal path or email."""
+
+    def test_doc(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(AGENTS))),
+                            "docs", "context-cost.md")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        fence = re.search(r"^````\n(.*?)^````$", text, re.S | re.M)
+        self.assertIsNotNone(fence)
+        for needle in ("Apply MCP deny rules for my Claude Code setup.",
+                       "<the folder that holds my repositories>", '<list, or "none">',
+                       '"mcp__claude-code-remote"', "check-ignore -q",
+                       'End with one line: "Takes effect in new sessions; open sessions keep '
+                       'their tools."'):
+            self.assertIn(needle, fence.group(1))
+        flat = " ".join(text.split())
+        self.assertIn("To undo: delete the deny entries (or the project's "
+                      "`.claude/settings.local.json` file). It takes effect in new sessions;",
+                      flat)
+        for bad in ("/home/", "/Users/", "C:\\Users"):
+            self.assertNotIn(bad, text)
+        self.assertIsNone(re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text))
 
 if __name__ == "__main__":
     unittest.main()

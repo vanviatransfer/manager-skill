@@ -43,7 +43,8 @@ When the owner answers, the next landing PR moves the entry from "Open owner dec
 **Valid** = on the default branch, in "Decided", not also still listed under Open, with the owner's
 quoted words and a date. Anything else — missing quote or date, the same D under both lists, two
 different answers — is **unresolved**: don't act on either version; put it in the final batch and
-show the conflict in one line. A valid Decided entry is never asked again.
+show the conflict in one line. It goes in with a recommendation like every other item, so a bare
+`evet` covers it too. A valid Decided entry is never asked again.
 
 A decision that unblocks a phase a brake had blocked: **Brakes** says how that phase's counts
 restart.
@@ -65,21 +66,26 @@ unpushed work), the final report is the record instead; say so.
 
 ## Asking the batch
 
-Once, at the end, when no ready phase is left; only unresolved decisions. In the owner's language
-(Turkish by default), numbered so the owner can answer in one message. A decision whose options
-depend on another one still open in this batch waits for the next batch, or is asked as
-conditional on your recommendation (`D3 = A ise: ...`). A bare yes (`evet`) accepts every
-recommendation.
+One batch per round, when no ready phase is left (a decision deferred below comes in the next
+round); only unresolved decisions. In the owner's language (Turkish by default), numbered so the
+owner can answer in one message; an answer may use the item number or the D id (`1A` or `D3A`).
+A decision whose options depend on another one still open in
+this batch waits for the next batch, or is asked as conditional on your recommendation
+(`D3 = A ise: ...`). A deferred decision stays visible in the batch as a line of its own
+(`D4 sonraki turda (D3'e bağlı)`). A conditional names its condition by item number and D id
+(`1/D3 = A ise: ...`); when the answer fails that condition, the conditional lapses and is asked
+again in the next batch. A bare yes (`evet`) accepts every recommendation.
 
 ```
 Devam etmek için <k> karar gerekiyor. Önerim köşeli parantezde.
 
 1. D3 — <soru>  [A: <kısa>]
    A: <seçenek — sonucu>  B: <seçenek — sonucu>
-2. D4 — <soru>  [B: <kısa>]
+2. D5 — 1/D3 = A ise: <soru>  [B: <kısa>]
    ...
+D4 sonraki turda (D3'e bağlı).
 
 Bu kararları bekleyen fazlar: <ids>. Diğer tüm fazlar tamamlandı veya engelli (nedenleri yukarıda).
-"Evet" derseniz hepsi önerdiğim gibi olur; "1A 2B" gibi yanıtlayabilir ya da kendi tercihinizi
-yazabilirsiniz.
+"Evet" derseniz hepsi önerdiğim gibi olur; "1A 2B" ya da "D3A D5B" gibi yanıtlayabilir ya da kendi
+tercihinizi yazabilirsiniz.
 ```
