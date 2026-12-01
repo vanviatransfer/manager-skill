@@ -704,6 +704,12 @@ class LightReviewTierTest(unittest.TestCase):
                       "records` `none` or only a batched phase's own `done` status and merge "
                       "change-log lines (`references/dispatch.md`): a plan-only or setup PR, or "
                       "one carrying an owner record, never takes the light gate;", self.round)
+        # Fix round 3: the light gate never replaces a re-review.
+        self.assertIn("- the phase had no earlier review round (no ledger line for it except "
+                      "`INTEGRATE`): a phase that had a review, a \"no review\" round or a `not "
+                      "run` round always gets a fresh reviewer;", self.round)
+        self.assertIn("doesn't match Plan records exactly (placeholders filled)",
+                      self.texts["reviewer-brief.md"])
         # Fix round 2 (N3): no other plan edit rides a light check.
         self.assertIn("- the diff's living-plan edits are only this phase's status line and the "
                       "`Plan records` lines (any other plan edit, e.g. a later phase's scope or "
@@ -804,6 +810,9 @@ class LightReviewTierTest(unittest.TestCase):
                      "phases.",
                      "Name the merge in the phase report to the owner."):
             self.assertIn(rule, dispatch, rule)
+        # Fix round 3 (N2): every merged phase is ready.
+        self.assertIn("Each merged phase must be ready (**Phases and scheduling**: not blocked by "
+                      "an open decision, its dependencies done).", dispatch)
         self.assertIn("**Series mode** and the **Batched phase**.", dispatch)
         plan = " ".join(read(os.path.join(SKILLS, "living-plan", "SKILL.md")).split())
         self.assertIn("Tiny changes (copy, markup, a one-line fix) are never their own phase: fold "

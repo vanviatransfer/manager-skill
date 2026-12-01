@@ -2748,4 +2748,10 @@ diff's living-plan edits are only this phase's status line and the `Plan records
 when a Worktree dir is given, else the failure counts against the current diff
 (`brief-light-range.md`).
 
+Fix round 3: a gate bullet: the phase had no earlier review round (no ledger line but
+`INTEGRATE`), so the light check never replaces a re-review (`review-round.md`); reviewer-brief's
+Plan records rule reads "exactly (placeholders filled)" (1479 -> 1481 of 1481 words); each merged
+phase of a batch must be ready (`dispatch.md`); README lists the plan-edit and no-earlier-round
+conditions.
+
 Not verified at runtime: no manager run has used the light tier, the batch or the audit yet.

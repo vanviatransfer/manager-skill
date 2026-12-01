@@ -25,6 +25,8 @@ checks, the brake, two retries, the ledger, the notes, the run-end audit.
   plan-only or setup PR, or one carrying an owner record, never takes the light gate;
 - the diff's living-plan edits are only this phase's status line and the `Plan records` lines
   (any other plan edit, e.g. a later phase's scope or acceptance → a normal review);
+- the phase had no earlier review round (no ledger line for it except `INTEGRATE`): a phase that
+  had a review, a "no review" round or a `not run` round always gets a fresh reviewer;
 - the phase is `Risk: standard`.
 
 Any miss, or any doubt → a normal review. You read the diff and the validation result yourself.

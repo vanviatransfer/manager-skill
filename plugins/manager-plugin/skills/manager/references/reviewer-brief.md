@@ -95,8 +95,8 @@ what is already a blocker above (out-of-scope code stays a blocker). They go to 
 or to a later phase only if its scope covers that file.
 Always blockers: an edit to this phase's own objective, scope, risk, acceptance or validation not
 required by a Ruling; a change to plan decisions (Open or Decided), binding decisions, other phases'
-status lines or the model-strategy record that doesn't match Plan records exactly (`unknown
-(resumed)`: any such change).
+status lines or the model-strategy record that doesn't match Plan records exactly (placeholders
+filled) (`unknown (resumed)`: any such change).
 
 **Validate independently:** run every validation command the plan and project require at the
 candidate (with a `Code map` command, `<code map> check` too, except for a plan-only PR: stale is a

@@ -272,7 +272,9 @@ against run records, not measurements):
   changed file is a light file (docs, markup, locale data; the same list the worker's `Review:`
   line uses), no test file was deleted, validation is green at the candidate (the implementer's
   report, plus CI check-runs where the project has CI), the dispatch carried no plan change,
-  setup or owner record (a plan-only PR never qualifies) and the phase is `Risk: standard`; any
+  setup or owner record (a plan-only PR never qualifies), the diff's plan edits are only the
+  phase's status line and those records, the phase had no earlier review round (no ledger line
+  but `INTEGRATE`) and the phase is `Risk: standard`; any
   doubt means a normal review. `CLAUDE.md`, `AGENTS.md` and anything under `.claude/` are never
   light files. Its ledger line keeps the standard shape:
   `review-ledger <run-id> round <k>: PASS (light check) at <sha>; blockers: none`. The next full
