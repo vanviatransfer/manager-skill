@@ -7,7 +7,7 @@ Usage:
   plan.py phase ID    print the section of phase ID with the constraints, the model-strategy
                       record, the binding decisions, the `## Phases` preamble and the open
                       owner decisions, in the plan's order; exit 1, with a line on standard
-                      error, if the plan has no section for ID
+                      error, if the plan has no section for ID (nor a table row, below)
 
 The plan is read from standard input and neither command takes a path, so a phase is read from the
 plan as a commit has it, never from a working tree:
@@ -23,6 +23,12 @@ the manager's briefs splits it, so what `check` accepts is what both reads print
 phase prints the sections whose heading starts with `## Constraints`, `## Model strategy`,
 `## Binding decisions` or `## Open owner decisions`, the lines from `## Phases` up to the first
 `### ` heading, and every section whose heading starts with `### <ID>.`, each line as it is.
+A plan that keeps its phases as rows of a markdown table (an execution queue whose first cell is
+the phase id) has no such section: only then, phase prints instead the sections above but the
+`## Phases` preamble, and of each table (consecutive lines starting with `|`) with a row whose
+first cell is ID (spaces, backticks and `**` stripped), its header row, its separator row and
+those rows, in the plan's order; exit 0 as for a section. check does not read tables: such a
+plan is still reported as having no phase.
 
 check reports as errors:
 - no phase, or a `### ` heading under `## Phases` that is not `### <id>. <title>` (an id has no
@@ -66,6 +72,7 @@ PLACEHOLDER = re.compile(r"%s|(?<![\w/.-])(?:TODO|TBD)(?![\w/-]|\.\w)|\?\?\?|NEE
                          % SLOT.pattern)
 CODE = re.compile(r"`[^`]*`")
 PIPED = re.compile(r"(?<!\|)\|(?![|&])\s*(tail|head|grep|less|tee)\b")
+SEPARATOR = re.compile(r"\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*")  # a table's `| --- | :-: |` row
 
 
 def phase(lines, wanted):
@@ -81,6 +88,39 @@ def phase(lines, wanted):
         if named or preamble or section:
             kept.append(line)
     return kept, found
+
+
+def cell(line):
+    """A table row's first cell, without spaces, backticks and `**`."""
+    text = line.strip()
+    return text[1:].split("|")[0].replace("`", "").replace("**", "").strip()
+
+
+def table_rows(lines, wanted):
+    """(the lines `phase` prints for a plan whose phases are table rows, whether a row of the
+    wanted phase is among them): the printed sections but the `## Phases` preamble, and of each
+    table with such a row its header, its separator and those rows."""
+    picked, found, named, start = set(), False, False, None
+    for number, line in enumerate(lines + [""]):
+        if line.startswith("## "):
+            named = line.startswith(PRINTED)
+        elif line.startswith("### "):
+            named = False
+        if named and number < len(lines):
+            picked.add(number)
+        if line.lstrip().startswith("|"):
+            start = number if start is None else start
+            continue
+        if start is not None:
+            rows = [at for at in range(start + 1, number) if cell(lines[at]) == wanted
+                    and not (at == start + 1 and SEPARATOR.fullmatch(lines[at].strip()))]
+            if rows:
+                found = True
+                head = [start] + ([start + 1] if start + 1 < number
+                                  and SEPARATOR.fullmatch(lines[start + 1].strip()) else [])
+                picked.update(head + rows)
+        start = None
+    return [lines[at] for at in sorted(picked)], found
 
 
 def sections(lines):
@@ -226,6 +266,9 @@ def main(argv=None):
         lines.pop()
     if args.command == "phase":
         kept, found = phase(lines, args.id)
+        if not found:
+            rows, found = table_rows(lines, args.id)
+            kept = rows if found else kept
         write(sys.stdout, kept)
         if not found:
             write(sys.stderr, ["plan.py: no `### %s.` section in the plan on standard input"

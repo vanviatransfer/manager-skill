@@ -80,6 +80,7 @@ With `--tools`, each agent's lines (`usage`, then `streaks` if asked) are follow
 context went (off by default):
 
   tools | agent | tool | calls | result chars | errors | carried chars
+  bash | agent | program | calls | result chars | carried chars
   reads | agent | Read calls | distinct files | re-reads unchanged | bash reads | bash read chars |
     bash re-reads unchanged
   map | agent | map queries | other map calls | searches
@@ -90,7 +91,7 @@ context went (off by default):
 (`carried chars`, `bash reads` and `bash read chars` are new in plugin 0.9.24, which also
 changed the order of the `tools` lines; the lines had no consumer. `bash re-reads unchanged` is
 new in 0.9.30, a trailing field: the fields before it are unchanged. The `waits` line is new in
-0.9.41.)
+0.9.41. The `bash` lines are new in 0.9.49.)
 
 - tools: one line per tool the agent called, the most carried characters first (then the most
   result characters, the most calls, by name); none for an agent that called none. result
@@ -106,6 +107,15 @@ new in 0.9.30, a trailing field: the fields before it are unchanged. The `waits`
   compaction not recorded) is not seen: the result counts as carried to the agent's end, so the
   figure is an upper bound there. Characters
   re-read from the cache cost less than new ones; this counts characters, not price.
+- bash (since plugin 0.9.49): the agent's Bash calls by program, one line each, after its `tools`
+  lines: the first word of the first simple command (as `pieces` splits it: after leading
+  `VAR=value` assignments, `timeout`, `env`, `sudo`, `nohup`, `command`, `exec` and `xargs`, a
+  leading `cd ...` command ended by `&&` or `;` and leading redirections skipped), its base name
+  (`cd x && /usr/bin/pytest -q | tail`: `pytest`; no word: `unknown`); calls, result chars and
+  carried chars as on the `tools` lines. The most carried characters first (then result
+  characters, calls, name); the first 10 programs get a line of their own, the rest one `other`
+  line with their sums. None for an agent without a Bash call. The program's name is printed,
+  never the command.
 - reads: the Read calls, the distinct paths they read, and the re-reads unchanged: a Read of a
   path with the same offset and limit as an earlier Read by this agent that did not fail, with no
   Edit, MultiEdit, Write or NotebookEdit call (failed or not) of that path by this agent between
@@ -268,9 +278,9 @@ With `--after-green`, after them (off by default):
   `$(mktemp -d)` too, judged as written) and under-counts (a script file that writes, `bash -c
   '...'`, `find -exec sed -i`, `git checkout`, `git restore`, `rm`).
 
-The order after each `usage` line: `streaks`, `errors`, the `tools` lines, `reads`, `map`,
-`waits`, `prefix`, `after green`, each only with its flag. `--since` bounds them all; each is
-`unknown` for a transcript that can't be read.
+The order after each `usage` line: `streaks`, `errors`, the `tools` lines, the `bash` lines,
+`reads`, `map`, `waits`, `prefix`, `after green`, each only with its flag. `--since` bounds them
+all; each is `unknown` for a transcript that can't be read.
 
 A value that can't be read is `unknown`: every value of a missing transcript, the role without a
 `.meta.json`, the resumes and seconds of a transcript without timestamps.
@@ -1245,10 +1255,14 @@ def counted(events):
     return names, before
 
 
-def carried(events):
+def carried(events, group=None):
     """{tool: carried chars}: each counted result's characters times the requests after it,
-    up to the first compaction that did not preserve its record (see `--tools`)."""
+    up to the first compaction that did not preserve its record (see `--tools`). With `group`,
+    a function of a call event to its group's name or None (not counted), by that group."""
     names, before = counted(events)
+    if group is not None:
+        names = {e["id"]: group(e) for e in events if e["kind"] == "call"}
+        names = {key: name for key, name in names.items() if name is not None}
     marks = [i for i, event in enumerate(events) if event["kind"] == "compact"]
     held = {}
     for at, event in enumerate(events):
@@ -1257,9 +1271,57 @@ def carried(events):
         # The compactions after it, in order, until one that dropped it: no scan of the events.
         stop = next((marks[j] for j in range(bisect.bisect_right(marks, at), len(marks))
                      if event["uuid"] not in events[marks[j]]["kept"]), len(events))
-        name = tag(names[event["id"]])
+        name = names[event["id"]] if group is not None else tag(names[event["id"]])
         held[name] = held.get(name, 0) + event["chars"] * (before[stop] - before[at + 1])
     return held
+
+
+BASH_TOP = 10  # programs with a `bash` line of their own; the rest share the `other` line
+
+
+def program(event):
+    """A Bash call's program: the first word of its first simple command as `pieces` finds it
+    (after leading assignments, `timeout` and `WRAPPERS`), its base name, a leading `cd ...`
+    command ended by `&&` or `;` and leading redirections skipped (`cd x && pytest`, `> o.log
+    pytest`: `pytest`); `unknown` without one. Not a Bash call: None."""
+    command = event["input"].get("command")
+    if event["name"] != "Bash" or not isinstance(command, str):
+        return None
+    found = pieces(command)
+    while len(found) > 1 and found[0][0][:1] == ["cd"] and found[0][2] in ("&&", ";"):
+        found = found[1:]
+    run = found[0][0] if found else []
+    while run:  # `> o.log 2>&1 pytest`: `>` and `o.log`, `2`, `>&` and `1`
+        if run[0].isdigit() and len(run) > 1 and redirection(run[1]):
+            run = run[1:]
+        elif redirection(run[0]):
+            run = run[2:]
+        else:
+            break
+    return tag(os.path.basename(run[0])) if run else "unknown"
+
+
+def bash_lines(agent, events):
+    """The `bash` lines: the agent's Bash calls by program, the most carried characters first
+    (then result characters, calls, name), the first BASH_TOP, then `other` for the rest."""
+    if events is None:
+        return [" | ".join(["bash", tag(agent)] + ["unknown"] * 4)]
+    names = {e["id"]: program(e) for e in events if e["kind"] == "call"}
+    by = {}
+    for event in events:
+        name = names.get(event["id"]) if event["kind"] in ("call", "result") else None
+        if name:
+            entry = by.setdefault(name, [0, 0])
+            entry[0 if event["kind"] == "call" else 1] += \
+                1 if event["kind"] == "call" else event["chars"]
+    held = carried(events, program)
+    order = sorted(by, key=lambda n: (-held.get(n, 0), -by[n][1], -by[n][0], n))
+    rows = [(n, by[n][0], by[n][1], held.get(n, 0)) for n in order[:BASH_TOP]]
+    rest = order[BASH_TOP:]
+    if rest:
+        rows.append(("other", sum(by[n][0] for n in rest), sum(by[n][1] for n in rest),
+                     sum(held.get(n, 0) for n in rest)))
+    return [" | ".join(["bash", tag(agent)] + [str(v) for v in row]) for row in rows]
 
 
 def prefix_line(agent, events):
@@ -1779,8 +1841,9 @@ def main(argv=None):
                          "`errors` line: errors, distinct signatures, repeats")
     ap.add_argument("--tools", action="store_true",
                     help="after each agent's lines, its `tools` lines (calls, result characters "
-                         "errors and carried characters by tool), a `reads` line, a `map` line "
-                         "and a `waits` line")
+                         "errors and carried characters by tool), `bash` lines (the same by "
+                         "Bash program, top 10 and `other`), a `reads` line, a `map` line and a "
+                         "`waits` line")
     ap.add_argument("--prefix", action="store_true",
                     help="after each agent's lines, a `prefix` line: its first request's input "
                          "tokens, all its requests' and the first one's share")
@@ -1798,7 +1861,8 @@ def main(argv=None):
             print(streak_line(row[0], streaks(files, args.since)))
             print(error_line(row[0], events))
         if args.tools:
-            for line in tool_lines(row[0], tools(files, args.since), events):
+            found = tool_lines(row[0], tools(files, args.since), events)
+            for line in found[:-2] + bash_lines(row[0], events) + found[-2:]:  # reads, map
                 print(line)
             print(waits_line(row[0], events))
         if args.prefix:

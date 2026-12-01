@@ -4414,8 +4414,8 @@ def main(argv=None):
     except BrokenPipeError:  # the reader stopped: no traceback, exit 0
         try:
             os.dup2(os.open(os.devnull, os.O_WRONLY), stdout.fileno())
-        except (OSError, ValueError, io.UnsupportedOperation):
-            pass
+        except (OSError, ValueError, AttributeError, io.UnsupportedOperation):
+            pass  # AttributeError: stdout was None (nothing to point at the null device)
         return 0
     finally:
         sys.stdout = stdout

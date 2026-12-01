@@ -774,6 +774,7 @@ class ToolsTest(Fixture):
         self.assertEqual(lines(SESSION, "zz", "--tools"), [
             "usage | zz | unknown" + UNKNOWN,
             "tools | zz | unknown | unknown | unknown | unknown | unknown",
+            "bash | zz | unknown | unknown | unknown | unknown",
             "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
             "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8])
 
@@ -782,7 +783,8 @@ class ToolsTest(Fixture):
                                           failing(30, "x3")))
         self.assertEqual(lines(SESSION, "t1", "--tools", "--streaks")[1:], [
             "streaks | t1 | 1 | 3 | Bash", "errors | t1 | 3 | 1 | 2 | 0",
-            "tools | t1 | Bash | 3 | 51 | 3 | 0", "reads | t1 | 0 | 0 | 0 | 0 | 0 | 0",
+            "tools | t1 | Bash | 3 | 51 | 3 | 0", "bash | t1 | make | 3 | 51 | 0",
+            "reads | t1 | 0 | 0 | 0 | 0 | 0 | 0",
             "map | t1 | 0 | 0 | 0", "waits | t1" + QUIET])
 
     def test_calls_chars_errors_most_chars_first(self):
@@ -868,11 +870,11 @@ class ToolsTest(Fixture):
             bash(30, "b1", "rg x", "12345")))
         for since, expected in (
                 (stamp(0), ["tools | t1 | Read | 2 | 6 | 0 | 0",
-                            "tools | t1 | Bash | 1 | 5 | 0 | 0",
+                            "tools | t1 | Bash | 1 | 5 | 0 | 0", "bash | t1 | rg | 1 | 5 | 0",
                             "reads | t1 | 2 | 1 | 1 | 0 | 0 | 0", "map | t1 | 0 | 0 | 1",
                             "waits | t1" + QUIET]),
                 (stamp(15), ["tools | t1 | Bash | 1 | 5 | 0 | 0",
-                             "tools | t1 | Read | 1 | 3 | 0 | 0",
+                             "tools | t1 | Read | 1 | 3 | 0 | 0", "bash | t1 | rg | 1 | 5 | 0",
                              "reads | t1 | 1 | 1 | 0 | 0 | 0 | 0", "map | t1 | 0 | 0 | 1",
                              "waits | t1" + QUIET]),
                 (stamp(31), [  # only b1's result: not counted
@@ -1224,12 +1226,14 @@ class MeasureTest(Fixture):
         self.assertEqual(lines(SESSION, "m1", *flags)[1:], [
             "streaks | m1 | 0 | 0 | none", "errors | m1 | 2 | 1 | 1 | 3",
             "tools | m1 | Edit | 3 | 10 | 2 | 32", "tools | m1 | Bash | 1 | 2 | 0 | 2",
-            "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0", "waits | m1" + QUIET,
+            "bash | m1 | python3 | 1 | 2 | 2", "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0",
+            "map | m1 | 0 | 0 | 0", "waits | m1" + QUIET,
             "prefix | m1 | 100 | 1500 | 33.3", "after green | m1 | 4 of 5 | 1 | 0 | 50 | 500"])
         self.assertEqual(lines(SESSION, "m1", *flags, "--since", stamp(3))[1:], [
             "streaks | m1 | 0 | 0 | none", "errors | m1 | 1 | 1 | 0 | 0",
             "tools | m1 | Edit | 2 | 6 | 1 | 16", "tools | m1 | Bash | 1 | 2 | 0 | 2",
-            "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0", "map | m1 | 0 | 0 | 0", "waits | m1" + QUIET,
+            "bash | m1 | python3 | 1 | 2 | 2", "reads | m1 | 0 | 0 | 0 | 0 | 0 | 0",
+            "map | m1 | 0 | 0 | 0", "waits | m1" + QUIET,
             "prefix | m1 | 200 | 1400 | 57.1", "after green | m1 | 3 of 4 | 1 | 0 | 50 | 500"])
 
     def test_unknown_transcript_all_flags(self):
@@ -1239,6 +1243,7 @@ class MeasureTest(Fixture):
             "streaks | zz | unknown | unknown | unknown",
             "errors | zz | unknown | unknown | unknown | unknown",
             "tools | zz | unknown | unknown | unknown | unknown | unknown",
+            "bash | zz | unknown | unknown | unknown | unknown",
             "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
             "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8,
             "prefix | zz | unknown | unknown | unknown", "after green | zz | unknown"])
@@ -1911,6 +1916,64 @@ class Release0945Test(Fixture):
                 reply(4, "t1", "ok"), ask(5, "q3", 300, 30),
                 flag="--after-green", kind="after green", name=name)
             self.assertEqual(len(out), 1, (command, out))
+
+
+class Release0949Test(Fixture):
+    """Plugin 0.9.49: `--tools` groups each agent's Bash calls by program in `bash` lines."""
+
+    def bash(self, *groups, name="h1"):
+        self.agent(self.new, name, "manager-plugin:worker", groups)
+        return [line for line in lines(SESSION, name, "--tools")
+                if line.startswith("bash ")]
+
+    def test_by_program_after_assignments_cd_and_redirections(self):
+        out = self.bash(
+            other(0),
+            ask(1, "q1", 100, 10, ("b1", "Bash", {"command": "A=1 B=2 pytest -q | tail -3"})),
+            reply(2, "b1", "x" * 10),
+            ask(3, "q2", 100, 10, ("b2", "Bash", {"command": "cd /w && /usr/bin/pytest -x"}),
+                ("b3", "Bash", {"command": "> o.log 2>&1 git status"})),
+            reply(4, "b2", "y" * 4), reply(4, "b3", "z" * 50),
+            ask(5, "q3", 100, 10, ("g1", "Grep", {"pattern": "secret"})),
+            reply(6, "g1", "w" * 99),
+            ask(7, "q4", 100, 10))
+        # carried: b1 by q2, q3, q4 (30); b2 by q3, q4 (8); b3 by q3, q4 (100)
+        self.assertEqual(out, ["bash | h1 | git | 1 | 50 | 100",
+                               "bash | h1 | pytest | 2 | 14 | 38"])
+        self.assertNotIn("secret", "".join(lines(SESSION, "h1", "--tools")))
+
+    def test_after_the_tools_lines_and_none_without_bash(self):
+        self.agent(self.new, "h2", None, (bash(10, "b1", "ls -la", "abc"),))
+        out = lines(SESSION, "h2", "--tools")
+        self.assertEqual(out[1:4], ["tools | h2 | Bash | 1 | 3 | 0 | 0",
+                                    "bash | h2 | ls | 1 | 3 | 0",
+                                    "reads | h2 | 0 | 0 | 0 | 0 | 0 | 0"])
+        self.assertEqual(self.bash(reading(10, "r1", "/a.py", "x"), name="h3"), [])
+
+    def test_top_ten_then_other(self):
+        groups = [other(0)]
+        for n in range(13):  # prog0 is carried most ... prog12 least
+            key = "b%d" % n
+            groups += [ask(1 + 2 * n, "q%d" % n, 100, 10,
+                           (key, "Bash", {"command": "prog%d arg" % n})),
+                       reply(2 + 2 * n, key, "x" * (100 - n))]
+        groups.append(ask(40, "qz", 100, 10))
+        out = self.bash(*groups)
+        self.assertEqual([line.split(" | ")[2] for line in out],
+                         ["prog%d" % n for n in range(10)] + ["other"])
+        rest = [(100 - n, (100 - n) * (13 - n)) for n in (10, 11, 12)]
+        self.assertEqual(out[-1], "bash | h1 | other | 3 | %d | %d"
+                         % (sum(r[0] for r in rest), sum(r[1] for r in rest)))
+
+    def test_program_names(self):
+        for command, name in (("cd /x && git status", "git"), ("cd a; ls", "ls"),
+                              ("timeout 60 python3 x.py", "python3"), ("sudo -u a ls", "ls"),
+                              ("(cd a && pytest)", "pytest"), ("2>&1 make", "make"),
+                              ("", "unknown"), ("cd /x", "cd"), (">", "unknown")):
+            self.assertEqual(usage.program({"name": "Bash", "input": {"command": command}}),
+                             name, command)
+        self.assertIsNone(usage.program({"name": "Read", "input": {"command": "ls"}}))
+        self.assertIsNone(usage.program({"name": "Bash", "input": {}}))
 
 
 if __name__ == "__main__":

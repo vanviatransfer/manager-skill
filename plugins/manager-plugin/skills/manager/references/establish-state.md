@@ -1,8 +1,8 @@
 # Establishing state
 
 Read by the manager skill at step 0, at the start of every run (a new session included) and again
-after a compaction: the detail of its items 1, 3 and 5. Item 3's rules-files list is read again
-when loop step 1 or step 2 lists the rules files again.
+after a compaction: the detail of its items 1, 3 and 5, and the run-start context check. Item 3's
+rules-files list is read again when loop step 1 or step 2 lists the rules files again.
 
 ## Item 1: the plugin copy and the retro switch
 
@@ -23,6 +23,27 @@ ls "${CLAUDE_SKILL_DIR}/references"
   missing one means an incomplete plugin copy (environment failure: report it). A listing that
   fails as a whole (a sandboxed shell that can't read the plugin's folder) settles nothing: look
   for those files with Glob instead.
+
+## Run start: the context check
+
+At the start of a run only, after item 1 and before item 6 (the model-strategy gate) and any
+dispatch; never after a compaction or on resume of the same run. One Bash call:
+
+```
+<python> "${CLAUDE_SKILL_DIR}/scripts/context_watch.py" --start <session id>
+```
+
+`<python>` as `code-map-check.md` picks it; `<session id>`: this session's id, the name of the
+**Run marker** file. It prints `start context | first <n> | latest <n> | growth <n> | over|under
+40000`: the input tokens of this session's first request (its own floor: system prompt, tools,
+skills), of its latest, and the growth between them; the threshold is the script's `GROWTH`
+constant, 40,000 tokens. `over` → ask the owner once, in their language, before the gate, with
+your recommendation: start the run in a fresh session (the owner gives the same request there),
+or run `/compact` first, or continue here; the reason in one clause: every orchestrator request
+re-reads the whole context. `under`, no output, or an error → say nothing and continue (it fails
+open). Working-notes line (written with the others at the gate): `Start context: first <n>,
+latest <n>, growth <n>; owner: <choice | not asked>`. A fresh session or `/compact` chosen → stop
+here; the run starts again there or after the compaction (then without this check).
 
 ## Item 3: the project rules and the plan
 

@@ -486,5 +486,83 @@ class ContextWatchHookTest(unittest.TestCase):
                       "`MANAGER_CONTEXT_BUDGET`", " ".join(script.split()))
 
 
+def stamped(key, prompt, at, tool="Bash"):
+    """A request of `prompt` input tokens (most read from the cache), stamped at second `at`."""
+    record = request(key, 2, prompt - 502, 500, 40, tool=tool)
+    record["timestamp"] = "2026-01-01T09:%02d:%02d.000Z" % divmod(at, 60)
+    return record
+
+
+class StartContextTest(unittest.TestCase):
+    """`context_watch.py --start SESSION_ID`: the session's first request's input tokens, its
+    latest one's and the growth, over or under GROWTH; nothing when it can't tell."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(portability.rmtree, self.tmp)
+        self.config = os.path.join(self.tmp, "config")
+        self.folder = os.path.join(self.config, "projects", "-work")
+        os.makedirs(self.folder)
+        self.env = dict(ENV, CLAUDE_CONFIG_DIR=self.config)
+
+    def transcript(self, *records, folder=None, name=SESSION):
+        with open(os.path.join(folder or self.folder, name + ".jsonl"), "w", encoding="utf-8",
+                  newline="\n") as fh:
+            for record in records:
+                fh.write(record if isinstance(record, str) else json.dumps(record) + "\n")
+
+    def start(self, session=SESSION):
+        p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "context_watch.py"),
+                            "--start", session], capture_output=True, text=True, env=self.env)
+        self.assertEqual((p.returncode, p.stderr), (0, ""))
+        return p.stdout
+
+    def test_first_latest_growth_above_the_threshold(self):
+        self.assertEqual(context_watch.GROWTH, 40000)
+        self.transcript("not json\n", RETURNED, stamped("m1", 85000, 1), stamped("m1", 85000, 2),
+                        stamped("m2", 100000, 3), RETURNED, stamped("m3", 146437, 4))
+        self.assertEqual(self.start(), "start context | first 85000 | latest 146437 | "
+                                       "growth 61437 | over 40000\n")
+
+    def test_at_or_below_the_threshold(self):
+        self.transcript(stamped("m1", 85000, 1), stamped("m2", 125000, 2))
+        self.assertEqual(self.start(), "start context | first 85000 | latest 125000 | "
+                                       "growth 40000 | under 40000\n")
+        self.transcript(stamped("m1", 85000, 1))
+        self.assertEqual(self.start(), "start context | first 85000 | latest 85000 | "
+                                       "growth 0 | under 40000\n")
+
+    def test_a_session_in_two_project_folders(self):
+        moved = os.path.join(self.config, "projects", "-other")
+        os.makedirs(moved)
+        self.transcript(stamped("m3", 90000, 30), stamped("m4", 200000, 40), folder=moved)
+        self.transcript(stamped("m1", 80000, 10), stamped("m2", 95000, 20))
+        self.assertEqual(self.start(), "start context | first 80000 | latest 200000 | "
+                                       "growth 120000 | over 40000\n")
+
+    def test_missing_or_empty_is_silent(self):
+        self.assertEqual(self.start(), "")  # no transcript
+        self.transcript(RETURNED, "not json\n")  # no request
+        self.assertEqual(self.start(), "")
+        for session in ("../x", "a/b", "*", ""):
+            self.assertEqual(self.start(session), "", session)
+        p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "context_watch.py"),
+                            "--start"], capture_output=True, text=True, env=self.env)
+        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, "", ""))
+
+    def test_nothing_is_written(self):
+        self.transcript(stamped("m1", 85000, 1), stamped("m2", 185000, 2))
+        before = snapshot(self.tmp)
+        self.assertIn(" | over 40000", self.start())
+        self.assertEqual(snapshot(self.tmp), before)
+
+    def test_the_manager_runs_it_at_run_start(self):
+        with open(os.path.join(MANAGER, "references", "establish-state.md"),
+                  encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.assertIn('scripts/context_watch.py" --start ', text)
+        self.assertIn("40,000", text)
+
+
 if __name__ == "__main__":
     unittest.main()
