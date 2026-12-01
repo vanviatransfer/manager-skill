@@ -10,7 +10,7 @@ or review: every phase gets a fresh implementer subagent, every candidate SHA a 
 reviewer subagent. One exception: a phase passing the light gate (step 3).
 
 Stay in one continuous turn: dispatch with `run_in_background: false` and wait for each subagent's
-completion notification (fork mode may still run it in the background). A pending subagent is
+completion notification (it may still run in the background). A pending subagent is
 neither a result nor a reason to end the turn; an interim notice is not its report. End the turn
 only as **Stop conditions** says.
 
