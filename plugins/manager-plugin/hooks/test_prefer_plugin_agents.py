@@ -24,6 +24,9 @@ ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTE
            GIT_COMMITTER_EMAIL="t@t", GIT_CONFIG_NOSYSTEM="1", PYTHONDONTWRITEBYTECODE="1")
 
 
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
+
+
 def run(payload):
     data = payload if isinstance(payload, str) else json.dumps(payload)
     p = subprocess.run(["sh", HOOK], input=data.encode(), capture_output=True)
@@ -35,6 +38,7 @@ def spawn(**tool_input):
 
 
 class HookTest(unittest.TestCase):
+    @needs_sh
     def test_general_purpose_is_blocked_with_guidance(self):
         code, err = run(spawn(subagent_type="general-purpose", prompt="fix the bug"))
         self.assertEqual(code, 2)
@@ -42,25 +46,31 @@ class HookTest(unittest.TestCase):
             self.assertIn("manager-plugin:" + agent, err)
         self.assertNotIn("implementer", err)
 
+    @needs_sh
     def test_missing_type_defaults_to_general_purpose(self):
         self.assertEqual(run(spawn(prompt="x", description="d"))[0], 2)
 
+    @needs_sh
     def test_other_agents_pass(self):
         for t in ("manager-plugin:worker", "manager-plugin:implementer", "Explore", "Plan"):
             self.assertEqual(run(spawn(subagent_type=t, prompt="x"))[0], 0, t)
 
+    @needs_sh
     def test_escape_hatch(self):
         p = spawn(subagent_type="general-purpose", prompt="[general-purpose: needs Gmail] x")
         self.assertEqual(run(p)[0], 0)
 
+    @needs_sh
     def test_quoted_text_in_prompt_is_not_the_field(self):
         p = spawn(subagent_type="Explore", prompt='say "subagent_type": "general-purpose"')
         self.assertEqual(run(p)[0], 0)
 
+    @needs_sh
     def test_pretty_printed_input(self):
         data = json.dumps(spawn(subagent_type="general-purpose", prompt="x"), indent=2)
         self.assertEqual(run(data)[0], 2)
 
+    @needs_sh
     def test_null_type_and_name_variants_are_blocked(self):
         self.assertEqual(run(spawn(subagent_type=None, prompt="x"))[0], 2)
         for t in ("General-Purpose", "general_purpose", "GeneralPurpose"):
@@ -71,6 +81,7 @@ class HookTest(unittest.TestCase):
             entry = json.load(fh)["hooks"]["PreToolUse"][0]["hooks"][0]
         self.assertEqual(entry.get("onFailure"), "continue")
 
+    @needs_sh
     def test_unexpected_input_fails_open(self):
         self.assertEqual(run("not json")[0], 0)
         self.assertEqual(run("")[0], 0)
@@ -119,6 +130,7 @@ class CodemapCommitCheckTest(unittest.TestCase):
                            env=self.env)
         return p.returncode, p.stderr.decode()
 
+    @needs_sh
     def test_non_commit_commands_pass(self):
         self.opt_in()
         self.write("src/new.py", "def fresh():\n    pass\n")
@@ -126,12 +138,14 @@ class CodemapCommitCheckTest(unittest.TestCase):
         for cmd in ("git status", "git log --grep commit", "ls", "git commit-tree x"):
             self.assertEqual(self.hook(cmd)[0], 0, cmd)
 
+    @needs_sh
     def test_without_opt_in_it_passes(self):
         self.write("src/new.py", "def fresh():\n    pass\n")
         self.git("add", "-A")
         self.assertEqual(self.codemap("check"), 1)
         self.assertEqual(self.hook("git commit -m x")[0], 0)
 
+    @needs_sh
     def test_opted_in_stale_map_blocks_the_commit(self):
         self.opt_in()
         self.write("src/new.py", "def fresh():\n    pass\n")
@@ -145,6 +159,7 @@ class CodemapCommitCheckTest(unittest.TestCase):
                     "echo git commit"):
             self.assertEqual(self.hook(cmd, cwd=self.tmp)[0], 0, cmd)  # can't tell: fail open
 
+    @needs_sh
     def test_the_stale_line_names_only_what_git_add_can_take(self):
         """A one-page map has no page folder: `git add vault/map.md vault/map/` would fail on
         the folder and stage nothing. The hook runs before the command starts, so a build or a
@@ -164,6 +179,7 @@ class CodemapCommitCheckTest(unittest.TestCase):
         self.git("add", "--", "vault/map.md")
         self.assertEqual(self.hook("git commit -m x"), (0, ""))
 
+    @needs_sh
     def test_a_rebuilt_map_left_unstaged_blocks_the_commit(self):
         """After `build` the working tree's map is current, but a commit takes the index: with
         the page not added, the stale map would be committed beside the new source file."""
@@ -191,6 +207,7 @@ class CodemapCommitCheckTest(unittest.TestCase):
         self.git("commit", "-qm", "new")
         self.assertEqual(self.hook("git commit --amend --no-edit"), (0, ""))
 
+    @needs_sh
     def test_a_clean_filter_on_the_map_page_does_not_block_a_staged_map(self):
         """Under a clean filter that changes content the index never holds the page's raw
         bytes: the page is staged when git would store its bytes as the blob the index has."""
@@ -217,6 +234,7 @@ class CodemapCommitCheckTest(unittest.TestCase):
         self.assertEqual(self.codemap("build"), 0)
         self.assertEqual(self.hook("git commit -m x")[0], 2)  # a real change is still seen
 
+    @needs_sh
     def test_a_marked_index_entry_gets_the_command_that_clears_it(self):
         """`git add` passes by a page whose index entry is marked assume-unchanged or
         skip-worktree, so the line names `git update-index` first; its commands end the block."""
@@ -241,10 +259,12 @@ class CodemapCommitCheckTest(unittest.TestCase):
             self.assertEqual(self.hook("git commit -m x"), (0, ""), mark)
             self.git("commit", "-qm", mark)
 
+    @needs_sh
     def test_opted_in_current_map_passes(self):
         self.opt_in()
         self.assertEqual(self.hook("git commit -m x")[0], 0)
 
+    @needs_sh
     def test_installed_git_hook_takes_over(self):
         self.opt_in()
         self.git("add", "-A")
@@ -254,6 +274,7 @@ class CodemapCommitCheckTest(unittest.TestCase):
         self.git("add", "-A")
         self.assertEqual(self.hook("git commit -m x")[0], 0)
 
+    @needs_sh
     def test_errors_fail_open(self):
         self.opt_in()
         self.write("vault/map/hand.md", "hand-written\n")
@@ -332,6 +353,7 @@ class RulesVersionHookTest(unittest.TestCase):
     def assert_silent(self, **kw):
         self.assertEqual(self.hook(**kw), (0, "", ""), kw)
 
+    @needs_sh
     def test_current_block_is_silent(self):
         self.rules_hint()  # creates both files with the current, versioned block
         for name in ("AGENTS.md", "CLAUDE.md"):
@@ -339,6 +361,7 @@ class RulesVersionHookTest(unittest.TestCase):
         self.assert_silent()
         self.assert_silent(cwd=os.path.join(self.root, "src", "pkg"), source="resume")
 
+    @needs_sh
     def test_old_unversioned_block_prints_one_line_with_the_command(self):
         self.write("AGENTS.md", self.old_block())
         for cwd in (self.root, os.path.join(self.root, "src", "pkg")):
@@ -360,6 +383,7 @@ class RulesVersionHookTest(unittest.TestCase):
         self.assertTrue(self.read("AGENTS.md").startswith("# Rules\n\nKeep this.\n\n<!-- "))
         self.assert_silent()
 
+    @needs_sh
     def test_the_line_offers_the_update_once_and_not_in_a_manager_run(self):
         self.write("CLAUDE.md", self.old_block())
         out = self.hook()[1]
@@ -374,6 +398,7 @@ class RulesVersionHookTest(unittest.TestCase):
         self.assertRegex(told, r"whether to run `[^`]+ rules-hint --root \"\"` and commit")
         self.assertNotRegex(told, r"(?i)\bmust\b|\bshould\b|\bnow\b")
 
+    @needs_sh
     def test_unversioned_block_is_current_only_with_the_template_text(self):
         self.rules_hint()
         for name in ("AGENTS.md", "CLAUDE.md"):  # as plugin 0.8.2 wrote it: no version
@@ -391,6 +416,7 @@ class RulesVersionHookTest(unittest.TestCase):
         self.assertIn("rules block in AGENTS.md is older", out)
         self.assertNotIn("CLAUDE.md", out)
 
+    @needs_sh
     def test_lower_version_prints_and_a_newer_one_is_silent(self):
         v1 = OLD_BEGIN.replace("begin (", "begin v1 (")
         self.write("AGENTS.md", self.old_block(v1))
@@ -402,6 +428,7 @@ class RulesVersionHookTest(unittest.TestCase):
         self.write("CLAUDE.md", "@AGENTS.md\n\n" + VIA_IMPORT + "\n")
         self.assert_silent()
 
+    @needs_sh
     def test_no_repository_and_no_block_are_silent(self):
         outside = os.path.join(self.tmp, "plain folder")
         os.makedirs(outside)
@@ -413,6 +440,7 @@ class RulesVersionHookTest(unittest.TestCase):
         self.write("CLAUDE.md", "@AGENTS.md\n\n" + VIA_IMPORT + "\n")
         self.assert_silent()
 
+    @needs_sh
     def test_errors_fail_open(self):
         self.write("AGENTS.md", self.old_block())
         self.assertEqual(self.hook()[1].count("\n"), 1, "the block is old")
@@ -445,6 +473,7 @@ class RulesVersionHookTest(unittest.TestCase):
         self.env["PATH"] = tools
         self.assert_silent()
 
+    @needs_sh
     def test_nothing_is_written(self):
         self.write("AGENTS.md", self.old_block())
         self.write("CLAUDE.md", "@AGENTS.md\n")
@@ -493,7 +522,7 @@ def command_in(path, marker):
     return found[0]
 
 
-@unittest.skipUnless(shutil.which("awk") and shutil.which("git"), "needs awk and git")
+@unittest.skipUnless(all(shutil.which(t) for t in ("awk", "git", "sh")), "needs awk, git and sh")
 class PlanSectionCommandTest(unittest.TestCase):
     """The briefs' section-only plan read: `git show <base-sha>:<plan-path> | awk ...`
     (the constraints, the binding decisions, the `## Phases` preamble and one phase's section),
@@ -657,8 +686,9 @@ class PlanSectionCommandTest(unittest.TestCase):
             self.assertLess(len(out.split()), len(plan.split()) * 0.5, phase)
 
 
-@unittest.skipUnless(all(shutil.which(t) for t in ("awk", "git", "ls", "wc", "sort", "comm")),
-                     "needs awk, git, ls, wc, sort and comm")
+@unittest.skipUnless(all(shutil.which(t) for t in ("awk", "git", "ls", "wc", "sort", "comm",
+                                                  "sh")),
+                     "needs awk, git, ls, wc, sort, comm and sh")
 class IgnoredDataGuardTest(unittest.TestCase):
     """The manager skill's ignored-data guard command (`references/dispatch.md`, 0.9.46): `<entries>
     <file KiB> <non-empty dirs>` for the shared checkout, the per-entry list in a file outside it;
@@ -689,6 +719,7 @@ class IgnoredDataGuardTest(unittest.TestCase):
 
     def guard(self, name="before", cwd=None):
         listing = os.path.join(self.tmp, "runs", "notes", "s-ignored-%s.tsv" % name)
+        listing = listing.replace(os.sep, "/")  # the guard's ${f%/*} needs / (Windows: C:\)
         p = subprocess.run(["sh", "-c", self.command.replace("<list>", "'%s'" % listing)],
                            capture_output=True, env=self.env, cwd=cwd or self.root)
         return p.returncode, p.stdout.decode(), listing

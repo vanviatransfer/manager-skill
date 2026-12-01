@@ -25,6 +25,9 @@ SL = portability.slashed  # a path as the hook prints it (`/` on Windows)
 CONFIG = '{"vault": "vault", "map": "vault/map.md"}\n'
 
 
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
+
+
 class SearchNudgeTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -69,6 +72,7 @@ class SearchNudgeTest(unittest.TestCase):
         self.assertIn("vault/map.md", err)
         self.assertEqual(self.hook(tool, **tool_input)[0], 0, "a repeat is allowed")
 
+    @needs_sh
     def test_message_names_the_plugin_root_command(self):
         plugin = os.path.join(self.tmp, "my plugins", "manager-plugin")
         os.makedirs(os.path.join(plugin, "skills", "code-map", "scripts"))
@@ -84,11 +88,13 @@ class SearchNudgeTest(unittest.TestCase):
                       % (PY, SL(plugin), SL(self.root)),
                       err)
 
+    @needs_sh
     def test_message_roots_the_query_at_the_repository_from_a_subfolder(self):
         code, err = self.hook("Grep", cwd=os.path.join(self.root, "src"), pattern="foo")
         self.assertEqual(code, 2)
         self.assertIn('query <term> --root "%s"' % SL(self.root), err)
 
+    @needs_sh
     def test_message_omits_root_when_the_top_cannot_be_quoted(self):
         # A control character in the repository path: quote_path gives None, so no --root.
         self.root = os.path.join(self.tmp, "re\tpo")
@@ -110,6 +116,7 @@ class SearchNudgeTest(unittest.TestCase):
         self.assertNotIn("\t", err)
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 0, "a repeat is allowed")
 
+    @needs_sh
     def test_message_falls_back_without_a_resolvable_plugin(self):
         self.env["CLAUDE_PLUGIN_ROOT"] = os.path.join(self.tmp, "missing")
         code, err = self.hook("Grep", pattern="foo")
@@ -141,6 +148,7 @@ class SearchNudgeTest(unittest.TestCase):
     def new_session(self, name):
         self.session = name
 
+    @needs_sh
     def test_non_search_commands_pass(self):
         for cmd in ("ls -la", "git status", "git log --grep foo", "python3 -m unittest",
                     "cat README.md | grep foo", "git log | rg fix", "find_tool .",
@@ -149,6 +157,7 @@ class SearchNudgeTest(unittest.TestCase):
         self.assertEqual(self.hook("Read", file_path="README.md")[0], 0)
         self.assertEqual(self.bash("rg foo ."), 2, "nothing above marked the session")
 
+    @needs_sh
     def test_without_codemap_json_it_passes(self):
         os.remove(os.path.join(self.root, ".codemap.json"))
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 0)
@@ -160,20 +169,24 @@ class SearchNudgeTest(unittest.TestCase):
                             os.path.join(self.root, ".codemap.json"))
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 0, "a symlink")
 
+    @needs_sh
     def test_outside_a_repository_it_passes(self):
         os.makedirs(os.path.join(self.tmp, "plain"))
         self.assertEqual(self.hook("Grep", pattern="foo", cwd=os.path.join(self.tmp, "plain"))[0],
                          0)
 
+    @needs_sh
     def test_opt_out_passes(self):
         self.write(".codemap.json", '{"vault": "vault", "map": "vault/map.md", '
                    '"search_nudge": false}\n')
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 0)
         self.assertEqual(self.hook("Glob", pattern="**/*.py")[0], 0)
 
+    @needs_sh
     def test_first_broad_grep_blocked_then_allowed(self):
         self.assert_first_blocked("Grep", pattern="foo")
 
+    @needs_sh
     def test_first_broad_glob_blocked(self):
         self.assert_first_blocked("Glob", pattern="**/*.py")
         self.new_session("s2")
@@ -181,6 +194,7 @@ class SearchNudgeTest(unittest.TestCase):
         self.new_session("s3")
         self.assert_first_blocked("Glob", pattern="**/*.py", path=self.root)
 
+    @needs_sh
     def test_first_broad_shell_searches_blocked(self):
         cmds = ["rg foo", "rg -n 'foo bar' .", "grep -rn foo .", "grep -R foo src",
                 "find . -name '*.py'", "find src -type f", "git grep foo", "ag foo",
@@ -193,9 +207,11 @@ class SearchNudgeTest(unittest.TestCase):
             self.assertEqual(self.bash(cmd), 2, cmd)
             self.assertEqual(self.bash(cmd), 0, cmd + " (repeat)")
 
+    @needs_sh
     def test_a_broad_search_from_a_top_level_folder(self):
         self.assertEqual(self.bash("rg foo", cwd=os.path.join(self.root, "src")), 2)
 
+    @needs_sh
     def test_narrow_searches_allowed(self):
         narrow = [("Grep", {"pattern": "foo", "path": "src/pkg"}),
                   ("Grep", {"pattern": "foo", "path": os.path.join(self.root, "src", "app.py")}),
@@ -224,6 +240,7 @@ class SearchNudgeTest(unittest.TestCase):
         self.assertEqual(self.bash("rg foo", cwd=os.path.join(self.root, "src", "pkg")), 0)
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 2, "narrow ones didn't count")
 
+    @needs_sh
     def test_map_query_first_prevents_the_block(self):
         script = os.path.join(SCRIPTS, "codemap.py")
         for k, cmd in enumerate(('python3 "%s" query handler' % script,
@@ -236,6 +253,7 @@ class SearchNudgeTest(unittest.TestCase):
         self.assertEqual(self.bash('python3 "%s" build' % script), 0)
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 2, "build isn't a lookup")
 
+    @needs_sh
     def test_sessions_and_agents_are_independent(self):
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 2)
         self.new_session("other")
@@ -249,6 +267,7 @@ class SearchNudgeTest(unittest.TestCase):
         no_session = dict(base, session_id=None)
         self.assertEqual(self.hook("Grep", raw=json.dumps(no_session))[0], 0)
 
+    @needs_sh
     def test_corrupt_or_unwritable_state_fails_open(self):
         folder = os.path.join(self.state, search_nudge.STATE_DIR
                               + ("-%d" % os.getuid() if hasattr(os, "getuid") else ""))
@@ -284,6 +303,7 @@ class SearchNudgeTest(unittest.TestCase):
         return sorted(os.path.relpath(os.path.join(d, f), self.root)
                       for d, dirs, files in os.walk(self.root) for f in dirs + files)
 
+    @needs_sh
     def test_temp_dir_inside_the_repository_fails_open(self):
         before = self.listing()
         for rel in ("tmpin", "src/tmpin"):
@@ -298,6 +318,7 @@ class SearchNudgeTest(unittest.TestCase):
             self.assertEqual(os.listdir(inside), [], rel)
         self.assertEqual(self.listing(), sorted(before + ["tmpin", os.path.join("src", "tmpin")]))
 
+    @needs_sh
     def test_temp_dir_inside_the_process_cwd_fails_open(self):
         """The hook process runs elsewhere (e.g. after a Bash cd): its own cwd is kept out too."""
         other = os.path.join(self.tmp, "other")
@@ -312,6 +333,7 @@ class SearchNudgeTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(os.listdir(inside), [])
 
+    @needs_sh
     def test_temp_dir_inside_another_repository_fails_open(self):
         """E.g. a home directory that is a git repository (dotfiles) and TMPDIR=~/tmp."""
         other = os.path.join(self.tmp, "dotfiles")
@@ -323,6 +345,7 @@ class SearchNudgeTest(unittest.TestCase):
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 0)
         self.assertEqual(os.listdir(inside), [])
 
+    @needs_sh
     def test_state_folder_that_is_a_repository_fails_open(self):
         folder = os.path.join(self.state, search_nudge.STATE_DIR + (
             "-%d" % os.getuid() if hasattr(os, "getuid") else ""))
@@ -359,6 +382,7 @@ class SearchNudgeTest(unittest.TestCase):
         with mock.patch.dict(os.environ, env):
             self.assertEqual(search_nudge.temp_base(), os.path.realpath(self.state))
 
+    @needs_sh
     @unittest.skipUnless(hasattr(os, "symlink") and hasattr(os, "getuid"), "POSIX")
     def test_symlinked_state_folder_fails_open(self):
         target = os.path.join(self.tmp, "elsewhere")
@@ -375,6 +399,7 @@ class SearchNudgeTest(unittest.TestCase):
         for name in os.listdir(self.state):
             self.assertEqual(os.listdir(os.path.join(self.state, name)), [])
 
+    @needs_sh
     @unittest.skipUnless(hasattr(os, "symlink") and hasattr(os, "getuid"), "POSIX")
     def test_planted_symlink_as_marker_fails_open(self):
         import hashlib
@@ -392,6 +417,7 @@ class SearchNudgeTest(unittest.TestCase):
         with open(victim, encoding="utf-8") as fh:
             self.assertEqual(fh.read(), "keep")
 
+    @needs_sh
     def test_state_lives_outside_the_repository(self):
         before = sorted(os.listdir(self.root))
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 2)
@@ -404,6 +430,7 @@ class SearchNudgeTest(unittest.TestCase):
             for name in os.listdir(path):
                 self.assertEqual(os.stat(os.path.join(path, name)).st_mode & 0o777, 0o600)
 
+    @needs_sh
     def test_quoted_text_is_not_a_search(self):
         for cmd in ('echo "grep -r x ."', "echo 'rg foo'", 'git commit -m "rg foo ."',
                     "printf '%s\\n' 'find . -name x'", "echo grep -r foo .",
@@ -411,6 +438,7 @@ class SearchNudgeTest(unittest.TestCase):
             self.assertEqual(self.bash(cmd), 0, cmd)
         self.assertEqual(self.bash('echo "x" && rg foo'), 2)
 
+    @needs_sh
     def test_windows_style_paths_in_tool_input(self):
         self.assertEqual(self.hook("Grep", pattern="foo", path="src\\pkg")[0], 0)
         self.assertEqual(self.hook("Glob", pattern="src\\pkg\\**\\*.py")[0], 0)
@@ -455,6 +483,7 @@ class ParseTest(unittest.TestCase):
 MARKED = "---\nname: notes\ndescription: x\n---\n<!-- self-training-skill v1 -->\n\n# Notes\n"
 
 
+@needs_sh
 class SkillsBranchTest(unittest.TestCase):
     """The skills branch: a search of skill files is blocked once per session, with its own
     state, naming skilltrain.py query; silent without a marked skill or with search_nudge off."""

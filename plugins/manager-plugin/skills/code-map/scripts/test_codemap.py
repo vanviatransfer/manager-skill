@@ -15,6 +15,9 @@ import portability  # noqa: E402  (in the plugin folder)
 import codemap  # noqa: E402
 
 
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
+
+
 def run(*argv):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
@@ -669,6 +672,7 @@ class HookTest(unittest.TestCase):
         self.assertIn("for c in 'python3' 'python' 'py -3'; do", text)
         self.assertNotIn("\r", text)
 
+    @needs_sh
     def test_hook_falls_back_to_the_py_launcher(self):
         if os.name == "nt":
             self.skipTest("POSIX stubs")
@@ -881,6 +885,7 @@ class HookTest(unittest.TestCase):
             self.assertEqual(self.files(), before, state)
             run("build", "--root", self.root)
 
+    @unittest.skipUnless(shutil.which("tr"), "needs tr (the clean filter)")
     def test_claude_hook_takes_a_page_a_clean_filter_changes(self):
         """A clean filter that changes content (git-crypt, LFS, a filter of the repository's
         own) covers the map pages: the index never holds a page's working-tree bytes, so a page

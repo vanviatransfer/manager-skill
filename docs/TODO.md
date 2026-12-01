@@ -2916,7 +2916,49 @@ Windows findings from that run (Claude Code 2.1.330):
 - The worker has no PowerShell tool (PowerShell only through `powershell.exe` from Bash); a
   foreground `sleep 35` was not refused (expected: not a loop).
 - Not verified on Windows: the plugin's unit tests (the auto-mode classifier refused the run) and
-  the rules-version SessionStart line (not seen in that session; cause unknown).
+  the rules-version SessionStart line (not seen in that session; cause unknown). Both checked
+  later; see 65.
 - Misfit: a plan whose phases are table rows, not sections; `plan.py phase` does not apply.
 - Cost: the orchestrator was about two thirds of the run's cache reads (one session that also ran
   the guard measurements; not separated).
+
+### 65. Windows test portability; setup-branch and branch-name rules (plugin 0.9.47)
+
+Why: the six unit-test suites were run on Windows 11 (`py -3`) from Git Bash and from PowerShell.
+Git Bash: 9 non-passing tests in 4 causes; PowerShell (no `sh` on PATH): 133 more errors. The hooks,
+the guard and the SessionStart lines themselves worked. A real run's retro found two rule gaps.
+
+- `codemap.py` `main()`: on Windows a write or flush to a pipe its reader closed raises
+  `OSError` with `EINVAL`, not `BrokenPipeError`. During an action `sys.stdout` is wrapped
+  (`PipeStdout`): `EPIPE` or `EINVAL` from a stdout write or flush becomes `BrokenPipeError` and
+  ends quietly (stdout to devnull, exit 0); the same errors from anywhere else, and any other
+  `OSError`, still propagate. Tests fake each case (`PipeTest`), so Linux covers the Windows one.
+- Tests, Git Bash: the ignored-data guard tests pass the list path with `/` separators (the
+  guard's `${f%/*}` finds no `/` in `C:\...`; `dispatch.md` now says `<list>` uses `/`);
+  `test_record_check` reads a finding's line number with `:(\d+):`, not `split(":")[1]` (a drive
+  letter holds `:`); `test_calls` renames its `nul.py` fixture to `zero.py` (`nul` is a reserved
+  device name on Windows; `git add` failed).
+- Tests, no `sh` on PATH: every test or class that runs `sh` skips (`needs_sh`, or `sh` added to
+  an existing tool guard) instead of erroring; the clean-filter test of `test_codemap` skips
+  without `tr`. Checked on Linux with a PATH holding only `python3`, `git`, `cat` and `grep`, and
+  with a PATH of every tool but `sh`: no errors, only skips. All six suites are now meant to
+  pass under Git Bash on Windows and to skip, not error, without `sh` [not re-run on Windows].
+- `references/code-map-check.md`: a remote `setup/code-map` branch without an open PR (its PR
+  merged, closed or none) is never reused: report it and use `setup/code-map-<run-id>` (a run
+  read the old wording as not covering a merged PR and reused the merged branch).
+- `references/dispatch.md`: branch name = the designated branch if any; else the branch the
+  phase's plan row names, if it names one that is not the default branch and has no merged or
+  closed-unmerged PR; else `phase/<id>-<slug>`, and the phase PR updates the row's branch column
+  (a plan-only PR had written branch names into a table plan's branch column, the orchestrator
+  dispatched another slug and the phase PR had to rewrite the column). `establish-state.md`'s
+  resume check also looks at a branch a plan row names, and a new attempt after an abandoned
+  branch names the same fallback. `implementer-brief.md` unchanged (its slot is filled from this
+  rule).
+
+Verified on Windows (the same machine):
+- The rules-version and the scripts-path SessionStart lines reach the model in the CLI and in
+  Claude Desktop.
+- The poll hint blocks once per agent for a Bash and for a PowerShell wait loop.
+- The 0.9.46 ignored-data guard took about 0.7 s over 20,000 ignored files.
+- Claude Desktop loads its own copy of the plugin, synced from claude.ai (not the CLI's plugin
+  cache); it refreshed to a new version on its own within minutes.

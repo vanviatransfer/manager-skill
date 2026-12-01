@@ -48,6 +48,7 @@ import ast
 import bisect
 import contextlib
 import difflib
+import errno
 import io
 import itertools
 import json
@@ -4370,19 +4371,52 @@ def session_hook(python, stdin_text=None):
     return 0
 
 
+class PipeStdout:
+    """`sys.stdout` during an action: EPIPE or EINVAL (Windows: a pipe its reader closed) from a
+    write or flush of stdout becomes `BrokenPipeError`; the same errors elsewhere stay as they
+    are."""
+
+    def __init__(self, stream):
+        self._stream = stream
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+    def write(self, text):
+        return self._call(self._stream.write, text)
+
+    def flush(self):
+        return self._call(self._stream.flush)
+
+    @staticmethod
+    def _call(fn, *args):
+        try:
+            return fn(*args)
+        except BrokenPipeError:
+            raise
+        except OSError as exc:
+            if exc.errno in (errno.EPIPE, errno.EINVAL):
+                raise BrokenPipeError(exc.errno, exc.strerror) from exc
+            raise
+
+
 def main(argv=None):
     """Run one action; output into a pipe that closes early (`query x | head`) ends quietly."""
     TYPED.clear()
+    stdout = sys.stdout
+    sys.stdout = PipeStdout(stdout)
     try:
         code = run_action(argv)
         sys.stdout.flush()
         return code
     except BrokenPipeError:  # the reader stopped: no traceback, exit 0
         try:
-            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+            os.dup2(os.open(os.devnull, os.O_WRONLY), stdout.fileno())
         except (OSError, ValueError, io.UnsupportedOperation):
             pass
         return 0
+    finally:
+        sys.stdout = stdout
 
 
 def run_action(argv=None):

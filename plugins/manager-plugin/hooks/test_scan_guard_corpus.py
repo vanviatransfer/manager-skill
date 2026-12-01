@@ -7,6 +7,7 @@ python3 -m unittest discover -s <this folder>"""
 import base64
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -28,6 +29,9 @@ import scan_guard  # noqa: E402
 TOOLS = {"Bash", "PowerShell", "Glob", "Grep"}
 FIELDS = {"cat", "tool", "input", "cwd", "env", "dirs", "expect", "note", "known_gap", "hook_gap"}
 REAL_ISDIR = os.path.isdir
+
+
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
 
 
 def load():
@@ -150,6 +154,7 @@ class CorpusTest(unittest.TestCase):
         report("predicate", table, gaps)
         self.assertEqual(bad, [], "\n".join(bad))
 
+    @needs_sh
     def test_corpus_through_the_sh_hook(self):
         """The real wrapper (its grep pre-filter, its Python lookup). Run for every entry that
         is to be refused or that the predicate refuses; for the rest the hook exits 0 whatever
@@ -170,6 +175,7 @@ class CorpusTest(unittest.TestCase):
         report("sh hook", table, gaps)
         self.assertEqual(bad + mismatches, [], "\n".join(bad + mismatches))
 
+    @needs_sh
     def test_dotted_folder_under_a_root_is_a_folder(self):
         """cmd `dir /s <root>\\<a.b>`: an existing folder is scanned alone, a file name is
         searched for over the whole root."""

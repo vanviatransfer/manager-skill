@@ -19,6 +19,9 @@ RETRO_SKILL = os.path.join(os.path.dirname(MANAGER), "manager-retro", "SKILL.md"
 ON, OFF = "on (flag file)\n", "off (no flag file)\n"
 
 
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
+
+
 def read(path):
     with open(path, encoding="utf-8") as fh:
         return fh.read()
@@ -35,6 +38,7 @@ def tree(top):
     return found
 
 
+@needs_sh
 class RetroSwitchTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -233,6 +237,7 @@ class RetroTextTest(unittest.TestCase):
                       "never delete a run record"):
             self.assertIn(words, body, words)
 
+    @needs_sh
     def test_the_retro_goes_on_with_records_written_before_the_switch_went_off(self):
         """Off stops new records, not the retro: it says so, then measures what was recorded
         while the switch was on, and stops only when there is no dated record."""
