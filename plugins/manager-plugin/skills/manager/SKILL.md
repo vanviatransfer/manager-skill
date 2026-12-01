@@ -242,8 +242,8 @@ When a phase needs something only the owner can decide:
 
 1. Record it with `references/owner-decisions.md` and mark the phase and its transitive
    dependents blocked; keep running every other ready phase.
-2. Ask the whole batch once, at the end, when no ready phase is left (or at a checkpoint the owner
-   chose). Only genuinely unresolved decisions go in it.
+2. Ask the batch at the end, when no ready phase is left (or at a checkpoint the owner chose);
+   dependent ones wait a round. Only truly unresolved ones go in.
 3. When the owner answers, the answer counts at once: unblock the phases and continue. The answer
    is **answered, not yet persisted** until a PR carrying its Decided entry lands; keep it as one
    working-notes line (`D<n> → <answer>: "<owner's words>"`).

@@ -320,9 +320,11 @@ The same holds for the skill files, lessons and records that `self-training-skil
 Everything else in a project's rules still wins, and the manager talks to you in your language.
 
 Phases are scheduled by their declared dependencies: an owner decision or a stuck phase blocks only
-what depends on it, and everything else keeps running; the open decisions are asked in one batch at
-the end. Every subagent report and verdict is checked against `git`/GitHub facts (PR head, ancestry,
-changed files, reviewed SHA) before anything lands. Owner answers are recorded in the plan with
+what depends on it, and everything else keeps running; the open decisions are asked as a batch at
+the end, each with a recommendation (one that depends on another open decision waits for a later
+round), and a bare `evet` (yes) accepts every recommendation. Every subagent report and verdict is
+checked against `git`/GitHub facts (PR head, ancestry, changed files, reviewed SHA) before anything
+lands. Owner answers are recorded in the plan with
 their exact words and unblock dependent phases, so they are never asked twice. Fix rounds have
 brakes, and state lives in the living plan, `git` and GitHub (plus one review-ledger comment per
 review), so a run survives compaction and can be resumed by a new session without redoing work. The
@@ -609,14 +611,16 @@ First, make a plan:
 
 > Use the living-plan skill to make a living plan for <what you want to build>.
 
-It reads the repo, asks you its questions in one batch, writes `docs/LIVING_PLAN.md` (or wherever
+It reads the repo, asks you its questions in batches (a question that depends on another open one
+waits for a later round; a bare yes confirms its guesses), writes `docs/LIVING_PLAN.md` (or wherever
 your project keeps plans) and shows you a summary to approve. Then run it:
 
 > Use the manager skill to run the remaining phases of the living plan.
 
 The manager splits remaining work into phases if needed, runs them one by one, and stops only when
-the plan is done, when every remaining phase waits on your decisions (asked as one batch), or when
-something it can't fix blocks the run.
+the plan is done, when every remaining phase waits on your decisions (asked in batches, a later
+round for dependent ones; a bare `evet` accepts every recommendation), or when something it can't
+fix blocks the run.
 
 Before a long run, two settings help (the manager reminds you if they're missing or off, since it
 can't change them itself):
@@ -655,6 +659,11 @@ Three habits keep the main session's own cost down:
   `/compact` at its next stop (the context hook, above). Run it before you answer: every later
   turn then carries a smaller context, and the compaction hooks bring the run's working notes
   back from their file.
+
+A session's start size depends mostly on its MCP servers and connectors, not on this plugin:
+[`docs/context-cost.md`](docs/context-cost.md) has one measured setup and a ready-to-paste prompt
+that denies the servers a project doesn't need (the in-app browser per project, the remote-session
+server at user level), what that loses, and how to undo it.
 
 At the end of a run the manager leaves a clean shared checkout on `origin/<default>` (detached),
 when the project's rules allow switching it.
