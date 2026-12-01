@@ -1973,7 +1973,8 @@ class Release0949Test(Fixture):
                               ("export A=1; npm test", "npm"), ("A=1; npm test", "npm"),
                               ("time pytest", "pytest"), ("export A=1 B=2 && time -p make", "make"),
                               ("export A; ls", "export"), ("export", "export"), ("time", "time"),
-                              ("export A=1 | cat", "export")):
+                              ("export A=1 | cat", "export"), ("time env B=2 make", "make"),
+                              ("time > o.log pytest", "pytest"), ("time -p", "time")):
             self.assertEqual(usage.program({"name": "Bash", "input": {"command": command}}),
                              name, command)
         self.assertIsNone(usage.program({"name": "Read", "input": {"command": "ls"}}))

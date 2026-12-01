@@ -44,10 +44,12 @@ constant, 40,000 tokens. `over` → ask the owner once, in their language, befor
 your recommendation: start the run in a fresh session (the owner gives the same request there),
 or run `/compact` first (then the owner sends the same request again), or continue here; the
 reason in one clause: every orchestrator request re-reads the whole context. `under`, no output,
-or an error → say nothing and continue (it fails open). Working-notes line: `Start context: first
-<n>, latest <n>, growth <n>; owner: <choice | not asked>`, written with the others at the gate, or
-at once when the owner picks a fresh session or `/compact`: write it, then stop here; the run
-starts again there or after the compaction (then without this check).
+or an error → say nothing and continue (it fails open). Working-notes line, written with the
+others at the gate: `Start context: first <n>, latest <n>, growth <n>; owner: <choice | not
+asked>`. A fresh session or `/compact` chosen → no notes file exists yet: state the numbers once in
+your stop message (as for a line that can't be written) and stop here; the run starts again there
+or after the compaction (then without this check; its gate writes the line, `not asked` after a
+compaction).
 
 ## Item 3: the project rules and the plan
 

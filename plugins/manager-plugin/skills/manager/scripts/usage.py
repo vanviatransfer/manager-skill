@@ -710,6 +710,17 @@ def redirection(token):
     return operator(token) and token.startswith(("<", ">", "&>"))
 
 
+def unwrap(run):
+    """The words without leading assignments, `timeout` and `WRAPPERS` (and their options)."""
+    run = first("", run)
+    while run and os.path.basename(run[0]) in WRAPPERS:
+        valued = VALUED.get(os.path.basename(run[0]), ())
+        run = first("", run[1:])
+        while run and run[0].startswith("-"):
+            run = run[2 if run[0] in valued else 1:]
+    return run
+
+
 def pieces(command):
     """The command's simple commands, each (its tokens (as `tokens`) without its leading
     assignments, `timeout` and `WRAPPERS`, the variables assigned before it, the operator that
@@ -739,12 +750,7 @@ def pieces(command):
         if token in ENDS or (operator(token) and not token.startswith(("<", ">", "&>"))):
             if not current and found and set(found[-1][2]) == {")"} and token != "(":
                 found[-1] = found[-1][:2] + (token,)
-            run = first("", current)
-            while run and os.path.basename(run[0]) in WRAPPERS:
-                valued = VALUED.get(os.path.basename(run[0]), ())
-                run = first("", run[1:])
-                while run and run[0].startswith("-"):
-                    run = run[2 if run[0] in valued else 1:]
+            run = unwrap(current)
             if run:
                 found.append((run, values, token))
             closed = token == ")" and bool(found) and found[-1][2] == ")" \
@@ -1300,12 +1306,15 @@ def program(event):
             run = run[1:]
         elif redirection(run[0]):
             run = run[2:]
+        elif run[0] == "time":  # `time -p env A=1 pytest`: `pytest`; a bare `time -p`: `time`
+            rest = run[1:]
+            while rest and rest[0].startswith("-"):
+                rest = rest[1:]
+            if not rest:
+                break
+            run = unwrap(rest)
         else:
             break
-    if len(run) > 1 and run[0] == "time":  # `time -p pytest`: `pytest`
-        run = run[1:]
-        while len(run) > 1 and run[0].startswith("-"):
-            run = run[1:]
     return tag(os.path.basename(run[0])) if run else "unknown"
 
 
