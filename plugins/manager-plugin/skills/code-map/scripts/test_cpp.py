@@ -2,11 +2,13 @@
 
 python3 -m unittest discover -s <this folder>
 """
+import errno
 import os
 import subprocess
 import sys
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
@@ -1206,6 +1208,23 @@ class PipeTest(unittest.TestCase):
             err = p.stderr.read()
             p.stderr.close()
             self.assertEqual((p.wait(), err), (0, b""), action)
+
+    def test_einval_on_a_closed_pipe_exits_quietly(self):
+        # Windows reports a write to a pipe its reader closed as EINVAL, not EPIPE.
+        fail = OSError(errno.EINVAL, "Invalid argument")
+        with mock.patch.object(codemap, "run_action", side_effect=fail), \
+                mock.patch.object(codemap.os, "dup2") as dup2:
+            self.assertEqual(codemap.main(["query", "x"]), 0)
+        self.assertTrue(dup2.called)
+
+    def test_an_unrelated_os_error_still_propagates(self):
+        fail = OSError(errno.ENOSPC, "No space left on device")
+        with mock.patch.object(codemap, "run_action", side_effect=fail), \
+                mock.patch.object(codemap.os, "dup2") as dup2:
+            with self.assertRaises(OSError) as ctx:
+                codemap.main(["query", "x"])
+        self.assertEqual(ctx.exception.errno, errno.ENOSPC)
+        self.assertFalse(dup2.called)
 
 
 if __name__ == "__main__":

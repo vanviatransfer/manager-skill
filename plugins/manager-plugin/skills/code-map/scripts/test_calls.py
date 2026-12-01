@@ -399,7 +399,7 @@ class UnreadTest(Fixture):
         self.assertEqual(self.text("f"), ["text: 2 occurrences of f, 2 on lines listed above; "
                                           "grep the rest"])
         for name, data in (("big.py", b"f()\n" + b"#" * (600 * 1024) + b"\n"),
-                           ("nul.py", b"f()\n\0\n")):
+                           ("zero.py", b"f()\n\0\n")):
             with open(os.path.join(self.root, name), "wb") as fh:
                 fh.write(data)
         self.git("add", "-A")
@@ -407,7 +407,7 @@ class UnreadTest(Fixture):
         self.assertEqual(lines[-3], "text: 2 occurrences of f, 2 on lines listed above; 2 Python "
                                     "files not parsed; grep the rest")
         self.assertEqual(lines[-2], "not parsed: big.py (unreadable, too large or not text), "
-                                    "nul.py (unreadable, too large or not text)")
+                                    "zero.py (unreadable, too large or not text)")
 
 
 class NotPythonTest(Fixture):

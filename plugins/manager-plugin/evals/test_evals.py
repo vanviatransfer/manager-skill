@@ -117,6 +117,9 @@ CALIBRATION = "reviewer-calibration"
 CALIBRATION_TAGS = (CALIBRATION, CALIBRATION + "-hard")
 
 
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
+
+
 class FormatError(ValueError):
     """A file is outside the YAML subset, or not shaped as the CLI reads it."""
 
@@ -965,6 +968,7 @@ class ScaffoldTest(unittest.TestCase):
                     self.assertEqual(git(work, "cat-file", "-e", sha + "^{commit}", ok=(0, 1,
                                                                                        128))[0], 0)
 
+    @needs_sh
     def test_the_candidate_passes_or_fails_the_project_validation_as_the_case_needs(self):
         for folder, work in self.work.items():
             done = subprocess.run(["sh", "test.sh"], cwd=work, capture_output=True)

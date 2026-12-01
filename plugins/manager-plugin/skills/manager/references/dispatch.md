@@ -40,8 +40,9 @@ question is an owner decision, never a placeholder in a field. Keep the project-
 you add to every dispatch as one working-notes line.
 
 The implementer's fields (loop step 1): derive its `Integration method` from the project rules and
-landing method (**Integration method** below). Branch name: `phase/<id>-<slug>`, or the designated
-branch. `Report file`: a new path per phase, outside every repository.
+landing method (**Integration method** below). Branch name: the designated branch if any; else
+the branch the phase's plan row names, if it names one; else `phase/<id>-<slug>`. `Report file`: a
+new path per phase, outside every repository.
 
 **Ignored-data guard.** Before each dispatch, note one line for the shared checkout from the
 repo root: the number of top-level git-ignored entries, the KiB of the files among them and the
@@ -50,7 +51,7 @@ or `d` with `1` non-empty / `0` empty) to `<list>`, outside every repository and
 dispatch, so parallel dispatches keep their own baselines:
 `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}-ignored-<id>-before.tsv`, `-after.tsv` after
 it; `<id>` is the phase id, else a label unique among running dispatches (`<role>-<n>`). Give it
-as an absolute path or with an unquoted `~`, never single-quoted.
+as an absolute path or with an unquoted `~`, never single-quoted, with `/` separators.
 
 ```
 f=<list> && git rev-parse --show-toplevel >/dev/null && mkdir -p "${f%/*}" &&

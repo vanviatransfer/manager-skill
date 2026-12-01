@@ -48,6 +48,7 @@ import ast
 import bisect
 import contextlib
 import difflib
+import errno
 import io
 import itertools
 import json
@@ -4377,7 +4378,11 @@ def main(argv=None):
         code = run_action(argv)
         sys.stdout.flush()
         return code
-    except BrokenPipeError:  # the reader stopped: no traceback, exit 0
+    except OSError as exc:  # the reader stopped: no traceback, exit 0
+        # Windows reports a pipe its reader closed as EINVAL, not EPIPE.
+        if not isinstance(exc, BrokenPipeError) and exc.errno not in (errno.EPIPE,
+                                                                      errno.EINVAL):
+            raise
         try:
             os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         except (OSError, ValueError, io.UnsupportedOperation):

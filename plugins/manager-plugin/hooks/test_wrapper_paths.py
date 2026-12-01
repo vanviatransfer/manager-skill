@@ -23,6 +23,9 @@ FINDS_ITS_FOLDER = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-
 TAKES_ITS_ROOT = ("agent-paths.sh", "codemap-search-nudge.sh", "scan-guard.sh")
 
 
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
+
+
 def read(path):
     with open(path, encoding="utf-8") as fh:
         return fh.read()
@@ -83,6 +86,7 @@ class SnippetTest(unittest.TestCase):
             if "$here" in text:
                 self.assertIn('script="$here/../skills/', text, name)
 
+    @needs_sh
     def test_backslash_and_drive_paths(self):
         cases = (
             ("C:\\Users\\o\\plugin\\hooks\\x.sh", "C:\\Users\\o\\plugin\\hooks", True),
@@ -102,6 +106,7 @@ class SnippetTest(unittest.TestCase):
                     self.assertEqual(got[1], here + "/.." if absolute else "", (name, zero))
                     self.assertEqual(run_snippet(path, zero, "/r")[1], "/r", (name, zero))
 
+    @needs_sh
     def test_posix_paths_as_before(self):
         """`/` paths give what `${0%/*}` gave, and the root only for an absolute `$0`."""
         for path in [os.path.join(HERE, n) for n in FINDS_ITS_FOLDER]:
@@ -116,6 +121,7 @@ class SnippetTest(unittest.TestCase):
                                      (name, zero))
 
 
+@needs_sh
 class RealPathTest(unittest.TestCase):
     """The three wrappers that run scan_guard.py and search_nudge.py, started from where they
     stand as `sh <os.path.join(HERE, name)>` with CLAUDE_PLUGIN_ROOT unset, as the tests and Git
@@ -178,6 +184,7 @@ class RealPathTest(unittest.TestCase):
         self.assertIn('"%s"' % self.script("self-training-skills", "skilltrain.py"), context)
 
 
+@needs_sh
 @unittest.skipIf(portability.WINDOWS, "a file name with \\ in it: POSIX only")
 class BackslashZeroTest(unittest.TestCase):
     """The three wrappers that run scan_guard.py and search_nudge.py, started as
@@ -338,6 +345,7 @@ class WindowsAppsStubTest(unittest.TestCase):
             self.assertEqual('for c in python3 python "py -3"' in read(path),
                              name in self.WRAPPERS, name)
 
+    @needs_sh
     def test_a_windowsapps_stub_is_never_run_when_py_works(self):
         stubs = os.path.join(self.tmp, "Users", "o", "AppData", "Local", "Microsoft", "WindowsApps")
         for name in ("python3", "python"):
@@ -353,6 +361,7 @@ class WindowsAppsStubTest(unittest.TestCase):
         self.assertIn("hookSpecificOutput", found["agent-paths.sh"][1])
         self.assertEqual(found["scan-guard.sh"][:3], (0, "", ""))
 
+    @needs_sh
     def test_a_store_python_under_windowsapps_still_runs_last(self):
         if shutil.which("py", path=os.environ.get("PATH", "")):
             self.skipTest("a real `py` on PATH")
@@ -367,6 +376,7 @@ class WindowsAppsStubTest(unittest.TestCase):
         self.assertIn("hookSpecificOutput", found["agent-paths.sh"][1])
         self.assertEqual(found["scan-guard.sh"][:3], (0, "", ""))
 
+    @needs_sh
     def test_a_python_elsewhere_runs_first_as_before(self):
         folder = os.path.join(self.tmp, "usr", "bin")
         self.command(folder, "python3", 'exec "%s" "$@"' % sys.executable)

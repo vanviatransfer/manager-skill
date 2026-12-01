@@ -111,6 +111,9 @@ PASS_PS = [
 WIN_CWD = "C:\\Users\\me\\proj"
 
 
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
+
+
 def refused(tool, cwd=CWD, **tool_input):
     return scan_guard.refused({"session_id": "s", "cwd": cwd, "hook_event_name": "PreToolUse",
                                "tool_name": tool, "tool_input": tool_input})
@@ -233,6 +236,7 @@ class HookTest(unittest.TestCase):
                 'here and at session and agent start.'
                 % (name, path, PY, SL(code), top, PY, SL(skill), top, top, top))
 
+    @needs_sh
     def test_block_message(self):
         code, out, err = self.guard("Bash", command="find / -name codemap.py -path '*manager*'")
         self.assertEqual((code, out), (2, ""))
@@ -244,6 +248,7 @@ class HookTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(err.strip(), self.expected("Glob", "/"))
 
+    @needs_sh
     def test_block_message_without_a_plugin_root(self):
         self.env["CLAUDE_PLUGIN_ROOT"] = os.path.join(self.tmp, "missing")
         code, _, err = self.guard("Bash", command="find / -name x")
@@ -255,12 +260,14 @@ class HookTest(unittest.TestCase):
             "Never search for these scripts: their paths come at session and agent start."), err)
         self.assertNotIn("come here", err)
 
+    @needs_sh
     def test_block_message_outside_a_repository(self):
         code, _, err = self.guard("Bash", cwd="/", command="find . -name x")
         self.assertEqual(code, 2)
         self.assertIn("`rg <term> <repo path>` or `find <repo path> -name <x>`", err)
         self.assertIn('query <repo root> -- <term>', err)
 
+    @needs_sh
     def test_wrapped_and_root_cases_through_the_hook(self):
         for cmd in ('bash -c "find / -name x"', "cmd //c dir //s C:\\\\", "echo $(ls -R ~)",
                     "find C:\\ -name x", "du -sh /c/"):
@@ -269,6 +276,7 @@ class HookTest(unittest.TestCase):
         for cmd in ("find . -name x", "ls -la /", "echo hi"):
             self.assertEqual(self.guard("Bash", command=cmd)[0], 0, cmd)
 
+    @needs_sh
     def test_timeout_hint_once(self):
         code, out, err = self.guard("Bash", command="find . -name x")
         self.assertEqual((code, err), (0, ""))
@@ -287,6 +295,7 @@ class HookTest(unittest.TestCase):
         self.assertIn("timeout 120", self.guard("Bash", command="ls -R src")[1])
         self.assertEqual(self.guard("Bash", command="du -sh src"), (0, "", ""))
 
+    @needs_sh
     def test_hint_ignores_search_nudge_off(self):
         with open(os.path.join(self.root, ".codemap.json"), "w", encoding="utf-8") as fh:
             fh.write('{"map": "map.md", "search_nudge": false}\n')
@@ -301,6 +310,7 @@ class HookTest(unittest.TestCase):
                 portability.symlink(self, path, os.path.join(bin_dir, t))
         return dict(self.env, PATH=bin_dir)
 
+    @needs_sh
     @unittest.skipUnless(os.path.exists("/bin/sh") and hasattr(os, "symlink"), "POSIX")
     def test_fallback_without_python(self):
         env = self.nopy_env()
@@ -351,6 +361,7 @@ class HookTest(unittest.TestCase):
                                  sh="/bin/sh")
         self.assertEqual(code, 0, "no grep either: fail open")
 
+    @needs_sh
     def test_nudge_state_not_used_by_a_refused_command(self):
         with open(os.path.join(self.root, ".codemap.json"), "w", encoding="utf-8") as fh:
             fh.write('{"map": "map.md"}\n')
@@ -384,11 +395,13 @@ class HookTest(unittest.TestCase):
                 'for these): code map `%s "%s" query <term> --root "%s"`; skill files '
                 '`%s "%s" query "%s" -- <term>`.' % (PY, SL(code), top, PY, SL(skill), top))
 
+    @needs_sh
     def test_start_line_needs_the_condition(self):
         self.assertIsNone(self.start(), "a repository without the plugin's marks")
         self.assertIsNone(self.start("SessionStart"))
         self.assertIsNone(self.start(cwd=self.tmp), "no repository")
 
+    @needs_sh
     def test_start_line_with_a_codemap_config(self):
         open(os.path.join(self.root, ".codemap.json"), "w", encoding="utf-8").close()
         for event in ("SubagentStart", "SessionStart"):
@@ -397,6 +410,7 @@ class HookTest(unittest.TestCase):
         self.env["CLAUDE_PLUGIN_ROOT"] = os.path.join(self.tmp, "missing")
         self.assertIsNone(self.start(), "no runnable command: nothing to say")
 
+    @needs_sh
     def test_start_line_with_a_rules_marker_or_a_marked_skill(self):
         path = os.path.join(self.root, "CLAUDE.md")
         with open(path, "w", encoding="utf-8") as fh:
@@ -414,6 +428,7 @@ class HookTest(unittest.TestCase):
             fh.write("---\nname: deploy\ndescription: x\n---\n<!-- self-training-skill v1 -->\n")
         self.assertEqual(self.start()["additionalContext"], self.start_line())
 
+    @needs_sh
     def test_start_line_without_git_finds_the_config(self):
         shutil.rmtree(os.path.join(self.root, ".git"))
         open(os.path.join(self.root, ".codemap.json"), "w", encoding="utf-8").close()

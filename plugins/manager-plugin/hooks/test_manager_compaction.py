@@ -26,6 +26,9 @@ MARKER = "~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}"
 NOTES = "~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md"
 
 
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
+
+
 def read(path):
     with open(path, encoding="utf-8") as fh:
         return fh.read()
@@ -84,6 +87,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
     def assert_silent(self, event, **kw):
         self.assertEqual(self.hook(event, **kw), (0, "", ""), (event, kw))
 
+    @needs_sh
     def test_without_a_run_marker_both_events_are_silent(self):
         for event in ("PreCompact", "SessionStart"):
             self.assert_silent(event)
@@ -94,6 +98,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         for event in ("PreCompact", "SessionStart"):
             self.assert_silent(event)
 
+    @needs_sh
     def test_pre_compact_keeps_the_working_notes_lines(self):
         self.mark()
         code, out, err = self.hook("PreCompact")
@@ -113,6 +118,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         for span in spans:  # the hook names only lines the skill really keeps
             self.assertIn(span.replace(" ...", ""), corpus, span)
 
+    @needs_sh
     def test_session_start_prints_one_line(self):
         self.mark()
         code, out, err = self.hook("SessionStart")
@@ -132,12 +138,14 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                             indent=2)
         self.assertEqual(self.hook("SessionStart", raw=pretty), (code, out, err))
 
+    @needs_sh
     def test_only_this_sessions_marker_counts(self):
         self.mark("another-session")
         for event in ("PreCompact", "SessionStart"):
             self.assert_silent(event)
             self.assertNotEqual(self.hook(event, session_id="another-session")[1], "")
 
+    @needs_sh
     def test_the_run_ends_when_the_marker_is_removed(self):
         path = self.mark()
         self.assertNotEqual(self.hook("SessionStart")[1], "")
@@ -145,6 +153,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         for event in ("PreCompact", "SessionStart"):
             self.assert_silent(event)
 
+    @needs_sh
     def test_a_subagents_own_compaction_is_silent(self):
         self.mark()
         for event in ("PreCompact", "SessionStart"):
@@ -153,6 +162,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
             self.assertNotEqual(self.hook(event, custom_instructions=quoted)[1], "",
                                 "text inside a field is not the field")
 
+    @needs_sh
     def test_errors_fail_open(self):
         self.mark()
         self.mark("x")
@@ -193,6 +203,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                 self.assert_silent(event)
             os.rename(os.path.join(tools, name + ".off"), os.path.join(tools, name))
 
+    @needs_sh
     def test_nothing_is_written(self):
         self.mark()
         self.notes("Run R1: model strategy fixed\n")
@@ -240,6 +251,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         self.assertNotEqual(os.path.dirname(NOTES), os.path.dirname(MARKER))
         self.assertIn("your working-notes lines (the notes file, as the hook prints it)", skill)
 
+    @needs_sh
     def test_session_start_prints_the_notes_verbatim(self):
         self.mark()
         alone = self.hook("SessionStart")[1]
@@ -260,6 +272,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         self.notes("")
         self.assertEqual(self.hook("SessionStart")[1], alone + header + "\n")
 
+    @needs_sh
     def test_session_start_keeps_the_improvement_pass_suffix(self):
         """The strategy line with the pass on, off or without the suffix (an older run: off), and
         the pass's own state line, come back exactly as written."""
@@ -274,6 +287,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                 self.assertEqual((code, err), (0, ""))
                 self.assertEqual(out.split("\n", 2)[2], text)
 
+    @needs_sh
     def test_session_start_caps_the_notes(self):
         self.mark()
         for row in ("x" * 99, "ş" * 99, "→" * 60):
@@ -297,6 +311,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         self.notes(fits)
         self.assertTrue(self.hook("SessionStart")[1].endswith("):\n" + fits))
 
+    @needs_sh
     def test_pre_compact_with_a_notes_file_points_to_it(self):
         self.mark()
         fallback = self.hook("PreCompact")[1]
@@ -319,6 +334,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         self.assertIn("keep every working-notes line of the run verbatim",
                       " ".join(fallback.split()))
 
+    @needs_sh
     def test_pre_compact_leaves_out_what_the_repository_holds(self):
         """Both forms: no code, file contents or diffs that the repository holds and no plugin
         skill or brief text in the summary; a subagent result not yet acted on (a reviewer's
@@ -341,6 +357,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         self.assertIn("Keep verbatim, too, " + keep, fallback)
         self.assertIn("Keep owner quotes, SHAs, ids and paths exactly", fallback)
 
+    @needs_sh
     def test_a_notes_file_without_a_marker_is_silent(self):
         self.notes("Run R1: model strategy fixed\n")
         for event in ("PreCompact", "SessionStart"):
@@ -357,6 +374,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         os.makedirs(path)  # a folder is no notes file: as without one
         self.assertEqual(self.hook("SessionStart")[1].count("\n"), 1)
 
+    @needs_sh
     def test_the_marker_is_written_only_once(self):
         """Step 0 runs again after a compaction; a second write would move the marker's time,
         which bounds the orchestrator's usage line (`usage.py --since <marker>`)."""
@@ -931,7 +949,8 @@ class LightReviewTierTest(unittest.TestCase):
                 self.assertLessEqual(len(line), 100, "%s:%d" % (name, number))
 
 
-@unittest.skipUnless(shutil.which("git") and shutil.which("grep"), "needs git and grep")
+@unittest.skipUnless(all(shutil.which(t) for t in ("git", "grep", "sh")),
+                     "needs git, grep and sh")
 class StepZeroCommandTest(unittest.TestCase):
     """The step-0 commands of `references/establish-state.md`: the retro switch read with the
     plugin copy, the plan's headings and state lines without any phase's section, and the rules

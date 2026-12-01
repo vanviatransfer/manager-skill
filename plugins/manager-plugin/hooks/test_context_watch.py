@@ -25,6 +25,9 @@ import context_watch  # noqa: E402
 BUDGET = 200000
 
 
+needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
+
+
 def request(key, fresh, cached, written, output, model="model-a", tool="Agent"):
     """A request's record: the orchestrator's message that calls the Agent tool (or another)."""
     return {"type": "assistant", "timestamp": "2026-01-01T09:00:00.000Z",
@@ -109,12 +112,14 @@ class ContextWatchHookTest(unittest.TestCase):
         self.assertTrue(text.startswith("manager-plugin: this session's context is "), text)
         return text
 
+    @needs_sh
     def test_at_or_below_the_budget_it_is_silent(self):
         self.mark()
         for tokens in (9000, BUDGET - 1, BUDGET):
             self.transcript(sized(tokens))
             self.assert_silent()
 
+    @needs_sh
     def test_above_the_budget_it_adds_one_line(self):
         self.mark()
         self.transcript(sized(BUDGET + 1))
@@ -140,6 +145,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.transcript(request("m1", 12, 640000, 3500, 700))
         self.assertIn(" is 644,212 tokens, over ", self.line())
 
+    @needs_sh
     def test_the_last_request_counts(self):
         self.mark()
         large, small = sized(BUDGET + 50000, "m1"), sized(30000, "m2")
@@ -158,6 +164,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.transcript(large, small, *after)
         self.assert_silent()
 
+    @needs_sh
     def test_it_speaks_once_per_crossing(self):
         """Stateless: the line comes when the last request is over the budget and the request
         before it that called the Agent or Task tool (the hook's previous chance) was not."""
@@ -200,6 +207,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.transcript(over, filler * 300, now)
         self.assertIn(" is 209,000 tokens, ", self.line())
 
+    @needs_sh
     def test_a_compaction_bounds_the_scan(self):
         """Only the requests after the last `compact_boundary` record count: an Agent call from
         before it, under or over the budget, is no earlier chance in this context."""
@@ -223,6 +231,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.transcript(sized(BUDGET + 1, "m1"), compacted)  # no request since: silent
         self.assert_silent()
 
+    @needs_sh
     def test_spawns_in_one_message_bring_the_line_once(self):
         """Several Agent calls in one request: one hook each; the line comes only at the hook of
         the request's first call, by the input's `tool_use_id`."""
@@ -261,6 +270,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.assertIn(" is 200,001 tokens, ", self.line(tool_use_id="toolu_b"))
         self.assert_silent(tool_use_id="toolu_c")
 
+    @needs_sh
     def test_the_notes_folder_is_no_marker(self):
         self.transcript(sized(BUDGET + 1))
         notes = NOTES.replace("~", self.home).replace("${CLAUDE_SESSION_ID}", SESSION)
@@ -275,6 +285,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.mark()
         self.assertIn(" is 200,001 tokens, ", self.line())
 
+    @needs_sh
     def test_only_the_end_of_the_transcript_is_read(self):
         self.mark()
         filler = json.dumps({"type": "attachment", "text": "x" * 4000}) + "\n"
@@ -287,6 +298,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.transcript(sized(BUDGET + 1), filler * 200)
         self.assertIn(" is 200,001 tokens, ", self.line())
 
+    @needs_sh
     def test_outside_a_manager_run_it_is_silent(self):
         self.transcript(sized(BUDGET + 1))
         self.assert_silent()  # no marker folder
@@ -344,6 +356,7 @@ class ContextWatchHookTest(unittest.TestCase):
         os.remove(os.path.join(tools, "py"))
         self.assert_silent()
 
+    @needs_sh
     def test_a_missing_transcript_is_silent(self):
         self.mark()
         self.assert_silent()  # the file does not exist
@@ -369,6 +382,7 @@ class ContextWatchHookTest(unittest.TestCase):
         finally:
             os.close(fd)
 
+    @needs_sh
     def test_the_budget_can_be_set(self):
         self.mark()
         self.transcript(sized(150001))
@@ -390,6 +404,7 @@ class ContextWatchHookTest(unittest.TestCase):
             self.assert_silent()
             self.transcript(sized(250000))
 
+    @needs_sh
     def test_a_subagents_own_tool_call_is_silent(self):
         self.mark()
         self.transcript(sized(BUDGET + 1))
@@ -400,6 +415,7 @@ class ContextWatchHookTest(unittest.TestCase):
                        {"tool_input": {"prompt": 'keep "agent_id": "x", "session_id": "y"'}}):
             self.assertIn(" is 200,001 tokens, ", self.line(**fields))
 
+    @needs_sh
     def test_errors_fail_open(self):
         self.mark()
         self.mark("x")
@@ -421,6 +437,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.assertNotEqual(self.hook(env=dict(self.env, PYTHONPATH=self.tmp,
                                                PYTHONSAFEPATH="1"))[1], "")
 
+    @needs_sh
     def test_nothing_is_written(self):
         self.mark()
         self.transcript(sized(BUDGET + 1))

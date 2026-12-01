@@ -761,7 +761,8 @@ Tests for the living-plan skill's `plan.py`:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/living-plan/scripts`.
 Tests that hold the eval cases (below) to the CLI's case format:
 `python3 -m unittest discover -s plugins/manager-plugin/evals`.
-On Windows, run the same commands with `py -3` in Git Bash. The tests share
+On Windows, run the same commands with `py -3` in Git Bash (0.9.47 fixed what a Windows 11 run
+found there); without `sh` on PATH (PowerShell) the tests that run `sh` skip. The tests share
 `plugins/manager-plugin/portability.py` (stdlib only), which skips what Windows can't do there:
 symlinks without the privilege, file names with `"` or `*`, mode bits, paths over 260
 characters. `.gitattributes` keeps the scripts and texts LF where `core.autocrlf` is on.

@@ -4,6 +4,7 @@ python3 -m unittest discover -s <this folder>"""
 import contextlib
 import io
 import os
+import re
 import tempfile
 import time
 import unittest
@@ -27,6 +28,11 @@ GOOD = "\n".join([
     "summary: phases landed 2, blocked 0; context impl 240000 (+1 unknown), review 270000; "
     "compactions 1; owner questions 0",
 ]) + "\n"
+
+
+def line_no(line):
+    """The line number in a `<path>:<n>: ...` finding (a Windows path holds `C:`)."""
+    return re.search(r":(\d+):", line).group(1)
 
 
 class RecordCheckTest(unittest.TestCase):
@@ -177,7 +183,7 @@ class RecordCheckTest(unittest.TestCase):
             "review-ledger R2026-01-01-0900 round 7: LGTM at 0123abc; blockers: none"]) + "\n")
         code, out = self.run_check(self.write("r.md", GOOD), "--ledger", ledger)
         self.assertEqual(code, 1)
-        self.assertEqual([line.split(":")[1] for line in out], ["6", "7", "8", "9"])
+        self.assertEqual([line_no(line) for line in out], ["6", "7", "8", "9"])
         self.assertTrue(all(": ledger: " in line for line in out))
 
     def test_light_check_row_and_ledger(self):
@@ -205,7 +211,7 @@ class RecordCheckTest(unittest.TestCase):
             "none"]) + "\n")  # no sha
         code, out = self.run_check(self.write("r.md", GOOD), "--ledger", ledger)
         self.assertEqual(code, 1)
-        self.assertEqual([line.split(":")[1] for line in out], ["4", "5"])
+        self.assertEqual([line_no(line) for line in out], ["4", "5"])
 
     def test_unrun_audit_ledger_form(self):
         """0.9.44: a run-end audit whose validation was not run posts `<verdict> (validation not
@@ -225,7 +231,7 @@ class RecordCheckTest(unittest.TestCase):
             "0123abc; blockers: none"]) + "\n")
         code, out = self.run_check(self.write("r.md", GOOD), "--ledger", ledger)
         self.assertEqual(code, 1)
-        self.assertEqual([line.split(":")[1] for line in out], ["4", "5", "6"])
+        self.assertEqual([line_no(line) for line in out], ["4", "5", "6"])
         with open(os.path.join(REFS, "review-round.md"), encoding="utf-8") as fh:
             rules = " ".join(fh.read().split())
         self.assertIn("posts its verdict as `<verdict> (validation not run)` (e.g. `PASS "
