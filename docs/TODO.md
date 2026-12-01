@@ -2604,8 +2604,9 @@ tokenizer, not a shell.
 
 ### 58. Context-cost doc and owner-question wording (plugin 0.9.40)
 
-Why: an empty desktop-app session was measured mostly as MCP tool schemas, which a user setting
-removes, and the 0.9.37 review left five notes (17-21) on the owner-question rounds.
+Why: MCP tool schemas were measured as a large share of an empty desktop-app session (42.4k of
+113.2k tokens, about 37%), which a user setting removes, and the 0.9.37 review left five notes
+(17-21) on the owner-question rounds.
 
 Change:
 - `docs/context-cost.md` (with a README paragraph linking it): the measurement (one desktop-app
@@ -2614,8 +2615,10 @@ Change:
   project in a git-ignored `.claude/settings.local.json`, the remote server at user level, since a
   user-level deny cannot be re-allowed per project), what the remote deny loses, that the plugin's
   agents already exclude both servers, a paste-ready prompt and how to undo it.
-- Note 17: `SKILL.md` step 2 says dependent decisions wait a round ("genuinely" became "truly"
-  and "decisions go in it" became "ones go in" to fit; 17,598 of 17,600 characters).
+- Note 17: `SKILL.md` step 2 now batches only unresolved decisions once no ready phase is left,
+  and one hinging on an open one waits a round or is conditional (17,599 of 17,600 characters);
+  **Asking the batch** opens with one batch per round. The living-plan skill asks "in batches",
+  one per round.
 - Note 18: `owner-decisions.md` **Asking the batch**: a deferred decision stays visible as its own
   line (`D4 sonraki turda (D3'e bağlı)`), also in the template.
 - Note 19: a conditional names its condition by item number and D id (`1/D3 = A ise: ...`) and

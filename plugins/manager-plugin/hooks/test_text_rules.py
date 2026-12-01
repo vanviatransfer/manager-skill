@@ -254,9 +254,11 @@ class QuestionRoundsTest(unittest.TestCase):
                        "It goes in with a recommendation like every other item, so a bare "
                        "`evet` covers it too."):
             self.assertIn(needle, text)
-        self.assertIn("2. Ask the batch at the end, when no ready phase is left (or at a "
-                      "checkpoint the owner chose); dependent ones wait a round. Only truly "
-                      "unresolved ones go in.", texts["SKILL.md"])
+        self.assertIn("One batch per round, when no ready phase is left (a decision deferred "
+                      "below comes in the next round); only unresolved decisions.", text)
+        self.assertIn("2. With no ready phase left (or at a checkpoint the owner chose), batch "
+                      "only unresolved decisions; one hinging on an open one waits a round or is "
+                      "conditional.", texts["SKILL.md"])
         self.assertNotIn("Ask the whole batch once", texts["SKILL.md"])
 
     def test_readme_mentions_rounds(self):
@@ -264,7 +266,9 @@ class QuestionRoundsTest(unittest.TestCase):
                             "README.md")
         with open(path, encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
-        self.assertNotIn("one batch", text)
+        for gone in ("the open decisions are asked in one batch",
+                     "asks you its questions in one batch", "(asked as one batch)"):
+            self.assertNotIn(gone, text)
         for needle in ("waits for a later round), and a bare `evet` (yes) accepts every "
                        "recommendation.",
                        "(asked in batches, a later round for dependent ones; a bare `evet` "
@@ -276,7 +280,9 @@ class QuestionRoundsTest(unittest.TestCase):
         path = os.path.join(os.path.dirname(AGENTS), "skills", "living-plan", "SKILL.md")
         with open(path, encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
-        for needle in ("with your best guess for each, worded so a yes confirms it.",
+        self.assertNotIn("**in one batch**", text)
+        for needle in ("**in batches**, one per round, numbered,",
+                       "with your best guess for each, worded so a yes confirms it.",
                        "A question whose answer depends on another one still open in the batch "
                        "waits for the next round, or is asked as conditional on your guess;",
                        "a fact you are still looking up holds only the questions that need it, "

@@ -660,10 +660,10 @@ Three habits keep the main session's own cost down:
   turn then carries a smaller context, and the compaction hooks bring the run's working notes
   back from their file.
 
-A session's start size depends mostly on its MCP servers and connectors, not on this plugin:
-[`docs/context-cost.md`](docs/context-cost.md) has one measured setup and a ready-to-paste prompt
-that denies the servers a project doesn't need (the in-app browser per project, the remote-session
-server at user level), what that loses, and how to undo it.
+MCP servers and connectors can take a large share of a session's start size (about 37% on one
+measured setup; this plugin's own share is small): [`docs/context-cost.md`](docs/context-cost.md)
+has that setup, a ready-to-paste prompt that denies the servers a project doesn't need (the in-app
+browser per project, the remote-session server at user level), what that loses, and how to undo it.
 
 At the end of a run the manager leaves a clean shared checkout on `origin/<default>` (detached),
 when the project's rules allow switching it.

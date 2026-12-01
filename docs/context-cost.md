@@ -1,9 +1,10 @@
 # Context cost: MCP servers you don't use
 
 Every MCP server a session can reach puts its tool schemas into the context before the first
-message. On a desktop-app setup with the in-app browser and the remote-session server, that is
-most of an empty session's size; this plugin's own share at start is small (its hook output and
-its agents' descriptions). So the fix is a user setting, not a plugin change.
+message. On a desktop-app setup with the in-app browser and the remote-session server, that was
+a large share of an empty session's size (42.4k of 113.2k tokens, about 37%); this plugin's own
+share at start is small (its hook output and its agents' descriptions). So the fix is a user
+setting, not a plugin change.
 
 ## Measured (one desktop-app setup, 2026-12-01)
 

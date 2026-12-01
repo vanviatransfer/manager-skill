@@ -66,9 +66,10 @@ unpushed work), the final report is the record instead; say so.
 
 ## Asking the batch
 
-Once, at the end, when no ready phase is left; only unresolved decisions. In the owner's language
-(Turkish by default), numbered so the owner can answer in one message; an answer may use the item
-number or the D id (`1A` or `D3A`). A decision whose options depend on another one still open in
+One batch per round, when no ready phase is left (a decision deferred below comes in the next
+round); only unresolved decisions. In the owner's language (Turkish by default), numbered so the
+owner can answer in one message; an answer may use the item number or the D id (`1A` or `D3A`).
+A decision whose options depend on another one still open in
 this batch waits for the next batch, or is asked as conditional on your recommendation
 (`D3 = A ise: ...`). A deferred decision stays visible in the batch as a line of its own
 (`D4 sonraki turda (D3'e bağlı)`). A conditional names its condition by item number and D id
