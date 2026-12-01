@@ -19,7 +19,7 @@ import portability  # noqa: E402
 WRAPPERS = sorted(glob.glob(os.path.join(HERE, "*.sh")))
 FINDS_ITS_FOLDER = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-version.sh",
                     "codemap-search-nudge.sh", "manager-context-watch.sh",
-                    "manager-resume-nudge.sh", "scan-guard.sh")
+                    "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh")
 TAKES_ITS_ROOT = ("agent-paths.sh", "codemap-search-nudge.sh", "scan-guard.sh")
 
 
@@ -257,7 +257,7 @@ class WindowsAppsStubTest(unittest.TestCase):
 
     WRAPPERS = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-version.sh",
                 "codemap-search-nudge.sh", "manager-context-watch.sh",
-                "manager-resume-nudge.sh", "scan-guard.sh")
+                "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh")
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -315,6 +315,8 @@ class WindowsAppsStubTest(unittest.TestCase):
              []),
             ("manager-resume-nudge.sh", dict(tool, tool_name="SendMessage",
                                              tool_input={"to": "a1", "message": "m"}), []),
+            ("poll-hint.sh", dict(tool, tool_name="Bash", tool_input={"command": (
+                "timeout 540 sh -c 'until grep -qx END t.log; do sleep 15; done'")}), []),
             ("scan-guard.sh", dict(tool, tool_name="Bash", tool_input={"command": "ls -la"}), []))
 
     def run_all(self):

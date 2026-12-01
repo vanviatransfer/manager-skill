@@ -110,18 +110,19 @@ Known-flaky list = the project's documented list **at the base SHA** (entries th
 changes don't count). A failed command is acceptable only if every failing test in its summary is
 listed: record those as known flaky, don't chase them. One unlisted failure, or a listed test
 whose covered code the diff touches, is a real failure.
-Before the diff, start, in the first place that works, one background script (parallel only if
-sharing nothing) writing one summary of exit codes and logs; review meanwhile, read it when
-notified; never end your turn while it runs (that kills it); if done first, one foreground `timeout
-540 sh -c 'until [ -s <summary> ]; do sleep 15; done'` per call; never poll:
+Before the diff, start one background script (parallel only if sharing nothing) whose summary of
+exit codes and logs ends in an end-marker line; review meanwhile, read it when notified; never end
+your turn while it runs (that kills it); if done first, one foreground `timeout 540 sh -c 'until
+grep -qx <marker> <summary>; do sleep 15; done'` per call (Bash tool `timeout` 600000 ms), no other
+wait. First place that works:
 1. the shared checkout, if `git rev-parse HEAD` = Candidate SHA and `git status --short` is empty;
-   recheck both afterwards. Delete the untracked files your run created (only those) and list them.
+   recheck both afterwards. Delete and list only untracked files your run created.
    A modified tracked file invalidates the result: report `not run: validation changed <files>`,
    leave them for the orchestrator;
-2. if a Worktree dir was given: `git worktree add --detach <worktree-dir> <candidate>`, run the
-   validation there, then remove it as `brief-worktrees.md` says;
+2. given a Worktree dir: `git worktree add --detach <worktree-dir> <candidate>`, validate there,
+   then remove it as `brief-worktrees.md` says;
 3. otherwise `not run: <reason>` (e.g. HEAD ≠ candidate, dirty tree, command unavailable,
-   `Validation env`: not here). Never move the checkout to make it work, and never imply a pass.
+   `Validation env`: not here). Never move the checkout to make it work, nor imply a pass.
 
 **Validation-only resume:** keep the same Candidate SHA, redo these checks, run only the missing
 validation, re-report the full format. **Previous blockers:** only after your own review, check

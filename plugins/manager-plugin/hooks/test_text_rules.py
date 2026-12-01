@@ -97,13 +97,16 @@ class ReviewerValidationTest(unittest.TestCase):
         self.brief = manager_texts()["reviewer-brief.md"]
 
     def test_one_background_script(self):
-        self.assertIn("Before the diff, start, in the first place that works, one background "
-                      "script (parallel only if sharing nothing) writing one summary of exit "
-                      "codes and logs; review meanwhile, read it when notified; never end your "
-                      "turn while it runs (that kills it); if done first, one foreground "
-                      "`timeout 540 sh -c 'until [ -s <summary> ]; do sleep 15; done'` per call; "
-                      "never poll: 1. the shared checkout,",
-                      self.brief)  # 0.9.33: started before the diff; 0.9.38: the turn's end
+        self.assertIn("Before the diff, start one background script (parallel only if sharing "
+                      "nothing) whose summary of exit codes and logs ends in an end-marker line; "
+                      "review meanwhile, read it when notified; never end your turn while it "
+                      "runs (that kills it); if done first, one foreground `timeout 540 sh -c "
+                      "'until grep -qx <marker> <summary>; do sleep 15; done'` per call (Bash "
+                      "tool `timeout` 600000 ms), no other wait. First place that works: "
+                      "1. the shared checkout,",
+                      self.brief)  # 0.9.33: started before the diff; 0.9.38: the turn's end;
+        # 0.9.39: a marker wait (a partial summary is not done), the Bash timeout parameter set
+        self.assertNotIn("never poll:", self.brief)
         self.assertNotIn("SHA check below", self.brief)
 
     def test_when_triggers_settled_before_the_script(self):

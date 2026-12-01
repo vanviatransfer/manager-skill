@@ -445,6 +445,26 @@ docs), keeps its once-per-return marker in the search nudge's folder under the O
 silent with no Python, no transcript, a running target, a non-agent target (a pipe, a session, a
 name) or any error. `MANAGER_RESUME_NUDGE=off` among the environment's variables turns it off.
 
+**Polling hint** (`PreToolUse` on Bash and PowerShell; `hooks/poll-hint.sh` with
+`skills/manager/scripts/poll_hint.py`; every session, 0.9.39). It blocks once per agent (session,
+agent id and transcript; exit 2, one line) a command that waits by polling: a foreground
+`until`/`while` loop that sleeps, a `for` loop that sleeps and tests a file or log (a retry of a
+download or push is none), two such loops in one command, a PowerShell loop with `Start-Sleep`, and
+a `run_in_background` command that is only a wait loop (at any timeout; a background job that does
+real work passes). The line says to run the job in the foreground with the Bash tool's timeout set,
+or to detach a longer one with a log ending in an end-marker line and hand back; repeating the
+command runs it. Two foreground forms pass (an owner decision): one marker wait inside `timeout N`
+with N <= 600 s, every sleep >= 10 s, testing a marker or summary file (`grep`, `test`, `[ -s`,
+`ls`, `cat`, `tail`), as the manager briefs' `timeout 540 sh -c 'until grep -qx <marker> <log>; do
+sleep 15; done'`; and a service readiness wait inside `timeout N` with N <= 300 s, every sleep <= 5
+s, probing with `curl`, `wget`, `nc`, `pg_isready`, `redis-cli ping` or `docker` health/inspect. A
+plain foreground `sleep` is not its business (the harness refuses a long one). The parse is a light
+tokenizer, not a shell: quoted text and here-document bodies are data, except the script of `sh -c`,
+`bash -c` or `pwsh -Command`, which is code; only a lone `&` after the loop's own command detaches
+it. The hook runs Python only when the input names a sleep and a loop keyword, and fails open (no
+Python, bad input, any error). PowerShell is untested at runtime. `MANAGER_POLL_HINT=off` among the
+environment's variables turns it off.
+
 Three more hooks act only inside a manager run. Once a run's model strategy is settled, the
 manager writes a marker file, `~/.claude/manager-runs/active/<session id>`, and keeps the run's
 working-notes lines in `~/.claude/manager-runs/notes/<session id>.md` (both outside every
