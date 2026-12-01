@@ -3,6 +3,14 @@
 Read by the manager skill when no ready phase is left, before the final report (**Stop
 conditions**).
 
+Light-checked changes with no full review after them → first the run-end audit
+(`references/review-round.md`, **Run-end audit**); a real defect it finds becomes a fix phase, so
+the run goes on (review-round.md **Fix phase**). A fix phase the run cannot reach is named to the
+owner as an open fix phase; an audit whose validation is `not run` is reported so, never as clean.
+An audit that ends **no review** twice is reported so too, never as clean. A light range still
+open with no review after it (no audit ran, e.g. the owner ended the run) is named in the final
+report: `<base>..<end> (PRs #a, #b)`, not yet reviewed.
+
 Plan records still unpersisted (an owner's answer, a status correction) → first
 `references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR.
 

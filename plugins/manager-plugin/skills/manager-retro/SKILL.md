@@ -74,7 +74,10 @@ Aggregate by plugin version and model: phases; context sizes per phase for imple
 reviewer (`impl context` / `review context`; `impl tokens` / `review tokens` in records before
 plugin 0.8.3: the same figure, an agent's context size at its last request, not cumulative usage);
 review rounds per phase and the share needing a second round; blocker classes with counts and in
-how many projects; skipped `when:` commands; fallback dispatches; compactions.
+how many projects; skipped `when:` commands; fallback dispatches; compactions. Light rows (verdict
+`PASS (light check)`, rounds `0`) count apart from reviewed phases: leave them out of the
+reviewer-context and round averages and give their number on its own; a batched `<a>+<b>+<c>` row
+is one row covering N plan phases; the run-end audit's usage-only line has no phase.
 Watch item (not yet in the skill, add it only on evidence): a replacement implementer
 repeating an approach an earlier round already tried and failed with. The records hold only a
 proxy: a phase with two or more CHANGES REQUIRED verdicts that share a blocker class (rounds

@@ -2676,3 +2676,89 @@ it, writes are judged against that `cwd`).
 
 Tests: `test_usage.py` (`Release0941Test`, `FixRound0941Test`), `test_record_check.py`,
 `hooks/test_poll_hint.py`, on synthetic transcripts and commands.
+
+### 60. Light review tier (plugin 0.9.42)
+
+Why: owner decision D1 = A, review where it is worth it. A tiny change (copy, markup, a one-line
+fix) paid the full fixed cost of a phase: two fresh subagents and two full validation runs. Kept:
+never one verdict for several PRs (`references/dispatch.md`), no batch PR review.
+
+Change, per item of the handoff:
+1. Batched phases: `living-plan` SKILL.md **Phases**: tiny changes are never their own phase
+   (fold into the next phase in the same area, or one batched phase). `references/dispatch.md`
+   **Batched phase**: during a run, at most 3 not-started, consecutive (from the lowest-numbered
+   ready phase), independent phases, expected small, same area and `Risk:` level, merged into one
+   PR; no plan-only PR and no new id; `Living plan: <path>, phases <a>, <b>, <c> (read each listed
+   phase)` to both agents; the PR marks all done with one change-log line naming the merge; one
+   clause on how it differs from series mode. The briefs had no words for it, so the dispatch
+   line itself says "read each listed phase".
+2. Gate (`references/review-round.md` **Light check**): small change, light files only (the list
+   `agents/worker.md` keeps, asserted equal by a test), no test file deleted, validation green at
+   the candidate (implementer's `Validation`, plus CI check-runs where the project has CI, named
+   in the comment beside the ledger line), `Risk: standard`; any miss or doubt → normal review.
+3. SKILL.md: the light gate is the one exception to "every candidate SHA a fresh reviewer" and to
+   "you do not review"; step 3 reads the gate in `review-round.md`.
+4. SKILL.md step 3: "A light check's ledger entry `PASS (light check)` is your own, and lands only
+   through the gate." The pinned invariants are unchanged; the test only gained entries.
+5. The manager description is unchanged (no default-cost change).
+6. `references/brief-light-range.md` (new, triggered by the `Light-checked since last full
+   review: <base>..<end> (PRs #a, #b) | none` field): the reviewer notes the range unless it holds
+   a real defect (a `light range:` note, a fix phase, never a blocker of the PR under review); a
+   validation failure caused there is `fail, light range: <tests>` and doesn't count against the
+   current diff. Base and end are default-branch heads before the first and after the last light
+   landing (never a squash commit); the base is written in the PR comment beside the light ledger
+   line.
+7. Run-end audit (`review-round.md` **Run-end audit**, pointed to from `final-report.md`): one
+   fresh reviewer when a run ends with light-checked changes and no full review after them; PR =
+   the last light PR with head branch = the default branch and no `gh pr diff` fallback; Living
+   plan = `phase run-end audit (phases <a>, <b>)` with each merged id; lands nothing, gives no PR
+   a verdict; ledger line on the last light PR; a defect becomes a fix phase.
+8. `run-record.md` (owner-approved exception to the run-record rules): a light row has rounds
+   `0`, verdicts `PASS (light check)`, review context `0`, model rev `none`; a batched phase is
+   one line `<a>+<b>+<c>` counted as 1; the audit gets a `usage` line only, and the summary's
+   review total includes its context.
+9. Ledger: `review-ledger <run-id> round <k>: PASS (light check) at <sha>; blockers: none`, `<k>`
+   counted as before (normally 1; never `round 0`). `record_check.py`'s LEDGER regex accepts that
+   verdict text and nothing else new; the shape is unchanged.
+10. Ceilings, measured with `len(text)` and `len(text.split())`: SKILL.md 17,599 → 17,591 of
+    17,600; reviewer-brief 1481 → 1479 of 1481; implementer-brief 1567 (unchanged). No raise.
+    Space freed by rewording (no rule dropped) is listed in the PR.
+
+Tests: `hooks/test_manager_compaction.py` (`LightReviewTierTest`, two added invariants, eight
+`brief-*.md` files), `skills/manager/scripts/test_record_check.py` (light row and ledger form).
+
+Fix round 1 (review of PR #96):
+- B1: the batched phase's other `done` status lines and its change-log line go in the dispatch's
+  `Plan records` (`dispatch.md`), so the briefs allow and check them without new words.
+- B2: a gate condition: `Plan change` and `Setup` were `none`, and `Plan records` `none` or only
+  a batched phase's own status and change-log lines; a plan-only or setup PR, or one carrying an
+  owner record, never takes the light gate (`review-round.md`, `owner-decisions.md`).
+- N1: a failure blamed on the light range counts so only when the same test also fails at
+  `<end>`, with that evidence; otherwise it counts against the current diff
+  (`review-round.md`, `brief-light-range.md`).
+- N2: the orchestrator adds a fix phase through `plan-only-pr.md`; one the run cannot reach, and
+  an audit whose validation is `not run`, are reported as such in the final report
+  (`review-round.md` **Fix phase**, `final-report.md`). `CLAUDE.md`, `AGENTS.md` and anything
+  under `.claude/` are never light files (`agents/worker.md` and its copy in `review-round.md`).
+
+Fix round 2: the batched status lines read `done (PR #<this PR>)`, the implementer fills in the
+number and the reviewer accepts exactly that substitution (`dispatch.md`); a gate bullet: the
+diff's living-plan edits are only this phase's status line and the `Plan records` lines
+(`review-round.md`); the `<end>` evidence comes from a second worktree `<worktree-dir>-end`, only
+when a Worktree dir is given, else the failure counts against the current diff
+(`brief-light-range.md`).
+
+Fix round 3: a gate bullet: the phase had no earlier review round (no ledger line but
+`INTEGRATE`), so the light check never replaces a re-review (`review-round.md`); reviewer-brief's
+Plan records rule reads "exactly (placeholders filled)" (1479 -> 1481 of 1481 words); each merged
+phase of a batch must be ready (`dispatch.md`); README lists the plan-edit and no-earlier-round
+conditions.
+
+Fix round 4: `establish-state.md` item 5 restores an open light range in a new session (a
+`PASS (light check)` ledger line with no reviewer verdict after it; base from its `Light check:`
+line); the final report names an open range not yet reviewed and an audit that ended **no
+review** twice; manager-retro counts light rows apart from reviewed phases (a batched row is one
+row, the audit's usage line has no phase); series mode: "own fresh reviewer (or the light gate)";
+README: a batch lands on one review or the light gate, every merged phase ready.
+
+Not verified at runtime: no manager run has used the light tier, the batch or the audit yet.

@@ -19,7 +19,7 @@ ls "${CLAUDE_SKILL_DIR}/references"
   Note that line for the final report. `on` → this run keeps a run record (**Run record**);
   anything else, an error or no output included → no run record and no `usage.py`.
 - Note the plugin version (the `version` line, if the file resolves) for the final report.
-- The listing must hold both brief files, the seven `brief-*.md` files and `github-backends.md`: a
+- The listing must hold both brief files, the eight `brief-*.md` files and `github-backends.md`: a
   missing one means an incomplete plugin copy (environment failure: report it). A listing that
   fails as a whole (a sandboxed shell that can't read the plugin's folder) settles nothing: look
   for those files with Glob instead.
@@ -80,4 +80,9 @@ phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a 
 - an open setup PR (`setup/code-map*`, or `Setup: code map` work on the designated branch) →
   resume it like a plan-only PR if step 6 still needs it; else report it, untouched (on a
   designated branch it occupies the branch: stop, as **Sequential phases** says);
-- an open PR that matches no phase → say so; don't touch it.
+- an open PR that matches no phase → say so; don't touch it;
+- an open light range (`references/review-round.md`): read the ledger comments of the PRs merged
+  since the last full review; a `PASS (light check)` ledger line with no reviewer verdict after it
+  means the range is open. Base = its `Light check: ...; light range base <sha>` line; end = the
+  default head just after the last such PR landed. Restore the `Light range: <base>..<end> (PRs
+  #a, #b)` working-notes line.

@@ -44,10 +44,15 @@ summary: phases landed <n>, blocked <n>; context impl <n> (+<k> unknown) | unkno
 context` is the implementer's value at its last return in the phase (after a rotation, each
 implementer's, joined by `+`); `review context per round` is each round's reviewer's. Numbers are
 integers (`193000`, not `193k`) or `unknown` (never `?`); `rounds` counts the phase's reviews;
-verdicts in full (`PASS WITH NOTES`).
+verdicts in full (`PASS WITH NOTES`). A phase landed on a light check (`references/review-round.md`)
+gets rounds `0`, verdicts `PASS (light check)`, review context `0` and model rev `none`
+(`<impl>/none`). A batched phase (`references/dispatch.md`) gets one line with id `<a>+<b>+<c>`,
+counted as 1 in `phases landed`. The run-end audit gets a `usage` line only: no phase line and no
+free-text row.
 
 In the `summary:` line, each context total is the sum of the known values in this file's phase
-lines (for review, every round's value), followed by the count of unknown ones (`context impl
+lines (for review, every round's value, plus the run-end audit's `context at return` from its
+`usage` line), followed by the count of unknown ones (`context impl
 1840000 (+3 unknown)`); write `unknown` only when no value is known. A later line for a phase
 already listed (blocked, then landed) records only what came since its earlier line (new agents'
 values; for an implementer resumed across both, its growth), so
@@ -72,7 +77,8 @@ marker** file; an `<agent>` is an agent id as the Agent tool returned it, or `or
 `=<model>` (subagents only): the strategy's model.
 
 - With a phase's line, in front of the same Bash command: that phase's agents (every implementer
-  and every round's reviewer), so an interrupted run still leaves them.
+  and every round's reviewer), so an interrupted run still leaves them. The run-end audit's
+  reviewer (no phase line): in front of the next Bash command after it returns.
 - Before each `summary:` line, in the same Bash call and before the marker is removed:
   `orchestrator --since <the **Run marker** file>`. Its line then counts the run, from the
   moment that file was written (never write it twice), not the session before it. No marker

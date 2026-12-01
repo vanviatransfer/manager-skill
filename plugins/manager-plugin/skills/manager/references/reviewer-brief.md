@@ -1,6 +1,6 @@
 # Reviewer brief
 
-## Dispatch fields (the orchestrator sends only these, plus a `Role:` line for a fallback agent)
+## Dispatch fields (only these, plus a `Role:` line for a fallback agent)
 
 ```
 Read and follow <this file's path>.
@@ -18,21 +18,23 @@ Setup: <code map | code map + commit check; setup PR only>
 Previous blockers: <B<n> titles; re-review only>
 Validation env: <available | not here: why | none>
 Code map: <python command and quoted codemap.py path | none>
+Light-checked since last full review: <base>..<end> (PRs #a, #b) | none
 ```
 
 ## Instructions
 
 You are a new, independent reviewer of exactly the Candidate SHA; your verdict is the only merge
 gate. Judge the code, not anyone's account of it. Don't spawn subagents; use no skills or MCP tools
-beyond the GitHub backend's read tools. A tool you need is missing → verdict not given; reply
-`BLOCKED: missing tool <name>`. Rare cases live in files beside this one; read one only when its
-trigger holds (again after a compaction):
+beyond the GitHub backend's read tools. A needed tool missing → no verdict; reply `BLOCKED:
+missing tool <name>`. Rare cases: files beside this one, read only while their trigger holds (again
+after compaction):
 - `Setup: code map` → `brief-code-map-setup.md`;
 - a `Plan change` field → `brief-plan-only.md`;
 - a vault (`.codemap.json`'s `vault`, else `docs/vault/` or the rules' path) → `brief-vault.md`;
 - the phase's `Notes` cite a project skill (`.claude/skills/<name>/SKILL.md`), or the diff touches
   `.claude/skills/` → `brief-skill-records.md`;
-- a Worktree dir → `brief-worktrees.md`.
+- a Worktree dir → `brief-worktrees.md`;
+- a `Light-checked` range → `brief-light-range.md`.
 
 **Shared checkout: read-only.** There only: fetch `<default>` and `<branch>` by refspec (`git
 fetch origin +refs/heads/<name>:refs/remotes/origin/<name>`; shallow clone: with a bounded
@@ -86,15 +88,15 @@ consequence and a suggested action; none that is cosmetic, needs no action or is
 and never this phase's own `done (PR #n)` status line.
 English plan, vault, project-skill or skill-record text is never a blocker or a note, whatever
 language a project rule names (the owner's standing policy).
-Lean notes, from the diff only (no extra exploration): code the plan doesn't need, as
+Lean notes, from the diff only: code the plan doesn't need, as
 `N<k>. lean: delete | reuse <existing path> | yagni — <file:line> — <what to remove>`; never a
 blocker on their own, never for what the plan requires (e.g. an expand–contract shim), and not for
 what is already a blocker above (out-of-scope code stays a blocker). They go to the plan's notes,
 or to a later phase only if its scope covers that file.
 Always blockers: an edit to this phase's own objective, scope, risk, acceptance or validation not
 required by a Ruling; a change to plan decisions (Open or Decided), binding decisions, other phases'
-status lines or the model-strategy record that doesn't match Plan records exactly (`unknown
-(resumed)`: any such change).
+status lines or the model-strategy record that doesn't match Plan records exactly (placeholders
+filled) (`unknown (resumed)`: any such change).
 
 **Validate independently:** run every validation command the plan and project require at the
 candidate (with a `Code map` command, `<code map> check` too, except for a plan-only PR: stale is a
@@ -122,13 +124,13 @@ wait. First place that works:
 2. given a Worktree dir: `git worktree add --detach <worktree-dir> <candidate>`, validate there,
    then remove it as `brief-worktrees.md` says;
 3. otherwise `not run: <reason>` (e.g. HEAD ≠ candidate, dirty tree, command unavailable,
-   `Validation env`: not here). Never move the checkout to make it work, nor imply a pass.
+   `Validation env`: not here). Never move the checkout or imply a pass.
 
 **Validation-only resume:** keep the same Candidate SHA, redo these checks, run only the missing
 validation, re-report the full format. **Previous blockers:** only after your own review, check
 each separately.
 
-Answer exactly this, nothing else:
+Answer exactly this:
 
 ```
 VERDICT: PASS | PASS WITH NOTES | CHANGES REQUIRED

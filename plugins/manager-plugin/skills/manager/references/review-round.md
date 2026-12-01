@@ -1,9 +1,51 @@
 # Review round
 
 Read by the manager skill at loop step 3, before every reviewer dispatch, and before a
-review-ledger line posted elsewhere (an integration round, a phase with a PR that blocks): the
-pre-dispatch checkout, the reviewer's extra fields, verdict checks, the brake, two retries, the
-ledger, the notes.
+review-ledger line posted elsewhere (an integration round, a phase with a PR that blocks, the
+run-end audit): the light gate, the pre-dispatch checkout, the reviewer's extra fields, verdict
+checks, the brake, two retries, the ledger, the notes, the run-end audit.
+
+## Light check
+
+**Light gate.** A phase may land on your light check instead of a reviewer only when all hold:
+- small change: added + deleted lines in `git diff --numstat <base>..<head>` <= 20, no `-` row
+  (`<base>`: the base SHA; `<head>`: the candidate; a `-` row is a binary file, never small);
+- light files only: every changed file is a light file (`.md .txt .html .htm .css .scss .po .pot`,
+  or `.json .yml .yaml` under a path segment named `locale`, `locales`, `i18n`, `lang` or
+  `translations`; never code, config, migrations, tests or lockfiles), the list
+  `agents/worker.md` keeps; `CLAUDE.md`, `AGENTS.md` and anything under `.claude/` are never
+  light files;
+- no test file deleted;
+- full validation green at the candidate SHA: the implementer's reported `Validation`, plus green
+  CI check-runs on that SHA when the project has CI (read once, never waited for). Without CI the
+  implementer's `Validation` is the only evidence at landing; the next full review or the run-end
+  audit verifies independently;
+- the dispatch's `Plan change` and `Setup` were `none`, and its `Plan records` `none` or only a
+  batched phase's own `done` status and merge change-log lines (`references/dispatch.md`): a
+  plan-only or setup PR, or one carrying an owner record, never takes the light gate;
+- the diff's living-plan edits are only this phase's status line and the `Plan records` lines
+  (any other plan edit, e.g. a later phase's scope or acceptance → a normal review);
+- the phase had no earlier review round (no ledger line for it except `INTEGRATE`): a phase that
+  had a review, a "no review" round or a `not run` round always gets a fresh reviewer;
+- the phase is `Risk: standard`.
+
+Any miss, or any doubt → a normal review. You read the diff and the validation result yourself.
+A phase that passes lands as in 4a, pinned to the candidate SHA (it stands for the reviewed SHA).
+Post its ledger line (below) with one more line in the same comment: `Light check: validation
+<implementer | implementer + CI>; light range base <sha>`. Its run-record line:
+`references/run-record.md`.
+
+**Light range.** Base = the default head just before the first light-checked PR since the last
+full review landed (carried forward to each later light check's comment); end = the default head
+just after the last one landed (you know both at landing, `--match-head-commit`). Keep `Light
+range: <base>..<end> (PRs #a, #b)` as one working-notes line. Every reviewer dispatch until a
+full review clears it carries `Light-checked since last full review: <base>..<end> (PRs #a, #b)`
+(`none` when there is no range), and reads `brief-light-range.md`. A reviewer's verdict you
+accept clears the range. A real defect it notes in the range (`light range:` note) becomes a fix
+phase, not a fix round of this PR. A required command that fails only by a change in the range
+(`fail, light range: <tests>`) counts so only when the same test also fails at `<end>` and the
+reviewer says so with that evidence: then it does not count against the current diff, and
+becomes a fix phase too. Otherwise it counts against the current diff.
 
 ## Before dispatch
 
@@ -62,6 +104,34 @@ The **review-ledger** PR comment: `review-ledger <run-id> round <k>: <verdict | 
 <sha>; blockers: <B<n> titles | none>[; same]`; `<k>` counts every ledger line; an integration
 round posts `INTEGRATE` at the candidate it integrates. When a phase with a PR blocks (owner
 decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <Dn | reason>`.
+A light check posts `review-ledger <run-id> round <k>: PASS (light check) at <candidate sha>;
+blockers: none`, `<k>` counted the same way (normally 1; never `round 0`).
 
 Non-blocking notes go to the next relevant phase's brief (lean notes only
 to a phase whose scope covers that file) or the plan's notes; never a fix round of their own.
+
+## Run-end audit
+
+A run that ends with light-checked changes and no full review after them (a light range is still
+open) dispatches one fresh reviewer before the final report: an audit, not a landing review. Its
+dispatch fields are the reviewer brief's, with:
+- `PR: #<the last light-checked PR>, head branch <default>` (no `gh pr diff` fallback: it would
+  show only that PR);
+- `Base SHA: <the range's base>   Candidate SHA: <the default head>`;
+- `Living plan: <path>, phase run-end audit (phases <a>, <b>)`, the light phases by their own plan
+  ids (a batched phase: each merged id, never the run record's `<a>+<b>+<c>`);
+- `Light-checked since last full review: <base>..<end> (PRs #a, #b)`, so it reads
+  `brief-light-range.md`; the other fields as for any review (Rulings and Plan records `none`).
+
+Check its verdict as in step 3. It lands nothing and gives those PRs no verdict of their own
+(each landed through its own gate). Its ledger line goes on the last light-checked PR, the next
+`<k>` there: `review-ledger <run-id> round <k>: <verdict> at <default head sha>; blockers: <B<n>
+titles | none>`, with one more line in the same comment: `Run-end audit of <base>..<end> (PRs #a,
+#b); lands nothing.` A real defect it finds becomes a fix phase with its own PR and review. Run
+record: its `usage` line only (`references/run-record.md`).
+
+**Fix phase.** A fix phase from a light-range note or an audit blocker is yours to add: put it in
+the living plan through `references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the
+new phase), then run it like any phase. If the run cannot go on to it, the final report names it
+to the owner as an open fix phase. An audit whose validation stays `not run` (**Validation `not
+run`** above) is reported so in the final report, never counted as a clean audit.

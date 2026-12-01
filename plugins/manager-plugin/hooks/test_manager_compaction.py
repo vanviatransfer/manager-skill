@@ -606,8 +606,252 @@ class ReferencePointerTest(unittest.TestCase):
                 "Read the project rules and the living plan **as on the default branch**",
                 "it reads the phase's plan section and the project rules at the base SHA itself",
                 "never work from a summary of a file",
-                "Derive state from durable sources only"):
+                "Derive state from durable sources only",
+                # 0.9.42: the light check is the one exception, and its ledger entry is the
+                # orchestrator's own.
+                "every candidate SHA a fresh independent reviewer subagent. One exception: a "
+                "phase passing the light gate (step 3).",
+                "A light check's ledger entry `PASS (light check)` is your own, and lands only "
+                "through the gate."):
             self.assertEqual(self.skill.count(rule), 1, rule)
+
+
+class LightReviewTierTest(unittest.TestCase):
+    """0.9.42 (owner decision D1 = A): tiny changes are batched into one phase, a phase may land
+    on the orchestrator's light check behind a mechanical gate, and the next full reviewer (or a
+    run-end audit) re-reviews the light-checked changes as a group."""
+
+    def setUp(self):
+        self.texts = manager_texts()
+        self.skill = self.texts["SKILL.md"]
+        self.round = self.texts["review-round.md"]
+
+    def test_the_gate_list_equals_the_workers(self):
+        """`agents/worker.md` keeps the gate's master wording; review-round.md's copy equals it."""
+        worker = " ".join(read(os.path.join(os.path.dirname(HERE), "agents",
+                                            "worker.md")).split())
+        small = re.search(r"added \+ deleted lines in `git diff --numstat <base>\.\.<head>` <= "
+                          r"20, no `-` row", worker).group(0)
+        files = re.search(r"every changed file is a light file \(`\.md [^(]*?lockfiles\)",
+                          worker).group(0)
+        self.assertIn("never code, config, migrations, tests or lockfiles", files)
+        self.assertIn("- small change: " + small, self.round)
+        self.assertIn("- light files only: " + files + ", the list `agents/worker.md` keeps;",
+                      self.round)
+        # Fix round 1 (N2): the project's rules and agent files are never light, in both copies.
+        never = ("`CLAUDE.md`, `AGENTS.md` and anything under `.claude/` are never light files")
+        self.assertIn(never + ".", worker)
+        self.assertIn(", the list `agents/worker.md` keeps; " + never + ";", self.round)
+
+    def test_the_gate(self):
+        for rule in ("**Light gate.** A phase may land on your light check instead of a "
+                     "reviewer only when all hold:",
+                     "a `-` row is a binary file, never small",
+                     "- no test file deleted;",
+                     "- full validation green at the candidate SHA: the implementer's reported "
+                     "`Validation`, plus green CI check-runs on that SHA when the project has CI",
+                     "Without CI the implementer's `Validation` is the only evidence at landing; "
+                     "the next full review or the run-end audit verifies independently;",
+                     "- the phase is `Risk: standard`.",
+                     "Any miss, or any doubt → a normal review. You read the diff and the "
+                     "validation result yourself.",
+                     "`Light check: validation <implementer | implementer + CI>; light range "
+                     "base <sha>`"):
+            self.assertEqual(self.round.count(rule), 1, rule)
+        self.assertIn("(the light gate, the values to note, the ledger)", self.skill)
+
+    def test_the_light_range(self):
+        for rule in ("Base = the default head just before the first light-checked PR since the "
+                     "last full review landed",
+                     "end = the default head just after the last one landed (you know both at "
+                     "landing, `--match-head-commit`)",
+                     "`Light-checked since last full review: <base>..<end> (PRs #a, #b)` "
+                     "(`none` when there is no range), and reads `brief-light-range.md`",
+                     "becomes a fix phase, not a fix round of this PR",
+                     "does not count against the current diff"):
+            self.assertIn(rule, self.round, rule)
+        self.assertNotIn("squash commit", self.round)
+        brief = self.texts["reviewer-brief.md"]
+        self.assertIn("Light-checked since last full review: <base>..<end> (PRs #a, #b) | none",
+                      brief)
+        self.assertIn("- a `Light-checked` range → `brief-light-range.md`.", brief)
+        light = self.texts["brief-light-range.md"]
+        for rule in ("Read when the dispatch has a `Light-checked since last full review:` range "
+                     "(not `none`).",
+                     "only note it, unless it holds a real defect",
+                     "never a blocker of this PR",
+                     "`fail, light range: <tests>`",
+                     "it does not count against the current diff",
+                     "never read the diff with `gh pr diff` or MCP `get_diff` (it shows only that "
+                     "PR)",
+                     "Read each listed phase by its own id, one by one (`plan.py phase <id>`",
+                     "acceptance criteria included",
+                     "Your verdict lands nothing and judges no PR"):
+            self.assertIn(rule, light, rule)
+
+    def test_the_ledger_forms(self):
+        self.assertIn("A light check posts `review-ledger <run-id> round <k>: PASS (light check) "
+                      "at <candidate sha>; blockers: none`, `<k>` counted the same way (normally "
+                      "1; never `round 0`).", self.round)
+        self.assertIn("Its ledger line goes on the last light-checked PR, the next `<k>` there: "
+                      "`review-ledger <run-id> round <k>: <verdict> at <default head sha>; "
+                      "blockers: <B<n> titles | none>`, with one more line in the same comment: "
+                      "`Run-end audit of <base>..<end> (PRs #a, #b); lands nothing.`", self.round)
+
+    def test_the_gate_takes_no_owner_record(self):
+        """Fix round 1 (B2): owner and plan records never reach the default branch unreviewed."""
+        self.assertIn("- the dispatch's `Plan change` and `Setup` were `none`, and its `Plan "
+                      "records` `none` or only a batched phase's own `done` status and merge "
+                      "change-log lines (`references/dispatch.md`): a plan-only or setup PR, or "
+                      "one carrying an owner record, never takes the light gate;", self.round)
+        # Fix round 3: the light gate never replaces a re-review.
+        self.assertIn("- the phase had no earlier review round (no ledger line for it except "
+                      "`INTEGRATE`): a phase that had a review, a \"no review\" round or a `not "
+                      "run` round always gets a fresh reviewer;", self.round)
+        self.assertIn("doesn't match Plan records exactly (placeholders filled)",
+                      self.texts["reviewer-brief.md"])
+        # Fix round 2 (N3): no other plan edit rides a light check.
+        self.assertIn("- the diff's living-plan edits are only this phase's status line and the "
+                      "`Plan records` lines (any other plan edit, e.g. a later phase's scope or "
+                      "acceptance → a normal review);", self.round)
+        self.assertIn("They reach the plan only through a reviewed PR that lands (the `Plan "
+                      "records` field; at the end of a run, a plan-only bookkeeping PR). A "
+                      "light-checked PR carries no owner record: the light gate "
+                      "(`references/review-round.md`) takes no owner record and no plan-only PR.",
+                      self.texts["owner-decisions.md"])
+
+    def test_a_light_range_failure_needs_evidence_at_end(self):
+        """Fix round 1 (N1): a failure blamed on the light range must also fail at `<end>`."""
+        self.assertIn("A required command that fails only by a change in the range (`fail, light "
+                      "range: <tests>`) counts so only when the same test also fails at `<end>` "
+                      "and the reviewer says so with that evidence: then it does not count "
+                      "against the current diff, and becomes a fix phase too. Otherwise it "
+                      "counts against the current diff.", self.round)
+        self.assertIn("report it as `fail, light range: <tests>` with that note only when the "
+                      "same test also fails at `<end>` (the default head after the last light "
+                      "PR) and you give that evidence; then it does not count against the current "
+                      "diff.", self.texts["brief-light-range.md"])
+        # Fix round 2 (N1): the `<end>` evidence needs a Worktree dir.
+        self.assertIn("Get it only when a Worktree dir is given: a second worktree at `<end>` "
+                      "(`git worktree add --detach <worktree-dir>-end <end>`, outside the repo; "
+                      "remove it as `brief-worktrees.md` says), run the test there. Without a "
+                      "Worktree dir, or otherwise, report it as a failure of the current diff.",
+                      self.texts["brief-light-range.md"])
+
+    def test_the_fix_phase_and_an_unrun_audit(self):
+        """Fix round 1 (N2): who adds a fix phase, and how the final report shows it."""
+        self.assertIn("**Fix phase.** A fix phase from a light-range note or an audit blocker is "
+                      "yours to add: put it in the living plan through "
+                      "`references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the new "
+                      "phase), then run it like any phase. If the run cannot go on to it, the "
+                      "final report names it to the owner as an open fix phase. An audit whose "
+                      "validation stays `not run` (**Validation `not run`** above) is reported so "
+                      "in the final report, never counted as a clean audit.", self.round)
+        self.assertIn("A fix phase the run cannot reach is named to the owner as an open fix "
+                      "phase; an audit whose validation is `not run` is reported so, never as "
+                      "clean.", self.texts["final-report.md"])
+
+    def test_an_open_light_range_survives_a_new_session(self):
+        """Fix round 4: a resumed run restores an open range; the final report names one left."""
+        self.assertIn("- an open light range (`references/review-round.md`): read the ledger "
+                      "comments of the PRs merged since the last full review; a `PASS (light "
+                      "check)` ledger line with no reviewer verdict after it means the range is "
+                      "open. Base = its `Light check: ...; light range base <sha>` line; end = the "
+                      "default head just after the last such PR landed. Restore the `Light range: "
+                      "<base>..<end> (PRs #a, #b)` working-notes line.",
+                      self.texts["establish-state.md"])
+        final = self.texts["final-report.md"]
+        self.assertIn("An audit that ends **no review** twice is reported so too, never as "
+                      "clean.", final)
+        self.assertIn("A light range still open with no review after it (no audit ran, e.g. the "
+                      "owner ended the run) is named in the final report: `<base>..<end> (PRs #a, "
+                      "#b)`, not yet reviewed.", final)
+        self.assertIn("Each PR still gets its own fresh reviewer (or the light gate), exact-SHA "
+                      "verdict and landing; never one verdict for several PRs.",
+                      self.texts["dispatch.md"])
+
+    def test_the_retro_counts_light_rows_apart(self):
+        """Fix round 4: light rows don't dilute the reviewed phases' averages."""
+        retro = " ".join(read(os.path.join(SKILLS, "manager-retro", "SKILL.md")).split())
+        self.assertIn("Light rows (verdict `PASS (light check)`, rounds `0`) count apart from "
+                      "reviewed phases: leave them out of the reviewer-context and round averages "
+                      "and give their number on its own; a batched `<a>+<b>+<c>` row is one row "
+                      "covering N plan phases; the run-end audit's usage-only line has no phase.",
+                      retro)
+
+    def test_the_run_end_audit(self):
+        for rule in ("A run that ends with light-checked changes and no full review after them",
+                     "dispatches one fresh reviewer before the final report: an audit, not a "
+                     "landing review.",
+                     "- `PR: #<the last light-checked PR>, head branch <default>` (no `gh pr "
+                     "diff` fallback: it would show only that PR);",
+                     "- `Base SHA: <the range's base> Candidate SHA: <the default head>`;",
+                     "- `Living plan: <path>, phase run-end audit (phases <a>, <b>)`, the light "
+                     "phases by their own plan ids (a batched phase: each merged id, never the "
+                     "run record's `<a>+<b>+<c>`);",
+                     "It lands nothing and gives those PRs no verdict of their own",
+                     "A real defect it finds becomes a fix phase with its own PR and review.",
+                     "Run record: its `usage` line only"):
+            self.assertIn(rule, self.round, rule)
+        self.assertIn("Light-checked changes with no full review after them → first the run-end "
+                      "audit (`references/review-round.md`, **Run-end audit**)",
+                      self.texts["final-report.md"])
+        self.assertIn("no extra advisors or audits but the run-end one.", self.skill)
+
+    def test_the_run_record(self):
+        record = self.texts["run-record.md"]
+        for rule in ("A phase landed on a light check (`references/review-round.md`) gets rounds "
+                     "`0`, verdicts `PASS (light check)`, review context `0` and model rev "
+                     "`none` (`<impl>/none`).",
+                     "A batched phase (`references/dispatch.md`) gets one line with id "
+                     "`<a>+<b>+<c>`, counted as 1 in `phases landed`.",
+                     "The run-end audit gets a `usage` line only: no phase line and no free-text "
+                     "row.",
+                     "(for review, every round's value, plus the run-end audit's `context at "
+                     "return` from its `usage` line)",
+                     "The run-end audit's reviewer (no phase line): in front of the next Bash "
+                     "command after it returns."):
+            self.assertIn(rule, record, rule)
+
+    def test_the_batched_phase(self):
+        dispatch = self.texts["dispatch.md"]
+        for rule in ("Tiny changes (copy, markup, a one-line fix) are never their own phase.",
+                     "you may merge at most 3 pending phases into one batched phase when all are "
+                     "not started, consecutive from the lowest-numbered ready phase (no jumping "
+                     "the schedule), independent of each other",
+                     "expected to be small from their plan text (the diff gate still decides "
+                     "light or full review), in the same area and of the same `Risk:` level.",
+                     "No plan-only PR and no new phase id: the merged phases keep their own ids.",
+                     "Dispatch `Living plan: <path>, phases <a>, <b>, <c> (read each listed "
+                     "phase)` to both agents;",
+                     "The batched PR marks all of them done and adds one change-log line naming "
+                     "the merge",
+                     # Fix round 1 (B1): the briefs allow and check these edits only through
+                     # `Plan records`.
+                     "put the other merged phases' `done` status lines and that change-log line "
+                     "in the dispatch's `Plan records` field, verbatim (the implementer writes "
+                     "them, the reviewer checks them exactly; write each status line as `done (PR "
+                     "#<this PR>)`: the implementer fills in this PR's number, and the reviewer "
+                     "accepts exactly that substitution);",
+                     "dependents' `Depends on` lines need no edit.",
+                     "Unlike **Series mode** (one PR per phase), a batch is one PR for all its "
+                     "phases.",
+                     "Name the merge in the phase report to the owner."):
+            self.assertIn(rule, dispatch, rule)
+        # Fix round 3 (N2): every merged phase is ready.
+        self.assertIn("Each merged phase must be ready (**Phases and scheduling**: not blocked by "
+                      "an open decision, its dependencies done).", dispatch)
+        self.assertIn("**Series mode** and the **Batched phase**.", dispatch)
+        plan = " ".join(read(os.path.join(SKILLS, "living-plan", "SKILL.md")).split())
+        self.assertIn("Tiny changes (copy, markup, a one-line fix) are never their own phase: fold "
+                      "them into the next phase that touches the same area, or collect them into "
+                      "one batched phase.", plan)
+
+    def test_new_text_fits_100_columns(self):
+        for name in ("brief-light-range.md", "dispatch.md", "review-round.md",
+                     "final-report.md", "establish-state.md"):
+            for number, line in enumerate(read(os.path.join(REFS, name)).splitlines(), 1):
+                self.assertLessEqual(len(line), 100, "%s:%d" % (name, number))
 
 
 @unittest.skipUnless(shutil.which("git") and shutil.which("grep"), "needs git and grep")
@@ -683,7 +927,7 @@ class StepZeroCommandTest(unittest.TestCase):
                 self.assertLessEqual({"implementer-brief.md", "reviewer-brief.md",
                                       "github-backends.md", "establish-state.md"}, set(lines[2:]))
                 self.assertEqual(len([name for name in lines[2:]
-                                      if name.startswith("brief-")]), 7)
+                                      if name.startswith("brief-")]), 8)
                 self.assertEqual(snapshot(self.tmp), before)
 
     def plan_state(self, plan):
