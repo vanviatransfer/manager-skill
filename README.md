@@ -187,6 +187,22 @@ through a variable set earlier in the same command (`CM="py -3 .../codemap.py"; 
 Since 0.9.31 a failed Bash call's bare `Exit code N` line no longer makes unrelated failures
 repeats in the `errors` line, and Bash re-reads see a read's own later change, `../` paths and
 `cd x && cat f`; since 0.9.33 a Python traceback is signed by its last line, usually the exception.
+Since 0.9.41 `--tools` adds a `waits` line: requests woken by a background task's notification,
+short wake episodes that only waited, foreground poll loops and marker waits (counted apart, as the
+poll-hint hook judges them), background jobs that only wait, and on the orchestrator's line the
+resume nudge's blocks, the resends within 60 seconds and the switches to a fresh agent within 10
+minutes after one (a wake that dispatches or sends a message acts; it is no wake-only request).
+`--after-green` no longer counts a write outside the repository (a report, the scratchpad) as an
+edit, never counts a `run_in_background` launch as green, counts a command where any test run is
+piped into `tail`/`head` or followed by `;` only when its shown output has a pass summary, never
+counts one whose shown output holds a failure summary, and counts a read of a passing log (a file
+ending in `.log`, `.out` or `.txt`) and a `test`/`valid` wrapper script (`bash
+scripts/validate.sh`). The repository is taken to be the record's `cwd`: after a `cd` into a
+subfolder, or for a worktree outside it, writes are judged against that `cwd` (a known
+limitation). An `Exit code N` error is signed by the output's last line (a trailing system
+reminder dropped), and missing-file and too-large Read errors and `ls: cannot access` keep
+the file name, so two missing files are two signatures. `record_check.py --usage` skips a pasted
+column line instead of calling it a missing agent.
 
 Two things learn from the record:
 

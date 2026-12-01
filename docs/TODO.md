@@ -2633,3 +2633,46 @@ undo line, no personal paths or emails).
 
 Left: the context-cost numbers come from one setup; whether `SendMessage` still delivers with the
 remote server denied is untested.
+
+### 59. usage.py waits, after-green, error signatures, record_check header (plugin 0.9.41)
+
+Why: measuring how agents wait (notification wakes, poll loops, resume-nudge blocks) needed a
+line of its own, and the after-green, error-signature and record-check heuristics had known false
+results: report and scratchpad writes counted as edits, background launches and `| tail` runs as
+green, and every missing file shared one error signature.
+
+Change (`skills/manager/scripts`):
+- `usage.py --tools`: a `waits` line per agent, after `map`: notification wakes, wake-only
+  requests (episodes of at most 3 requests after a wake with no edit, no hand-back and waiting
+  text), foreground poll commands, foreground marker waits (counted apart), background poll-loop
+  commands, and on the sender's line resume-nudge blocks, resends of the same message within 60 s
+  and blocks followed by a fresh Agent dispatch. The command counts use `poll_hint.classify` (new;
+  `flagged` now calls it), so the hook and the measurement agree; a readiness wait counts in none.
+  The nudge is recognised by `resume_nudge.LINE`'s fixed parts.
+- `--after-green`: a write outside the call record's `cwd` (taken as the repository) is no change;
+  a `run_in_background` launch is never green; a test piped into `tail`/`head` or followed by more
+  commands after `;`, a newline or `&` is green only with a pass summary (pytest, unittest, cargo,
+  go) in the result's last 20 non-blank lines; a Read or bash read of a log with a pass summary is
+  green; wrapper scripts named `*test*`/`*valid*` (`.sh`, `.ps1`, `.py`) run by sh, bash, pwsh,
+  powershell or Python are test runs. The `echo $?` log form is unchanged.
+- `errors`: an `Exit code N` signature uses the output's last non-blank line; a traceback uses the
+  last unindented line after the final `File` frame; Read `File does not exist` / `File content (N
+  tokens) exceeds` and `ls: cannot access` keep the file's basename.
+- `record_check.py`: `check_usage` skips the `usage | agent | role | ...` column line; `numbers()`
+  flags empty parts (`150000 +`, `++`) in both context fields.
+- `poll_hint.py` (0.9.39 review notes): the rest of a detached `sh -c` script after the loop no
+  longer makes it a foreground wait; `${#a}` is code, not a comment.
+
+Not done: the `tools()` re-read rule's `elif` for a read's own redirect/tee (a read piped into
+`tee` still drops its own entry; left as is).
+
+Review round 1: `masked` judges every test run, not only the last (`pytest a; pytest b`), and a
+result whose shown text holds a failure summary anywhere is never green (the `echo $?` log form
+aside); a log read is green only for a `.log`, `.out` or `.txt` file; the `Exit code N` signature
+takes the last line after a trailing system reminder is dropped; a wake that calls Agent, Task or
+SendMessage acts; a fresh dispatch counts only within 10 minutes after the block. Documented: the
+repository root is the record's `cwd` (after a `cd` into a subfolder, or for a worktree outside
+it, writes are judged against that `cwd`).
+
+Tests: `test_usage.py` (`Release0941Test`, `FixRound0941Test`), `test_record_check.py`,
+`hooks/test_poll_hint.py`, on synthetic transcripts and commands.

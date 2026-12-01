@@ -32,9 +32,11 @@ No rule for a plain foreground `sleep N`: the harness already refuses a long one
 The parse is a light tokenizer, not a shell. Quoted strings (a commit message, a PR body, an
 `echo`) and here-document bodies are data, except the script of `sh -c`, `bash -c`, `zsh -c`,
 `dash -c` or `pwsh`/`powershell -c`/`-Command`, which is parsed as code (the allowed forms live
-there); `$( )` and backticks outside quotes stay code. Only a lone `&` after the loop's own command
-(its `sh -c`, groups and redirections) detaches it. A sleep whose duration is not a number fails
-both allowed forms.
+there); `$( )` and backticks outside quotes stay code, and so does `${#a}` (no comment). Only a
+lone `&` after the loop's own command (its `sh -c`, the rest of that script, groups and
+redirections) detaches it: `timeout 540 sh -c 'until ...; done; echo hi' &` is no foreground wait.
+A sleep whose duration is not a number fails both allowed forms. `classify` names what a command
+is (a poll, a marker or readiness wait, a background wait); `usage.py --tools` counts with it.
 
 State: once per (session_id, agent_id, transcript_path), so one agent's block does not use up
 another agent's: an empty marker file in the search nudge's state folder under the OS temp dir
@@ -142,7 +144,7 @@ def code(cmd, depth=0):
             cur += cmd[i:i + 2]
             i += 2
             continue
-        if c == "#" and not cur:
+        if c == "#" and not cur and cmd[max(0, i - 2):i] != "${":  # `${#a}`: code
             while i < n and cmd[i] != "\n":
                 i += 1
             continue
@@ -250,36 +252,63 @@ def timeout_of(cmd, start):
     return best
 
 
+def enclosing(cmd, at):
+    """The position of the CLOSE that ends the innermost `sh -c` script holding `at`, or None."""
+    depth = 0
+    for i in range(at, len(cmd)):
+        if cmd[i] == OPEN:
+            depth += 1
+        elif cmd[i] == CLOSE:
+            if not depth:
+                return i
+            depth -= 1
+    return None
+
+
 def detached(cmd, end):
     """True when an `&` backgrounds the loop's own command: the loop, the `sh -c` scripts and
-    groups around it, then redirections, followed by a lone `&`."""
-    rest = cmd[end:]
+    groups around it, then redirections, followed by a lone `&`. The rest of a `sh -c` script
+    after the loop (`...; done; echo hi`) runs in the same shell: the script's own command
+    decides."""
+    at = end
     while True:
-        stripped = rest.lstrip()
+        stripped = cmd[at:].lstrip()
+        at = len(cmd) - len(stripped)
         if stripped[:1] in (CLOSE, ")", "}"):
-            rest = stripped[1:]
+            at += 1
             continue
         m = REDIRECT.match(stripped)
         if m and m.group():
-            rest = stripped[m.end():]
+            at += m.end()
             continue
-        return stripped.startswith("&") and not stripped.startswith("&&")
+        if stripped.startswith("&") and not stripped.startswith("&&"):
+            return True
+        close = enclosing(cmd, at)
+        if close is None:
+            return False
+        at = close
+
+
+def form(cmd, loop):
+    """`marker` for a foreground marker wait, `ready` for a service readiness wait, else None."""
+    kw, start, end, test, body = loop
+    if detached(cmd, end):
+        return None  # not a foreground wait
+    limit = timeout_of(cmd, start)
+    sleeps = [seconds(v) for v in SLEEP.findall(test + body)]
+    if limit is None or not sleeps or None in sleeps:
+        return None
+    probe = body if kw == "for" else test
+    if limit <= MARKER_MAX and min(sleeps) >= MARKER_SLEEP and MARKER_TEST.search(probe):
+        return "marker"
+    if limit <= READY_MAX and max(sleeps) <= READY_SLEEP and SERVICE_TEST.search(probe):
+        return "ready"
+    return None
 
 
 def allowed(cmd, loop):
     """True for a foreground marker wait or a service readiness wait."""
-    kw, start, end, test, body = loop
-    if detached(cmd, end):
-        return False  # not a foreground wait
-    limit = timeout_of(cmd, start)
-    sleeps = [seconds(v) for v in SLEEP.findall(test + body)]
-    if limit is None or not sleeps or None in sleeps:
-        return False
-    probe = body if kw == "for" else test
-    if limit <= MARKER_MAX and min(sleeps) >= MARKER_SLEEP and MARKER_TEST.search(probe):
-        return True
-    return (limit <= READY_MAX and max(sleeps) <= READY_SLEEP
-            and bool(SERVICE_TEST.search(probe)))
+    return form(cmd, loop) is not None
 
 
 def only_waits(cmd, found):
@@ -311,19 +340,27 @@ def only_waits(cmd, found):
     return True
 
 
-def flagged(tool, cmd, background):
+def classify(tool, cmd, background):
+    """What a command is: `poll` (a foreground poll loop the hook blocks), `marker` or `ready`
+    (the allowed foreground forms), `background` (a `run_in_background` command that only
+    waits), else None. `usage.py --tools` counts with it, so the hook and the measurement
+    agree."""
     cmd = code(cmd)
     if tool == "PowerShell":
         if PS_LOOP.search(cmd) and PS_ALIAS.search(cmd):
-            return True
+            return "background" if background else "poll"
     elif PS_SLEEP.search(cmd) and PS_LOOP.search(cmd):
-        return True  # a PowerShell loop started from Bash
+        return "background" if background else "poll"  # a PowerShell loop started from Bash
     found = poll_loops(cmd)
     if not found:
-        return False
+        return None
     if background:
-        return only_waits(cmd, found)
-    return len(found) > 1 or not allowed(cmd, found[0])
+        return "background" if only_waits(cmd, found) else None
+    return "poll" if len(found) > 1 else (form(cmd, found[0]) or "poll")
+
+
+def flagged(tool, cmd, background):
+    return classify(tool, cmd, background) in ("poll", "background")
 
 
 def line(data, mark=None):
