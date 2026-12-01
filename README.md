@@ -333,8 +333,9 @@ against run records, not measurements):
   a time, never printed whole in the conversation. During a run, one hook tells a compaction's
   summary that the notes are in that file, a second prints the file after the compaction and
   tells the session to re-read the skill and the references whose triggers apply, and a third
-  watches the orchestrator's own context: when it crosses 200,000 tokens it has the manager make
-  sure the notes file is current and suggest `/compact` to you once, at its next stop. The three
+  watches the orchestrator's own context: when it grows 100,000 tokens past its own start (its
+  first request since the last compaction) it has the manager bring the notes file current and,
+  at the next phase boundary, ask you once to run `/compact` or say "continue". The three
   hooks and their limits (no compaction of a real manager run has been observed with them yet)
   are described with the other hooks, below.
 - **Agent caps:** the plugin's agents set `autoCompactWindow` (implementer, worker and fallback
@@ -553,11 +554,13 @@ it is set or changes, and the hooks fall back to the summary.
 - `PostToolUse` on the Agent tool: after an Agent call ends (a subagent returns; a background
   one, `run_in_background`, is assumed to end at its launch, which is not verified), it reads the
   orchestrator's last requests from the end of the session's transcript since its last
-  compaction and, when the context crosses 200,000 tokens (the last request above the budget,
-  the previous one that called the Agent tool at or under it; the environment variable
-  `MANAGER_CONTEXT_BUDGET` sets another budget), adds one line: make sure the notes file is
-  current, without printing the notes, and suggest `/compact` to the owner once, at the next
-  stop. It keeps no state: the transcript tells it whether it spoke at the previous Agent call;
+  compaction and, when the context crosses the budget (since 0.9.50 relative: the input tokens of
+  the first request after the last compaction, or of the transcript's first, + 100,000; the last
+  request above the budget, the previous one that called the Agent tool at or under it; the
+  environment variable `MANAGER_CONTEXT_BUDGET` sets an absolute budget instead), adds one line:
+  at the next phase boundary, never mid-phase, make sure the notes file is current, without
+  printing the notes, and ask the owner once to run `/compact`. It keeps no state: the
+  transcript tells it whether it spoke at the previous Agent call;
   with no earlier one since the last compaction in the end it reads, it speaks. Several
   subagents spawned in one message get the line once, at the hook of the message's first Agent
   call (by the hook input's `tool_use_id`). This one needs Python (`python3`, `python` or
@@ -731,9 +734,10 @@ Three habits keep the main session's own cost down:
   and the desktop app (on your machine or over SSH), not for cloud sessions: where it doesn't
   run, the `/compact` line above is still the way. What is documented, read in the source or
   only inferred here: `docs/TODO.md`, item 13.
-- During a run, once the orchestrator's context is above 200,000 tokens the manager suggests
-  `/compact` at its next stop (the context hook, above). Run it before you answer: every later
-  turn then carries a smaller context, and the compaction hooks bring the run's working notes
+- During a run, once the orchestrator's context has grown 100,000 tokens past its start (the
+  context hook, above) the manager stops at the next phase boundary and asks you to run
+  `/compact` and send the same request again, or to say "continue". Run it: every later
+  request then carries a smaller context, and the compaction hooks bring the run's working notes
   back from their file.
 
 MCP servers and connectors can take a large share of a session's start size (about 37% on one

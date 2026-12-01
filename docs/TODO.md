@@ -3031,3 +3031,39 @@ threshold is wrong: the check measures growth over the session's own first reque
 - PR #102 review follow-ups: TODO 66 wording; README's Git Bash paragraph (a new session after
   either fix); `codemap.py` `main()` also catches `AttributeError` when stdout was None and a
   broken pipe follows, with a test.
+
+### 68. Relative context budget, phase-boundary compact, state-note fields (plugin 0.9.50)
+
+Why: the paper "You don't need long context" (arXiv 2611.05306) found that resetting an agent's
+context from a structured recap once it passes a modest size keeps its accuracy, and that the best
+recap was a brief for further execution, not a narrative. Our measured cost driver is the same
+shape: the orchestrator re-reads its whole context on every request (52% of one run's cache
+reads, item 67).
+
+Adopted:
+- The context hook's budget is relative: the input tokens of the first request after the
+  transcript's last `compact_boundary` (none: its first request), as `--start` counts them, +
+  `GROWTH_RUN` (100,000 tokens) in `context_watch.py`. `MANAGER_CONTEXT_BUDGET` still sets an
+  absolute budget, which wins. Still once per crossing, stateless and fail-open; finding the floor
+  reads the whole transcript line by line (only lines naming a usage or a compaction are parsed).
+- The hook's line and `establish-state.md`, **Context hook**: act at the next phase boundary
+  (after a landing or a blocked phase, before the next dispatch), never mid-phase: bring the notes
+  file current, then stop and ask the owner once to run `/compact` and send the same request
+  again, or say "continue" (no new ask until the next crossing). Before, the line suggested
+  `/compact` "at the next stop", which in an autonomous run could come much later.
+- From the paper's recap format, the fields our notes lacked: working-notes lines `Next:` (the
+  exact next action and its completion condition) and `Dead ends:` (approaches tried and rejected
+  this run, one clause each, with their source PR or comment), `establish-state.md`, **State
+  lines**. The implementer's rotation handoff note keeps facts from git and GitHub apart from an
+  `Unverified:` line and lists `Dead ends:`; the brief kept its word count (the fix round no longer
+  repeats the push branch and the Candidate SHA, which step 3 and the report already require).
+
+Not adopted:
+- A fresh orchestrator per step: it needs an outside driver that starts each session, which a
+  plugin inside one session doesn't have.
+- The paper's cost savings assume cheaper short-context pricing; ours is cache-read pricing, so
+  the gain here is only fewer tokens re-read per request.
+
+To measure: the gain is unproven here; measure it on the next real run with
+`usage.py --tools --prefix` (the orchestrator's share of cache reads and its per-request prefix,
+against item 67's numbers).
