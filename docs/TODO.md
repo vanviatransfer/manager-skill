@@ -2877,11 +2877,13 @@ skipped (owner-approved narrowing; it stays a stop rule).
 - `references/dispatch.md`: the guard no longer walks directories. From the same
   `git ls-files --others --ignored --exclude-standard --directory` call it records, per top-level
   entry, a file's byte size (`wc -c <`) or whether a directory is non-empty (`ls -A`, first entry
-  only), writes the sorted list to `~/.claude/manager-runs/notes/<session>-ignored-before.tsv`
-  (`-after.tsv` after the dispatch) and prints one line: entries, file KiB, non-empty
-  directories. After the dispatch `LC_ALL=C comm -23 <before> <after>` names each entry that
-  vanished or changed; an unexplained vanished entry, shrunk file or emptied directory is a stop.
-  It states that a deletion inside a directory that leaves it non-empty is no longer seen. Same
+  only), writes the sorted list to
+  `~/.claude/manager-runs/notes/<session>-ignored-<phase or job id>-before.tsv` (`-after.tsv`
+  after the dispatch; one pair per dispatch, removed once compared) and prints one line:
+  entries, file KiB, non-empty directories. After the dispatch
+  `LC_ALL=C comm -23 <before> <after>` names each entry that vanished or changed; an unexplained
+  vanished entry, shrunk file or emptied directory is a stop. It states that a deletion inside a
+  directory that leaves it non-empty is no longer seen. Same
   failed-measurement rule (a git error, or `0 ...` where the checkout holds ignored data).
 - SKILL.md: "(fork mode may still run it in the background)" -> "(it may still run in the
   background)": an Agent call can come back as launched in the background in any mode (seen on
@@ -2893,6 +2895,14 @@ skipped (owner-approved narrowing; it stays a stop rule).
   reported; outside a repository it fails and writes no list.
 - `test_moved_rules_exist_exactly_once`: its pinned phrase "A drop the dispatch can't explain"
   became "an emptied directory the dispatch can't explain" (allowed change).
+- Fix round 1 (review of PR #100): one list pair per dispatch, so parallel dispatches no longer
+  overwrite each other's baseline (`test_parallel_dispatches_keep_their_own_baselines`: A before,
+  a loss, B before, A after names the loss); names git quotes are counted but not measured (`f ?`;
+  a directory with such a name is never seen emptied;
+  `test_a_quoted_name_is_counted_but_not_measured`);
+  an entry that vanished because the subagent's own untracked output made git list a directory's
+  files instead falls under the existing exemption; `comm -23` also lists grown files, no stop;
+  the list path is absolute or an unquoted `~`, never single-quoted.
 
 Windows findings from that run (Claude Code 2.1.330):
 - The detached path works there: `nohup sh -c ... &` from Git Bash and

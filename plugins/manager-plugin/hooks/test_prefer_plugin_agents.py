@@ -758,6 +758,32 @@ class IgnoredDataGuardTest(unittest.TestCase):
         self.assertEqual(self.gone(before, after), ["empty\td\t0", "file.bin\tf\t4096",
                                                     "full\td\t1", "keep.log\tf\t10"])
 
+    def test_parallel_dispatches_keep_their_own_baselines(self):
+        """Fix round 1: one list pair per dispatch. A before, a loss, B before, A after: A's
+        pair still names the loss."""
+        self.init("a.bin\nb.bin\n")
+        self.write("a.bin", 3000)
+        self.write("b.bin", 2000)
+        a_before = self.guard("A-before")[2]
+        os.remove(os.path.join(self.root, "a.bin"))  # lost during A
+        b_before = self.guard("B-before")[2]
+        a_after = self.guard("A-after")[2]
+        self.assertEqual(self.gone(a_before, a_after), ["a.bin\tf\t3000"])
+        self.assertEqual(self.gone(b_before, self.guard("B-after")[2]), [])
+
+    def test_a_quoted_name_is_counted_but_not_measured(self):
+        self.init("*.bin\n")
+        try:
+            self.write('q"d.bin/x', 10)
+        except OSError:
+            self.skipTest("this filesystem refuses '\"' in names")
+        code, out, listing = self.guard()
+        self.assertEqual((code, out), (0, "1 0 0\n"))
+        # a quoted directory: `f ?`, never seen emptied, only its vanishing
+        self.assertEqual(self.lines(listing), ['"q\\"d.bin/"\tf\t?'])
+        shutil.rmtree(os.path.join(self.root, 'q"d.bin'))
+        self.assertEqual(self.guard("after")[1], "0 0 0\n")
+
     def test_outside_a_repository_it_fails_instead_of_printing_zero(self):
         code, out, listing = self.guard(cwd=self.tmp)
         self.assertNotEqual(code, 0)
