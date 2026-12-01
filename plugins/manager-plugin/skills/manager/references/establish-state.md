@@ -68,7 +68,8 @@ boundary (after a landing or when a phase blocks, before the next dispatch), fir
 file current, `Next:` included, then write one line to the owner, in their language, and go on
 with the next dispatch: the context size; the reason in one clause (every orchestrator request
 re-reads the whole context); and that they may at any time interrupt (Esc), run `/compact`, then
-say "continue" (or its equivalent in their language) to resume from the notes. Once per crossing:
+say "continue" (or its equivalent in their language) to resume from the notes, best when the next
+agent returns, since an interrupt stops the one just dispatched. Once per crossing:
 no new line until the hook's next one. Already at a stop (a decision batch, the final report) →
 put the same suggestion there instead of a separate line. Resumed after such an interrupt and
 `/compact`: as after any compaction (step 0), the notes file and the brief files are the state;

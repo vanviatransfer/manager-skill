@@ -334,8 +334,10 @@ against run records, not measurements):
   summary that the notes are in that file, a second prints the file after the compaction and
   tells the session to re-read the skill and the references whose triggers apply, and a third
   watches the orchestrator's own context: when it grows 100,000 tokens past its own start (its
-  first request since the last compaction) it has the manager bring the notes file current and,
-  at the next phase boundary, ask you once to run `/compact` or say "continue". The three
+  first dispatch since the last compaction, or since the run started) the manager, at the next
+  phase boundary, brings the notes file current, tells you in one line that you may interrupt
+  (Esc; best when the next agent returns, so no fresh implementer or reviewer is lost), run
+  `/compact` and say "continue", and goes on without waiting. The three
   hooks and their limits (no compaction of a real manager run has been observed with them yet)
   are described with the other hooks, below.
 - **Agent caps:** the plugin's agents set `autoCompactWindow` (implementer, worker and fallback
@@ -737,9 +739,11 @@ Three habits keep the main session's own cost down:
   and the desktop app (on your machine or over SSH), not for cloud sessions: where it doesn't
   run, the `/compact` line above is still the way. What is documented, read in the source or
   only inferred here: `docs/TODO.md`, item 13.
-- During a run, once the orchestrator's context has grown 100,000 tokens past its start (the
-  context hook, above) the manager stops at the next phase boundary and asks you to run
-  `/compact` and send the same request again, or to say "continue". Run it: every later
+- During a run, once the orchestrator's context has grown 100,000 tokens past its start (its
+  first dispatch since the last compaction or the run's start; the context hook, above) the
+  manager tells you so in one line at the next phase boundary and goes on. To compact, interrupt
+  (Esc), best when the next agent returns so no fresh implementer or reviewer is lost, run
+  `/compact`, then say "continue". Run it: every later
   request then carries a smaller context, and the compaction hooks bring the run's working notes
   back from their file.
 

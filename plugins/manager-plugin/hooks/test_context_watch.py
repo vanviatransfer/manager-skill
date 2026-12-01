@@ -156,7 +156,8 @@ class ContextWatchHookTest(unittest.TestCase):
                      "to the owner, in their language, and go on with the next dispatch",
                      "every orchestrator request re-reads the whole context",
                      "interrupt (Esc), run `/compact`, then say \"continue\"",
-                     "Once per crossing", "(a decision batch, the final report)",
+                     "best when the next agent returns, since an interrupt stops the one just "
+                     "dispatched", "Once per crossing", "(a decision batch, the final report)",
                      "the notes file and the brief files are the state",
                      "their results still arrive", "`no-report.md`"):
             self.assertIn(part, hook)
