@@ -2778,3 +2778,51 @@ something.
 - Owner cost: every project with a v4 block gets the SessionStart "rules block ... older" line
   once per session until the owner runs `codemap.py rules-hint` there (README says so). The line's
   text and length are unchanged (it names neither version).
+
+### 62. Light-range safety, after-green leftovers, manager description (plugin 0.9.44)
+
+Why: notes N1-N3 of the 0.9.42 round-5 review (a run-end audit whose validation was not run read
+as closing the range in a new session; a crash between landing a light PR and posting its ledger
+line lost the range; the open-range scan had no lower bound), notes 1-3 of the 0.9.41 round-2
+review (after-green false greens), and the owner's wording for the manager description.
+
+- Description (owner approved): the manager skill's "gated by a fresh, independent exact-SHA
+  reviewer subagent" -> "gated by fresh exact-SHA reviewers or light checks" (74 words both);
+  `plugin.json`'s "with fresh implementer and independent exact-SHA reviewer subagents" -> "with
+  fresh implementers, exact-SHA reviewers or light checks" (272 words both). No test pinned the
+  old wording. Fix round 1: `marketplace.json`'s two copies (out of sync since 0.9.6) got the same
+  change (17 and 238 words, before and after).
+- `review-round.md` **Unrun audit** (run-end owner rules changed, owner approved): an audit whose
+  validation stays `not run` posts `<verdict> (validation not run)`, never a plain `PASS`, and
+  does not close the range (the notes line stays; the next full review or the next run end's
+  audit covers it). A verdict clears the range only with its validation run. `final-report.md`
+  names such a range open, not reviewed. `record_check.py` LEDGER accepts the suffix on `PASS`,
+  `PASS WITH NOTES` and `CHANGES REQUIRED` only.
+- `review-round.md` **Light check**: the ledger line and its `Light check: ...; light range base`
+  line go on the PR before it lands (only the base is needed); a failed landing leaves a harmless
+  line on an unmerged PR, as the scan reads merged PRs only.
+- `establish-state.md` open light range: only a verdict whose validation ran closes it; the scan
+  walks merged PRs newest first, skips those without a `review-ledger` line (fix round 1, the
+  orchestrator's ruling: a PR merged by hand or by a bot stopped the scan and dropped an open
+  range), and stops at the first PR whose ledger holds a closing verdict (a landing review or a
+  run-end audit line whose validation ran) or after the 50 most recent merged PRs (a fixed
+  bound); within one session the working-notes line wins.
+- `usage.py --after-green`: `filtered()` (a test run piped, through any `tee`, into another
+  command, or followed by `||`) needs a pass summary as `masked()` does; `log_read()` judges every
+  command of a Bash log read (a `cd`, and `tail`/`head` reading the pipe, aside); `unreminded()`
+  cuts only a trailing system-reminder block (from the last line that starts with the tag, when
+  the block runs to the end), so a tag a test prints hides no later failure. Fix round 1:
+  `pieces()` ends a subshell's last command with the operator after its `)`, so `(cd sub &&
+  pytest -q) || true`, `(pytest -q) | wc -l` and `(cd sub && pytest -q) | tail -1` need a pass
+  summary as their bare forms do.
+- Tests: `test_an_unrun_audit_never_closes_the_range`,
+  `test_the_light_ledger_line_comes_before_landing`, `test_unrun_audit_ledger_form`,
+  `Release0944Test` (three tests); fix round 1: `test_the_scan_skips_ledger_less_prs`,
+  `test_marketplace_mirrors_the_plugin_description`,
+  `test_a_test_run_in_a_subshell_counts_like_a_bare_one`. No existing assertion changed (fix
+  round 1 replaced the scan sentence's pin, added in this release).
+
+Still open: review note N2(b) of 0.9.42 (an audit's CHANGES REQUIRED posted before its fix
+phase's plan-only PR is opened; a session ending in between keeps the blockers only as titles).
+An unclosed `<system-reminder>` line followed by output still cuts that output (kept for the
+0.9.41 assertion; the harness always closes the tag).

@@ -770,6 +770,72 @@ class LightReviewTierTest(unittest.TestCase):
                       "verdict and landing; never one verdict for several PRs.",
                       self.texts["dispatch.md"])
 
+    def test_an_unrun_audit_never_closes_the_range(self):
+        """0.9.44: without CI the audit is the only independent check of light changes, so one
+        whose validation was not run shows it in its ledger line and leaves the range open."""
+        self.assertIn("**Unrun audit.** An audit whose validation stays `not run` posts its "
+                      "verdict as `<verdict> (validation not run)` (e.g. `PASS (validation not "
+                      "run)`), never a plain `PASS`. It does not close the range: keep the `Light "
+                      "range:` working-notes line; the next full review's dispatch carries it, "
+                      "or, at the next run end, a new audit.", self.round)
+        self.assertIn("A reviewer's verdict you accept, its validation run, clears the range.",
+                      self.round)
+        self.assertIn("never counted as a clean audit. Its range is named open, not reviewed "
+                      "(**Unrun audit**).", self.round)
+        self.assertIn("So is the range of an audit whose validation stayed `not run`: still "
+                      "open, not reviewed (review-round.md **Unrun audit**).",
+                      self.texts["final-report.md"])
+        self.assertIn("Only a reviewer verdict whose validation ran closes the range: a full "
+                      "review that landed a PR, or an audit line without `(validation not run)`.",
+                      self.texts["establish-state.md"])
+
+    def test_the_light_ledger_line_comes_before_landing(self):
+        """0.9.44: a session that ends between landing and the ledger line lost the range; the
+        scan has a lower bound, and the working-notes line wins within one session."""
+        self.assertIn("A phase that passes: first post its ledger line (below) on its PR, with "
+                      "one more line in the same comment: `Light check: validation <implementer "
+                      "| implementer + CI>; light range base <sha>` (it needs only the base); then "
+                      "land it as in 4a, pinned to the candidate SHA (it stands for the reviewed "
+                      "SHA). If that landing fails, the line on the unmerged PR is harmless: the "
+                      "open-range scan (`references/establish-state.md`) reads merged PRs only.",
+                      self.round)
+        self.assertIn("Within one session the working-notes `Light range:` line wins over the "
+                      "scan.", self.texts["establish-state.md"])
+
+    def test_the_scan_skips_ledger_less_prs(self):
+        """0.9.44 fix round 1: a PR merged by hand or by a bot (no ledger line) must not end the
+        scan, or a later session drops an open range; audits whose validation ran close it."""
+        state = self.texts["establish-state.md"]
+        self.assertIn("The scan walks the merged PRs newest first and skips those without a "
+                      "`review-ledger` line (a PR merged by hand or by a bot is never a stop). It "
+                      "stops at the first PR whose ledger holds a closing verdict (a landing "
+                      "review or a run-end audit line whose validation ran), or after the 50 most "
+                      "recent merged PRs (a fixed bound).", state)
+        self.assertNotIn("first merged PR without any `review-ledger` line", state)
+        self.assertNotIn("such a full review verdict", state)
+        root = os.path.join(MANAGER, "..", "..", "..", "..")
+        readme = " ".join(read(os.path.join(root, "README.md")).split())
+        self.assertIn("back to the last landing review or run-end audit whose validation ran "
+                      "(merged PRs without a ledger line are skipped; at most the 50 most recent "
+                      "merged PRs are read)", readme)
+        self.assertNotIn("the first merged PR without a ledger line", readme)
+
+    def test_marketplace_mirrors_the_plugin_description(self):
+        """0.9.44 fix round 1: marketplace.json carries plugin.json's new wording."""
+        root = os.path.join(MANAGER, "..", "..", "..", "..")
+        with open(os.path.join(root, ".claude-plugin", "marketplace.json"),
+                  encoding="utf-8") as handle:
+            market = json.load(handle)
+        with open(os.path.join(MANAGER, "..", "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as handle:
+            plugin = json.load(handle)
+        texts = [market["description"]] + [p["description"] for p in market["plugins"]]
+        for text in texts + [plugin["description"]]:
+            self.assertIn("fresh implementers, exact-SHA reviewers or light checks", text)
+            self.assertNotIn("independent exact-SHA reviewer subagents", text)
+        self.assertEqual(len(market["description"].split()), 17)
+        self.assertLessEqual(len(texts[1].split()), 238)
+
     def test_the_retro_counts_light_rows_apart(self):
         """Fix round 4: light rows don't dilute the reviewed phases' averages."""
         retro = " ".join(read(os.path.join(SKILLS, "manager-retro", "SKILL.md")).split())

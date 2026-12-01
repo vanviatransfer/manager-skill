@@ -1771,5 +1771,81 @@ class FixRound0941Test(Fixture):
         self.assertEqual(out, ["waits | n1 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 1"])
 
 
+class Release0944Test(Fixture):
+    """Plugin 0.9.44 (the 0.9.41 review's notes): a filtered or excused test run, every command
+    of a log read, and only a trailing system reminder cut."""
+
+    check = Release0941Test.check
+
+    def test_a_filtered_or_excused_test_run_needs_a_pass_summary(self):
+        for command, end, passed in (
+                ("pytest -q | grep -c passed", ["1"], False),
+                ("pytest -q | wc -l", ["12"], False),
+                ("pytest -q | grep -q passed && echo ok", ["ok"], False),
+                ("python3 -m unittest 2>/dev/null || true", [], False),
+                ("pytest -q || :", ["x"], False),
+                ("pytest -q; true", [], False),
+                ("pytest -q 2>&1 | tee o.txt | grep -v warn", ["done"], False),
+                ("pytest -q | grep passed", ["== 5 passed in 0.1s =="], True),
+                ("pytest -q || true", ["5 passed in 0.1s"], True),
+                ("pytest -q | tee o.txt", ["x"], True),  # tee: the test's own output
+                ("pytest -q && echo ok", ["ok"], True)):
+            self.assertEqual(self.check(command, end), passed, (command, end))
+        self.assertTrue(usage.filtered("pytest | grep x"))
+        self.assertTrue(usage.filtered("pytest || true"))
+        self.assertFalse(usage.filtered("pytest | tee out.txt"))
+        self.assertFalse(usage.filtered("ls | grep x; pytest -q"))
+        self.assertFalse(usage.filtered("pytest a && pytest b"))
+
+    def test_a_test_run_in_a_subshell_counts_like_a_bare_one(self):
+        """Fix round 1: the operator after a subshell's `)` ends its last command."""
+        for command, end, passed in (
+                ("(cd sub && pytest -q) || true", [], False),
+                ("(pytest -q) | wc -l", ["12"], False),
+                ("(cd sub && pytest -q) | grep -c passed", ["1"], False),
+                ("(cd sub && pytest -q) | tail -1", ["x"], False),
+                ("((pytest -q)) | wc -l", ["12"], False),
+                ("(pytest a); pytest b", [], False),
+                ("(cd sub && pytest -q) & wait", [], False),
+                ("(cd sub && pytest -q) | tail -1", ["5 passed in 0.1s"], True),
+                ("(cd sub && pytest -q) || true", ["5 passed in 0.1s"], True),
+                ("(pytest -q) | wc -l", ["== 5 passed in 0.1s =="], True),
+                ("(cd sub && pytest -q) | tail -1", ["1 failed, 5 passed"], False),
+                ("(cd sub && pytest -q) && echo ok", ["ok"], True),
+                ("(cd sub && pytest -q)", ["x"], True)):
+            self.assertEqual(self.check(command, end), passed, (command, end))
+        self.assertTrue(usage.filtered("(cd sub && pytest -q) || true"))
+        self.assertTrue(usage.masked("(cd sub && pytest -q) | tail -1"))
+        self.assertFalse(usage.filtered("(cd sub && pytest -q) | tee o.txt"))
+        self.assertEqual(usage.pieces("(cd a && pytest) | wc")[1], (["pytest"], {}, "|"))
+
+    def test_every_command_of_a_log_read(self):
+        for command, end, passed in (
+                ("tail -3 x.log && cat notes.md", ["suite: 12 passed"], False),
+                ("tail -3 x.log; cat test_doc.py", ["suite: 12 passed"], False),
+                ("cat x.log; echo '5 passed'", ["suite: 12 passed"], False),
+                ("cat x.log | grep passed", ["5 passed"], False),
+                ("tail -3 x.log && tail -3 y.out", ["5 passed"], True),
+                ("cat x.log | tail -5", ["5 passed"], True),
+                ("cd /w && tail -5 x.log 2>/dev/null", ["5 passed"], True)):
+            self.assertEqual(self.check(command, end), passed, (command, end))
+        self.assertFalse(usage.log_read("cat x.log | tail -5 notes.md"))
+
+    def test_only_a_trailing_reminder_is_cut(self):
+        said = ("3 passed in 0.1s\nE AssertionError: '<system-reminder>...'\n"
+                "1 failed in 0.2s")
+        self.assertTrue(usage.failing(said))
+        self.assertEqual(usage.shown(said)[-1], "1 failed in 0.2s")
+        given = {"name": "Bash", "input": {"command": "pytest b; pytest a"}}
+        self.assertFalse(usage.green(given, {"error": False, "tail": "1 failed in 0.2s",
+                                             "end": usage.shown(said),
+                                             "failed": usage.failing(said)}))
+        early = "<system-reminder>\nx\n</system-reminder>\n1 failed\n3 passed"
+        self.assertTrue(usage.failing(early))  # closed, then output: not trailing
+        tip = "3 passed\n<system-reminder>\n1 failed note\n</system-reminder>\n"
+        self.assertFalse(usage.failing(tip))
+        self.assertEqual(usage.shown(tip), ["3 passed"])
+
+
 if __name__ == "__main__":
     unittest.main()

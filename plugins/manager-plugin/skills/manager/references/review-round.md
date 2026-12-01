@@ -30,9 +30,11 @@ checks, the brake, two retries, the ledger, the notes, the run-end audit.
 - the phase is `Risk: standard`.
 
 Any miss, or any doubt → a normal review. You read the diff and the validation result yourself.
-A phase that passes lands as in 4a, pinned to the candidate SHA (it stands for the reviewed SHA).
-Post its ledger line (below) with one more line in the same comment: `Light check: validation
-<implementer | implementer + CI>; light range base <sha>`. Its run-record line:
+A phase that passes: first post its ledger line (below) on its PR, with one more line in the
+same comment: `Light check: validation <implementer | implementer + CI>; light range base <sha>`
+(it needs only the base); then land it as in 4a, pinned to the candidate SHA (it stands for the
+reviewed SHA). If that landing fails, the line on the unmerged PR is harmless: the open-range scan
+(`references/establish-state.md`) reads merged PRs only. Its run-record line:
 `references/run-record.md`.
 
 **Light range.** Base = the default head just before the first light-checked PR since the last
@@ -41,11 +43,11 @@ just after the last one landed (you know both at landing, `--match-head-commit`)
 range: <base>..<end> (PRs #a, #b)` as one working-notes line. Every reviewer dispatch until a
 full review clears it carries `Light-checked since last full review: <base>..<end> (PRs #a, #b)`
 (`none` when there is no range), and reads `brief-light-range.md`. A reviewer's verdict you
-accept clears the range. A real defect it notes in the range (`light range:` note) becomes a fix
-phase, not a fix round of this PR. A required command that fails only by a change in the range
-(`fail, light range: <tests>`) counts so only when the same test also fails at `<end>` and the
-reviewer says so with that evidence: then it does not count against the current diff, and
-becomes a fix phase too. Otherwise it counts against the current diff.
+accept, its validation run, clears the range. A real defect it notes in the range (`light range:`
+note) becomes a fix phase, not a fix round of this PR. A required command that fails only by a
+change in the range (`fail, light range: <tests>`) counts so only when the same test also fails
+at `<end>` and the reviewer says so with that evidence: then it does not count against the
+current diff, and becomes a fix phase too. Otherwise it counts against the current diff.
 
 ## Before dispatch
 
@@ -130,8 +132,14 @@ titles | none>`, with one more line in the same comment: `Run-end audit of <base
 #b); lands nothing.` A real defect it finds becomes a fix phase with its own PR and review. Run
 record: its `usage` line only (`references/run-record.md`).
 
+**Unrun audit.** An audit whose validation stays `not run` posts its verdict as `<verdict>
+(validation not run)` (e.g. `PASS (validation not run)`), never a plain `PASS`. It does not close
+the range: keep the `Light range:` working-notes line; the next full review's dispatch carries it,
+or, at the next run end, a new audit.
+
 **Fix phase.** A fix phase from a light-range note or an audit blocker is yours to add: put it in
 the living plan through `references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the
 new phase), then run it like any phase. If the run cannot go on to it, the final report names it
 to the owner as an open fix phase. An audit whose validation stays `not run` (**Validation `not
-run`** above) is reported so in the final report, never counted as a clean audit.
+run`** above) is reported so in the final report, never counted as a clean audit. Its range is
+named open, not reviewed (**Unrun audit**).
