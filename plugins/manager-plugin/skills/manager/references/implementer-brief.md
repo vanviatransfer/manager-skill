@@ -155,8 +155,8 @@ Report: <Report file path>
 
 ## Handoff
 
-Message: `Handoff: write the note to <path>.` Write it there (facts from git, GitHub);
-return only the path (none: the note):
+Message: `Handoff: write the note to <path>.` Write it there (facts from git, GitHub; others
+under Unverified); return only the path (none: the note):
 
 ```
 Handoff: phase <id>
@@ -164,14 +164,16 @@ PR: #<n> | none
 Branch: <name>
 Candidate SHA: <pushed head>
 Blockers fixed: <title → commit, per line | none>
-Blockers open: <title: what was tried, per line | none>
-Next step: <what the next implementer does first>
+Blockers open: <title, per line | none>
+Dead ends: <approaches: why dropped | none>
+Unverified: <claims | none>
+Next step: <the next implementer's first action>
 ```
 
 ## Fix round
 
 Message: `Fix round: PR #<n> at <sha>, …`. For a behavioural blocker whose finding gives a
 reproduction, first add a test that reaches it, see it fail, then fix (no test seam the suite can
-reach → one line under Risks). Fix them, push to the same branch, re-run full validation, report the
-new Candidate SHA. Fold in trivial in-scope non-blocking notes only. A wrong or owner-level
-finding → Deviations / Blocker; don't work around it.
+reach → one line under Risks). Fix them, re-run full validation. Fold in trivial in-scope
+non-blocking notes only. A wrong or owner-level finding → Deviations / Blocker; don't work around
+it.

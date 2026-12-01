@@ -1,6 +1,7 @@
 """Tests for manager-context-watch.sh and context_watch.py, the PostToolUse hook on the Agent tool
 that tells a manager run's orchestrator when its own context is over the budget:
 python3 -m unittest discover -s <this folder>"""
+import io
 import json
 import os
 import shutil
@@ -8,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -22,7 +24,7 @@ SCRIPTS = os.path.join(MANAGER, "scripts")
 sys.path.insert(0, SCRIPTS)
 import context_watch  # noqa: E402
 
-BUDGET = 200000
+BUDGET = 200000  # the budget over FLOOR, the first request every `transcript` writes
 
 
 needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
@@ -38,10 +40,18 @@ def request(key, fresh, cached, written, output, model="model-a", tool="Agent"):
                                   "output_tokens": output}}}
 
 
+def floor(tokens, key="f1"):
+    """A first request (no Agent call) of that many input tokens: the floor."""
+    return request(key, 3, tokens - 1003, 1000, 50, tool="Bash")
+
+
 def sized(tokens, key="m1", tool="Agent"):
     """A request whose context is that many tokens."""
     return request(key, 3, tokens - 1203, 1000, 200, tool=tool)
 
+
+# The first request: its input tokens are the floor, 100,000, so the budget is BUDGET.
+FLOOR = floor(100000, "f0")
 
 RETURNED = {"type": "user", "timestamp": "2026-01-01T09:05:00.000Z",
             "message": {"role": "user", "content": [{"type": "tool_result", "content": "done"}]},
@@ -74,6 +84,9 @@ class ContextWatchHookTest(unittest.TestCase):
         return path
 
     def transcript(self, *records, **kw):
+        """Write the records, after FLOOR unless `floor=False` or there are none."""
+        if records and kw.get("floor", True):
+            records = (FLOOR,) + records
         with open(kw.get("path", self.path), "w", encoding="utf-8", newline="\n") as fh:
             for record in records:
                 fh.write(record if isinstance(record, str) else json.dumps(record) + "\n")
@@ -126,11 +139,13 @@ class ContextWatchHookTest(unittest.TestCase):
         text = self.line()
         self.assertTrue(text.startswith(
             "manager-plugin: this session's context is 200,001 tokens, over the manager run's "
-            "budget of 200,000: make sure your notes file is current (never print the notes), "),
-            text)
+            "budget of 200,000 (floor 100,000 + 100,000): at the next phase boundary, not "
+            "mid-phase, update your notes file (never print it), "), text)
         self.assertEqual(NOTES, "~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md")
-        self.assertIn("when you next stop for the owner, suggest once that they run `/compact` "
-                      "before they answer.", text)
+        self.assertIn("then ask the owner once for `/compact` (establish-state.md, Context hook).",
+                      text)
+        self.assertNotIn("next stop", text)
+        self.assertIn("## Context hook", manager_texts()["establish-state.md"])
         self.assertNotIn("write every working-notes line", text)
         # A condition, never a statement: read as one, it ended a live run's notes.
         self.assertTrue(text.endswith(
@@ -186,8 +201,10 @@ class ContextWatchHookTest(unittest.TestCase):
         self.assert_silent()
         self.transcript(sized(9000, "b0", tool="Bash"), now)  # no earlier Agent call: as before
         self.assertIn(" is 209,000 tokens, ", self.line())
-        self.transcript(now)  # no earlier request at all
+        self.transcript(now)  # no earlier Agent call at all
         self.assertIn(" is 209,000 tokens, ", self.line())
+        self.transcript(now, floor=False)  # no earlier request: it is the floor, never over
+        self.assert_silent()
         # A compaction brings the context under the budget; the next crossing speaks again.
         compacted = {"type": "system", "subtype": "compact_boundary"}
         self.transcript(over, compacted, sized(40000, "m2"), RETURNED, now)
@@ -216,11 +233,12 @@ class ContextWatchHookTest(unittest.TestCase):
         compacted = {"type": "system", "subtype": "compact_boundary",
                      "timestamp": "2026-01-01T09:10:00.000Z"}
         for before in (sized(BUDGET + 1, "m1"), sized(9000, "m1")):
-            self.transcript(before, RETURNED, compacted, now)
+            self.transcript(before, RETURNED, compacted, FLOOR, now)
             self.assertIn(" is 209,000 tokens, ", self.line())
-            self.transcript(before, RETURNED, compacted, sized(BUDGET + 1, "m2"), RETURNED, now)
+            self.transcript(before, RETURNED, compacted, FLOOR, sized(BUDGET + 1, "m2"),
+                            RETURNED, now)
             self.assert_silent()  # over already at an Agent call after the compaction
-            self.transcript(before, compacted, sized(9000, "m2", tool="Bash"), now)
+            self.transcript(before, compacted, FLOOR, sized(9000, "m2", tool="Bash"), now)
             self.assertIn(" is 209,000 tokens, ", self.line())
         # Only the record itself bounds it: not the word in a tool result or a text field.
         quoted = dict(RETURNED, message={"role": "user", "content": [
@@ -363,7 +381,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.transcript()  # an empty one
         self.assert_silent()
         self.transcript(RETURNED, "not json\n", {"type": "user", "message": {
-            "id": "u1", "usage": {"input_tokens": 999999}}})  # one without a request
+            "id": "u1", "usage": {"input_tokens": 999999}}}, floor=False)  # one without a request
         self.assert_silent()
         self.transcript(sized(BUDGET + 1))
         self.assertNotEqual(self.hook()[1], "")
@@ -398,11 +416,96 @@ class ContextWatchHookTest(unittest.TestCase):
         self.assert_silent()
         for value in ("", "0", "-5", "abc", "1.5", "2e5", "200k"):  # not a budget: the default
             self.env["MANAGER_CONTEXT_BUDGET"] = value
-            self.assertIn(" is 250,000 tokens, over the manager run's budget of 200,000: ",
-                          self.line(), value)
+            self.assertIn(" is 250,000 tokens, over the manager run's budget of 200,000 "
+                          "(floor 100,000 + 100,000): ", self.line(), value)
             self.transcript(sized(BUDGET))
             self.assert_silent()
             self.transcript(sized(250000))
+
+    @needs_sh
+    def test_the_budget_is_the_floor_plus_growth(self):
+        """The budget: the input tokens of the first request after the last `compact_boundary`
+        record (none: the transcript's first) + GROWTH_RUN; its output tokens don't count."""
+        self.mark()
+        first = floor(60000)
+        self.transcript(first, sized(160000, "m1"), floor=False)
+        self.assert_silent()
+        self.transcript(first, sized(9000, "b1", tool="Bash"), sized(160001, "m1"), floor=False)
+        self.assertIn(" is 160,001 tokens, over the manager run's budget of 160,000 "
+                      "(floor 60,000 + 100,000): ", self.line())
+        # Once per crossing, as with any budget.
+        self.transcript(first, sized(160001, "m1"), RETURNED, sized(170000, "m2"), floor=False)
+        self.assert_silent()
+        self.transcript(first, sized(150000, "m1"), RETURNED, sized(170000, "m2"), floor=False)
+        self.assertIn(" is 170,000 tokens, ", self.line())
+
+    @needs_sh
+    def test_the_floor_after_a_compaction(self):
+        """After a compaction the floor is its first request; only the last boundary counts, and
+        only the record itself, wherever it stands in the file."""
+        self.mark()
+        compacted = {"type": "system", "subtype": "compact_boundary"}
+        before = (floor(60000), sized(300000, "m1"), RETURNED, compacted)
+        self.transcript(*before, floor(120000, "f2"), sized(200000, "m3"), floor=False)
+        self.assert_silent()  # over the floor before the compaction + 100,000: no matter
+        self.transcript(*before, floor(120000, "f2"), sized(220001, "m3"), floor=False)
+        self.assertIn(" is 220,001 tokens, over the manager run's budget of 220,000 "
+                      "(floor 120,000 + 100,000): ", self.line())
+        self.transcript(*before, floor(120000, "f2"), compacted, floor(80000, "f3"),
+                        sized(180001, "m4"), floor=False)
+        self.assertIn(" budget of 180,000 (floor 80,000 + 100,000): ", self.line())
+        quoted = dict(RETURNED, message={"role": "user", "content": [
+            {"type": "tool_result",
+             "content": '{"type": "system", "subtype": "compact_boundary"}'}]})
+        self.transcript(floor(60000), quoted, floor(120000, "f2"), sized(160001, "m3"),
+                        floor=False)
+        self.assertIn(" budget of 160,000 (floor 60,000 + 100,000): ", self.line())
+        # The boundary and the floor far before the end that `back` reads: the whole file counts.
+        filler = json.dumps({"type": "attachment", "text": "x" * 4000}) + "\n"
+        self.transcript(*before, floor(120000, "f2"), filler * 300, sized(220001, "m3"),
+                        floor=False)
+        self.assertGreater(os.path.getsize(self.path), 1 << 20)
+        self.assertIn(" budget of 220,000 (floor 120,000 + 100,000): ", self.line())
+
+    @needs_sh
+    def test_the_set_budget_wins(self):
+        """`MANAGER_CONTEXT_BUDGET` is an absolute budget: the floor plays no part."""
+        self.mark()
+        self.transcript(floor(60000), sized(170000, "m1"), floor=False)
+        self.assertIn(" budget of 160,000 (floor 60,000 + 100,000): ", self.line())
+        self.env["MANAGER_CONTEXT_BUDGET"] = "300000"
+        self.assert_silent()
+        self.env["MANAGER_CONTEXT_BUDGET"] = "150000"
+        text = self.line()
+        self.assertIn(" is 170,000 tokens, over the manager run's budget of 150,000: at ", text)
+        self.assertNotIn("floor", text)
+        self.transcript(sized(170000, "m1"), floor=False)  # its own floor: never over without
+        self.assertIn(" budget of 150,000: ", self.line())
+        del self.env["MANAGER_CONTEXT_BUDGET"]
+        self.assert_silent()
+
+    def test_an_odd_transcript_has_no_floor(self):
+        """No floor to read → silent, as for any error; odd lines before it are skipped."""
+        markers = os.path.dirname(self.mark())
+        payload = {"session_id": SESSION, "transcript_path": self.path}
+        odd = ("[1]\n", '"usage"\n', "not json\n", b"\xff\xfe usage\n".decode("latin-1"),
+               '{"type": "assistant", "message": {"usage": 7}}\n',
+               '{"type": "system", "subtype": "compact_boundary", "usage": []}\n')
+        self.transcript(*odd, floor(60000), sized(160001, "m1"), floor=False)
+        self.assertEqual(context_watch.head(self.path, compaction=True)[1], 60000)
+        self.assertIn(" budget of 160,000 (floor 60,000 + 100,000): ",
+                      context_watch.line(payload, markers))
+        for path in (os.path.dirname(self.path), os.path.join(self.tmp, "nowhere.jsonl")):
+            self.assertIsNone(context_watch.head(path, compaction=True))
+        with mock.patch.object(context_watch, "head", return_value=None):
+            self.assertIsNone(context_watch.line(payload, markers))
+        with mock.patch.object(context_watch, "head", side_effect=MemoryError):
+            self.assertRaises(MemoryError, context_watch.line, payload, markers)
+            with mock.patch.object(sys, "stdin", io.TextIOWrapper(io.BytesIO(
+                    json.dumps(payload).encode()))), \
+                    mock.patch.object(sys, "stdout", io.StringIO()) as out:
+                self.assertEqual(context_watch.main([markers]), 0)
+                self.assertEqual(out.getvalue(), "")
 
     @needs_sh
     def test_a_subagents_own_tool_call_is_silent(self):
@@ -477,13 +580,16 @@ class ContextWatchHookTest(unittest.TestCase):
         with open(HOOK, encoding="utf-8") as fh:
             hook = fh.read()
         self.assertIn('runs="$HOME/.claude/manager-runs/active"\n', hook)
-        self.assertIn("200,000 tokens", hook)
+        self.assertIn("+ 100,000 tokens (GROWTH_RUN)", " ".join(hook.replace("\n#", "").split()))
         self.assertIn("MANAGER_CONTEXT_BUDGET", hook)
         with open(os.path.join(SCRIPTS, "context_watch.py"), encoding="utf-8") as fh:
             script = fh.read()
-        self.assertIn("\nBUDGET = %d\n" % BUDGET, script)
-        self.assertIn("The budget is 200,000 tokens; the environment variable "
-                      "`MANAGER_CONTEXT_BUDGET`", " ".join(script.split()))
+        self.assertEqual(context_watch.GROWTH_RUN, 100000)
+        self.assertIn("\nGROWTH_RUN = 100000  #", script)
+        self.assertIn("The budget is relative (plugin 0.9.50): the floor + GROWTH_RUN (100,000 "
+                      "tokens).", " ".join(script.split()))
+        self.assertIn("`MANAGER_CONTEXT_BUDGET` (a whole number above 0) sets an absolute budget "
+                      "instead, which wins", " ".join(script.split()))
 
 
 def stamped(key, prompt, at, tool="Bash"):

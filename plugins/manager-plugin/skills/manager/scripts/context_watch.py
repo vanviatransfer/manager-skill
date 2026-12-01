@@ -14,7 +14,8 @@ or Task tool (this hook's previous chance to speak) held no more than the budget
 JSON is printed, the hook output that adds one line to the session's context
 (`hookSpecificOutput.additionalContext`): make sure the run's notes file
 (`~/.claude/manager-runs/notes/<session id>.md`) is current, without printing the notes, and
-suggest `/compact` to the owner once, at the next stop. So the line comes once per crossing, not
+at the next phase boundary, never mid-phase, ask the owner once to run `/compact` (the manager's
+`references/establish-state.md`, **Context hook**). So the line comes once per crossing, not
 after every subagent return above the budget. Only the requests after the transcript's last
 `compact_boundary` record count: no earlier such request since then, or in the end read at all
 → the line comes, as for a first crossing. Several subagents spawned in one request: the line
@@ -22,13 +23,20 @@ comes only at the hook whose input's `tool_use_id` is that request's first Agent
 (no id, or one not among them → it comes). Stateless: nothing but the transcript records
 whether the line came before.
 
-The budget is 200,000 tokens; the environment variable `MANAGER_CONTEXT_BUDGET` (a whole number
-above 0) sets another. It is no `.codemap.json` setting: an orchestrator has one context,
-whichever repository the run works in.
+The budget is relative (plugin 0.9.50): the floor + GROWTH_RUN (100,000 tokens). The floor is
+the input tokens (input + cache read + cache writes, as `--start` counts them) of the first
+request after the transcript's last `compact_boundary` record (none → the transcript's first
+request): what every request of this context carries (system prompt, tools, skills, the
+compaction's summary), so no absolute number fits every client. To find it the whole transcript
+is read, line by line, parsing only a line that names a usage or a compaction (`head`); a
+transcript with no request there → silent. The line names both terms. The environment variable
+`MANAGER_CONTEXT_BUDGET` (a whole number above 0) sets an absolute budget instead, which wins;
+anything else in it is ignored. It is no `.codemap.json` setting: an orchestrator has one
+context, whichever repository the run works in.
 
 Nothing is printed otherwise: no marker for the session, a subagent's own tool call (the input
 carries an agent id), a context at or under the budget, one already over it at the previous
-Agent call, no transcript or no request in its end, an input that can't be read. Only the
+Agent call, no transcript, no request in its end or no floor, an input that can't be read. Only the
 Python standard library is used (Python 3.8+); the marker and the transcript are only read,
 nothing is written and nothing is sent anywhere. Exit status 0, whatever happens.
 
@@ -56,22 +64,30 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # usage.py: beside this file
 import usage  # noqa: E402
 
-BUDGET = 200000
+GROWTH_RUN = 100000  # tokens a run's context may grow over its floor before the line comes
 GROWTH = 40000  # `--start`: tokens a session may have grown over its first request before a run
 LINE = ("manager-plugin: this session's context is {size:,} tokens, over the manager run's "
-        "budget of {budget:,}: make sure your notes file is current (never print the notes), "
-        "and when you next stop for the owner, suggest once that they run `/compact` before "
-        "they answer. (If no manager run is in progress any more, ignore this line and remove "
-        "~/.claude/manager-runs/active/{session} and ~/.claude/manager-runs/notes/{session}.md.)")
+        "budget of {budget:,}{basis}: at the next phase boundary, not mid-phase, update your "
+        "notes file (never print it), then ask the owner once for `/compact` "
+        "(establish-state.md, Context hook). (If no manager run is in progress any more, "
+        "ignore this line and remove ~/.claude/manager-runs/active/{session} and "
+        "~/.claude/manager-runs/notes/{session}.md.)")
+BASIS = " (floor {floor:,} + {growth:,})"  # the relative budget's terms
 SPAWN = ("Agent", "Task")  # the tools this hook follows (hooks.json: `Agent|Task`)
 
 
-def budget():
+def budget(path):
+    """(the budget, its floor or None): `MANAGER_CONTEXT_BUDGET` when it is a whole number above
+    0 (no floor), else the floor (`head` with `compaction`) + GROWTH_RUN; (None, None) when the
+    transcript has no floor."""
     try:
         value = int(os.environ.get("MANAGER_CONTEXT_BUDGET", ""))
     except ValueError:
-        return BUDGET
-    return value if value > 0 else BUDGET
+        value = 0
+    if value > 0:
+        return value, None
+    found = head(path, compaction=True)
+    return (None, None) if found is None else (found[1] + GROWTH_RUN, found[1])
 
 
 def calls(record):
@@ -113,8 +129,11 @@ def line(data, markers):
             or not isinstance(path, str) \
             or not os.path.isfile(os.path.join(markers, session)):
         return None
-    (size, before, ids), limit = sizes(path), budget()
-    if size is None or size <= limit or (before is not None and before > limit):
+    size, before, ids = sizes(path)
+    if size is None:
+        return None
+    limit, floor = budget(path)
+    if limit is None or size <= limit or (before is not None and before > limit):
         return None
     # Subagents spawned in one message: the line comes once, at the hook of that message's first
     # Agent or Task call. An id not among that request's calls (or no id) can't be placed: it
@@ -122,32 +141,50 @@ def line(data, markers):
     call = data.get("tool_use_id")
     if isinstance(call, str) and call in ids and call != ids[0]:
         return None
-    return LINE.format(size=size, budget=limit, session=session)
+    basis = "" if floor is None else BASIS.format(floor=floor, growth=GROWTH_RUN)
+    return LINE.format(size=size, budget=limit, basis=basis, session=session)
+
+
+def head(path, compaction=False):
+    """(time or None, input tokens) of a transcript's first request, or None: none, or a file
+    that can't be read. With `compaction`, the first request after its last `compact_boundary`
+    record (none → its first): the whole file is read, line by line, parsing only a line that
+    names a usage or a compaction. Without, the file is read up to its first request."""
+    found = None
+    try:
+        with open(path, "rb") as fh:
+            for text in fh:
+                bound = compaction and b"compact_boundary" in text
+                if not bound and (found is not None or b'"usage"' not in text):
+                    continue
+                try:
+                    record = json.loads(text.decode("utf-8", "replace"))
+                except (ValueError, RecursionError):
+                    continue
+                if not isinstance(record, dict):
+                    continue
+                if bound and record.get("type") == "system" \
+                        and record.get("subtype") == "compact_boundary":
+                    found = None
+                    continue
+                request = usage.request(record) if found is None else None
+                if request:
+                    found = (usage.when(record), prompt(request[1]))
+                    if not compaction:
+                        break
+    except (OSError, ValueError):
+        return None
+    return found
 
 
 def ends(path):
     """(the first request's (time or None, input tokens), the last one's) of a transcript, each
     None when it has none. The file is read up to its first request, and its end."""
-    head = tail = None
-    try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            for text in fh:
-                if '"usage"' not in text:
-                    continue
-                try:
-                    record = json.loads(text)
-                except (ValueError, RecursionError):
-                    continue
-                found = usage.request(record) if isinstance(record, dict) else None
-                if found:
-                    head = (usage.when(record), prompt(found[1]))
-                    break
-    except OSError:
-        return None, None
+    tail = None
     for record, _ in usage.back(path):
         tail = (usage.when(record), prompt(record["message"]["usage"]))
         break
-    return head, tail
+    return head(path), tail
 
 
 def prompt(use):

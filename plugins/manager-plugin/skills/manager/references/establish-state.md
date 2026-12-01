@@ -1,8 +1,9 @@
 # Establishing state
 
 Read by the manager skill at step 0, at the start of every run (a new session included) and again
-after a compaction: the detail of its items 1, 3 and 5, and the run-start context check. Item 3's
-rules-files list is read again when loop step 1 or step 2 lists the rules files again.
+after a compaction: the detail of its items 1, 3 and 5, the run-start context check, the state
+lines and the context hook. Item 3's rules-files list is read again when loop step 1 or step 2
+lists the rules files again.
 
 ## Item 1: the plugin copy and the retro switch
 
@@ -50,6 +51,24 @@ asked>`. A fresh session or `/compact` chosen → no notes file exists yet: stat
 your stop message (as for a line that can't be written) and stop here; the run starts again there
 or after the compaction (then without this check; its gate writes the line, `not asked` after a
 compaction).
+
+## State lines
+
+Two working-notes lines, written at the gate and kept current like the others: `Next: <the exact
+next action> until <its completion condition>`, and `Dead ends: <approach: why rejected (PR #<n>
+or comment link)>; …`, one clause each for the approaches tried and rejected this run (`none`
+until one is).
+
+## Context hook
+
+The plugin's context hook may add a line to your context: it is over the run's budget (the input
+tokens of its first request since the last compaction + 100,000; `MANAGER_CONTEXT_BUDGET` sets an
+absolute one). Never stop mid-phase for it. At the next phase boundary (after a landing or when a
+phase blocks, before the next dispatch), first bring the notes file current, `Next:` included,
+then stop and ask the owner once, in their language, to run `/compact` and then send the same
+request again, or to say "continue" to go on without it; the reason in one clause: every
+orchestrator request re-reads the whole context. "continue" → no new ask until the hook's next
+line (the next crossing, after a compaction).
 
 ## Item 3: the project rules and the plan
 
