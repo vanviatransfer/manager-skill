@@ -704,6 +704,10 @@ class LightReviewTierTest(unittest.TestCase):
                       "records` `none` or only a batched phase's own `done` status and merge "
                       "change-log lines (`references/dispatch.md`): a plan-only or setup PR, or "
                       "one carrying an owner record, never takes the light gate;", self.round)
+        # Fix round 2 (N3): no other plan edit rides a light check.
+        self.assertIn("- the diff's living-plan edits are only this phase's status line and the "
+                      "`Plan records` lines (any other plan edit, e.g. a later phase's scope or "
+                      "acceptance → a normal review);", self.round)
         self.assertIn("They reach the plan only through a reviewed PR that lands (the `Plan "
                       "records` field; at the end of a run, a plan-only bookkeeping PR). A "
                       "light-checked PR carries no owner record: the light gate "
@@ -720,7 +724,12 @@ class LightReviewTierTest(unittest.TestCase):
         self.assertIn("report it as `fail, light range: <tests>` with that note only when the "
                       "same test also fails at `<end>` (the default head after the last light "
                       "PR) and you give that evidence; then it does not count against the current "
-                      "diff. Otherwise report it as a failure of the current diff.",
+                      "diff.", self.texts["brief-light-range.md"])
+        # Fix round 2 (N1): the `<end>` evidence needs a Worktree dir.
+        self.assertIn("Get it only when a Worktree dir is given: a second worktree at `<end>` "
+                      "(`git worktree add --detach <worktree-dir>-end <end>`, outside the repo; "
+                      "remove it as `brief-worktrees.md` says), run the test there. Without a "
+                      "Worktree dir, or otherwise, report it as a failure of the current diff.",
                       self.texts["brief-light-range.md"])
 
     def test_the_fix_phase_and_an_unrun_audit(self):
@@ -787,7 +796,9 @@ class LightReviewTierTest(unittest.TestCase):
                      # `Plan records`.
                      "put the other merged phases' `done` status lines and that change-log line "
                      "in the dispatch's `Plan records` field, verbatim (the implementer writes "
-                     "them, the reviewer checks them exactly);",
+                     "them, the reviewer checks them exactly; write each status line as `done (PR "
+                     "#<this PR>)`: the implementer fills in this PR's number, and the reviewer "
+                     "accepts exactly that substitution);",
                      "dependents' `Depends on` lines need no edit.",
                      "Unlike **Series mode** (one PR per phase), a batch is one PR for all its "
                      "phases.",

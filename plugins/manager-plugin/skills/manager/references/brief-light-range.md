@@ -12,7 +12,10 @@ too (`git diff <base>..<end>`, `--stat` first) and only note it, unless it holds
 phase. A required validation command that fails because of a change in that range: report it as
 `fail, light range: <tests>` with that note only when the same test also fails at `<end>` (the
 default head after the last light PR) and you give that evidence; then it does not count against
-the current diff. Otherwise report it as a failure of the current diff.
+the current diff. Get it only when a Worktree dir is given: a second worktree at `<end>`
+(`git worktree add --detach <worktree-dir>-end <end>`, outside the repo; remove it as
+`brief-worktrees.md` says), run the test there. Without a Worktree dir, or otherwise, report it as
+a failure of the current diff.
 
 **Run-end audit** (`Living plan: <path>, phase run-end audit (phases <a>, <b>)`): an audit, not a
 landing review. `PR` is the last light-checked PR with head branch = the default branch, Base SHA

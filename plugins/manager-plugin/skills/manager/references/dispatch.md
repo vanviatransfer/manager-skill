@@ -97,19 +97,20 @@ own fresh reviewer, exact-SHA verdict and landing; never one verdict for several
 stops at a **Rotation**, a phase that blocks or an owner
 decision (a CHANGES REQUIRED review doesn't). Keep the series' PRs as one working-notes line.
 
-**Batched phase.** Tiny changes (copy, markup, a one-line fix) are never their own phase. During
-a run you may merge at most 3 pending phases into one batched phase when all are not started,
+**Batched phase.** Tiny changes (copy, markup, a one-line fix) are never their own phase. During a
+run you may merge at most 3 pending phases into one batched phase when all are not started,
 consecutive from the lowest-numbered ready phase (no jumping the schedule), independent of each
-other (a phase with no `Depends on` line depends on the one before it unless independence is
-plain from scope and recorded in one line, **Phases and scheduling**), expected to be small from
-their plan text (the diff gate still decides light or full review), in the same area and of the
-same `Risk:` level. No plan-only PR and no new phase id: the merged phases keep their own ids.
-Dispatch `Living plan: <path>, phases <a>, <b>, <c> (read each listed phase)` to both agents;
-each reads every listed phase with `plan.py phase <id>` at the base SHA. The batched PR marks all
-of them done and adds one change-log line naming the merge, which writes the merge into the
-plan: put the other merged phases' `done` status lines and that change-log line in the
-dispatch's `Plan records` field, verbatim (the implementer writes them, the reviewer checks them
-exactly); dependents' `Depends on` lines need no edit. It is one PR with a normal review, or the
-light gate if the merged diff still passes it (`references/review-round.md`). Unlike **Series
-mode** (one PR per phase), a batch is one PR for all its phases. Name the merge in the phase
-report to the owner. Its run-record line: `references/run-record.md`.
+other (a phase with no `Depends on` line depends on the one before it unless independence is plain
+from scope and recorded in one line, **Phases and scheduling**), expected to be small from their
+plan text (the diff gate still decides light or full review), in the same area and of the same
+`Risk:` level. No plan-only PR and no new phase id: the merged phases keep their own ids. Dispatch
+`Living plan: <path>, phases <a>, <b>, <c> (read each listed phase)` to both agents; each reads
+every listed phase with `plan.py phase <id>` at the base SHA. The batched PR marks all of them done
+and adds one change-log line naming the merge, which writes the merge into the plan: put the other
+merged phases' `done` status lines and that change-log line in the dispatch's `Plan records` field,
+verbatim (the implementer writes them, the reviewer checks them exactly; write each status line as
+`done (PR #<this PR>)`: the implementer fills in this PR's number, and the reviewer accepts exactly
+that substitution); dependents' `Depends on` lines need no edit. It is one PR with a normal review,
+or the light gate if the merged diff still passes it (`references/review-round.md`). Unlike **Series
+mode** (one PR per phase), a batch is one PR for all its phases. Name the merge in the phase report
+to the owner. Its run-record line: `references/run-record.md`.

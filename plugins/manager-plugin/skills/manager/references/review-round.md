@@ -23,6 +23,8 @@ checks, the brake, two retries, the ledger, the notes, the run-end audit.
 - the dispatch's `Plan change` and `Setup` were `none`, and its `Plan records` `none` or only a
   batched phase's own `done` status and merge change-log lines (`references/dispatch.md`): a
   plan-only or setup PR, or one carrying an owner record, never takes the light gate;
+- the diff's living-plan edits are only this phase's status line and the `Plan records` lines
+  (any other plan edit, e.g. a later phase's scope or acceptance → a normal review);
 - the phase is `Risk: standard`.
 
 Any miss, or any doubt → a normal review. You read the diff and the validation result yourself.

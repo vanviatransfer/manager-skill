@@ -2741,4 +2741,11 @@ Fix round 1 (review of PR #96):
   (`review-round.md` **Fix phase**, `final-report.md`). `CLAUDE.md`, `AGENTS.md` and anything
   under `.claude/` are never light files (`agents/worker.md` and its copy in `review-round.md`).
 
+Fix round 2: the batched status lines read `done (PR #<this PR>)`, the implementer fills in the
+number and the reviewer accepts exactly that substitution (`dispatch.md`); a gate bullet: the
+diff's living-plan edits are only this phase's status line and the `Plan records` lines
+(`review-round.md`); the `<end>` evidence comes from a second worktree `<worktree-dir>-end`, only
+when a Worktree dir is given, else the failure counts against the current diff
+(`brief-light-range.md`).
+
 Not verified at runtime: no manager run has used the light tier, the batch or the audit yet.

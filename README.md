@@ -407,8 +407,9 @@ Windows) with a log and an end marker, then hands back with a command that check
 background job dies when a synchronously dispatched agent hands back, measured on Linux only). Its
 hand-back ends with a `Review: not needed (...)` or `Review: recommended (...)` line: not needed
 only for a small change (<= 20 lines) to light files (docs, markup, locale data; never the
-project's `CLAUDE.md`, `AGENTS.md` or `.claude/` files) with no test deleted and validation green. A researcher's brief beyond a one-line lookup goes to a file too: one
-main question, the decision it feeds, what is known and a scope one report can hold; what only code
+project's `CLAUDE.md`, `AGENTS.md` or `.claude/` files) with no test deleted and validation
+green. A researcher's brief beyond a one-line lookup goes to a file too: one main question,
+the decision it feeds, what is known and a scope one report can hold; what only code
 execution or a computation beyond read-only commands can answer goes to a worker instead, and a
 researcher says up front when research can't answer it. When you ask for a worker or researcher the
 session judges unnecessary, or sees a cheaper path for, it says so in one line, worded so a yes
