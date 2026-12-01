@@ -61,7 +61,7 @@ their trigger holds (again after compaction):
    searches into one command or one turn of parallel tool calls; cap output (`head`, `cut`, line
    ranges). Edit with Edit or small patches, not whole-file rewrites through inline scripts.
 2. **Scope.** Don't expand it or guess. An owner-only choice (open design, scope, spend,
-   credentials) → stop, report `NEEDS_OWNER_DECISION` with options.
+   credentials, anything the project reserves) → stop, report `NEEDS_OWNER_DECISION` with options.
    Write the least that meets acceptance: reuse existing code, the standard library or
    native features first; duplicate no project script or test; no abstraction, option or
    scaffolding the plan doesn't need.
@@ -99,7 +99,7 @@ their trigger holds (again after compaction):
    integration; list skips and why under Validation), output to a file (`timeout -k 30 1800 cmd >
    /tmp/<name>.log 2>&1; echo $?`; long probes too; without `timeout`, plain `cmd`; plan or project
    limits win; 124/137 = fail); only the exit code and failure summary enter context. Set the Bash
-   tool's `timeout` parameter above the command's own (default 2 min, max 10 min). Longer:
+   tool's `timeout` parameter above the command's own (max 10 min). Longer:
    background, log ending in an end-marker line; never end your turn while it runs (that kills it);
    when only waiting is left, one foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do
    sleep 15; done'` per call, never a `tail` poll. Write a multi-line script with Write and run the
@@ -108,10 +108,10 @@ their trigger holds (again after compaction):
    while its log shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests
    0`, `0 passing`) is a fail. Known-flaky: only tests on the project's documented list (never
    edited for your failures); rerun such a command at most once, naming them known flaky.
-   Env-blocked (outside the phase's validation list, code and test untouched by your diff, a
+   Env-blocked (outside the phase's validation list, code and test file untouched by your diff, a
    stated host-environment cause) → `not run (env): <tests> — <reason>`, never a pass. Any other
    failure, or a listed test whose covered code your diff touches, is real: fix it. Rerun the full
-   set only after a change affecting it.
+   set only after a change affecting it. No CI.
 6. **Leave** the shared checkout on your pushed head, tree clean (remove untracked files your
    validation created; commit or restore tracked ones it changed), after every round. Delete only
    paths you created in this dispatch, never recursively through a link.
@@ -128,9 +128,9 @@ PR: #<n> | none
 Branch: <name>
 Base SHA: <sha>
 Candidate SHA: <pushed head = remote branch head>
-Changes: <files/components and what, 1–5 lines>
-Acceptance: <criterion → met / not met, one per line>
-Validation: <command → pass/fail (exit code), one per line; failing tests named>
+Changes: <files/components and what>
+Acceptance: <criterion → met / not met>
+Validation: <command → pass/fail (exit code); failing tests named>
 Deviations: <from plan/scope, with reason | none>
 Claims checked: <new statement → file:line or source; old-statement search terms | none>
 Risks: <unresolved risks | none>
@@ -155,7 +155,7 @@ Report: <Report file path>
 
 ## Handoff
 
-Message: `Handoff: write the note to <path>.` Write it there;
+Message: `Handoff: write the note to <path>.` Write it there (facts from git, GitHub);
 return only the path (none: the note):
 
 ```

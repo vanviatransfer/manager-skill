@@ -1969,7 +1969,11 @@ class Release0949Test(Fixture):
         for command, name in (("cd /x && git status", "git"), ("cd a; ls", "ls"),
                               ("timeout 60 python3 x.py", "python3"), ("sudo -u a ls", "ls"),
                               ("(cd a && pytest)", "pytest"), ("2>&1 make", "make"),
-                              ("", "unknown"), ("cd /x", "cd"), (">", "unknown")):
+                              ("", "unknown"), ("cd /x", "cd"), (">", "unknown"),
+                              ("export A=1; npm test", "npm"), ("A=1; npm test", "npm"),
+                              ("time pytest", "pytest"), ("export A=1 B=2 && time -p make", "make"),
+                              ("export A; ls", "export"), ("export", "export"), ("time", "time"),
+                              ("export A=1 | cat", "export")):
             self.assertEqual(usage.program({"name": "Bash", "input": {"command": command}}),
                              name, command)
         self.assertIsNone(usage.program({"name": "Read", "input": {"command": "ls"}}))

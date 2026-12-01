@@ -42,11 +42,12 @@ dispatch; never after a compaction or on resume of the same run. One Bash call:
 skills), of its latest, and the growth between them; the threshold is the script's `GROWTH`
 constant, 40,000 tokens. `over` → ask the owner once, in their language, before the gate, with
 your recommendation: start the run in a fresh session (the owner gives the same request there),
-or run `/compact` first, or continue here; the reason in one clause: every orchestrator request
-re-reads the whole context. `under`, no output, or an error → say nothing and continue (it fails
-open). Working-notes line (written with the others at the gate): `Start context: first <n>,
-latest <n>, growth <n>; owner: <choice | not asked>`. A fresh session or `/compact` chosen → stop
-here; the run starts again there or after the compaction (then without this check).
+or run `/compact` first (then the owner sends the same request again), or continue here; the
+reason in one clause: every orchestrator request re-reads the whole context. `under`, no output,
+or an error → say nothing and continue (it fails open). Working-notes line: `Start context: first
+<n>, latest <n>, growth <n>; owner: <choice | not asked>`, written with the others at the gate, or
+at once when the owner picks a fresh session or `/compact`: write it, then stop here; the run
+starts again there or after the compaction (then without this check).
 
 ## Item 3: the project rules and the plan
 

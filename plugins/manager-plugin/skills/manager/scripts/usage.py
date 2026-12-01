@@ -110,7 +110,8 @@ new in 0.9.30, a trailing field: the fields before it are unchanged. The `waits`
 - bash (since plugin 0.9.49): the agent's Bash calls by program, one line each, after its `tools`
   lines: the first word of the first simple command (as `pieces` splits it: after leading
   `VAR=value` assignments, `timeout`, `env`, `sudo`, `nohup`, `command`, `exec` and `xargs`, a
-  leading `cd ...` command ended by `&&` or `;` and leading redirections skipped), its base name
+  leading `cd ...` or assignment-only `export A=1` command ended by `&&` or `;`, leading
+  redirections and a leading `time` skipped), its base name
   (`cd x && /usr/bin/pytest -q | tail`: `pytest`; no word: `unknown`); calls, result chars and
   carried chars as on the `tools` lines. The most carried characters first (then result
   characters, calls, name); the first 10 programs get a line of their own, the rest one `other`
@@ -1281,14 +1282,17 @@ BASH_TOP = 10  # programs with a `bash` line of their own; the rest share the `o
 
 def program(event):
     """A Bash call's program: the first word of its first simple command as `pieces` finds it
-    (after leading assignments, `timeout` and `WRAPPERS`), its base name, a leading `cd ...`
-    command ended by `&&` or `;` and leading redirections skipped (`cd x && pytest`, `> o.log
+    (after leading assignments, `timeout` and `WRAPPERS`), its base name, a leading `cd ...` or
+    assignment-only `export A=1` command ended by `&&` or `;`, leading redirections and a leading
+    `time` (and its options) skipped (`cd x && pytest`, `> o.log pytest`, `export A=1; time
     pytest`: `pytest`); `unknown` without one. Not a Bash call: None."""
     command = event["input"].get("command")
     if event["name"] != "Bash" or not isinstance(command, str):
         return None
     found = pieces(command)
-    while len(found) > 1 and found[0][0][:1] == ["cd"] and found[0][2] in ("&&", ";"):
+    while len(found) > 1 and found[0][2] in ("&&", ";") and (
+            found[0][0][:1] == ["cd"] or (found[0][0][0] == "export" and len(found[0][0]) > 1
+                                          and all(ASSIGNED.match(w) for w in found[0][0][1:]))):
         found = found[1:]
     run = found[0][0] if found else []
     while run:  # `> o.log 2>&1 pytest`: `>` and `o.log`, `2`, `>&` and `1`
@@ -1298,6 +1302,10 @@ def program(event):
             run = run[2:]
         else:
             break
+    if len(run) > 1 and run[0] == "time":  # `time -p pytest`: `pytest`
+        run = run[1:]
+        while len(run) > 1 and run[0].startswith("-"):
+            run = run[1:]
     return tag(os.path.basename(run[0])) if run else "unknown"
 
 

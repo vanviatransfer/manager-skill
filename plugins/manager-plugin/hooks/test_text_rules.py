@@ -76,8 +76,8 @@ class TextAccuracyTest(unittest.TestCase):
     def test_long_validation_never_outlives_the_turn(self):
         """0.9.38: a synchronous dispatch kills a background job when the turn ends (measured),
         so the implementer sets the Bash timeout and waits in the foreground, one call at a time."""
-        self.assertIn("Set the Bash tool's `timeout` parameter above the command's own (default 2 "
-                      "min, max 10 min). Longer: background, log ending in an end-marker line; "
+        self.assertIn("Set the Bash tool's `timeout` parameter above the command's own (max 10 "
+                      "min). Longer: background, log ending in an end-marker line; "
                       "never end your turn while it runs (that kills it); when only waiting is "
                       "left, one foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do "
                       "sleep 15; done'` per call, never a `tail` poll. Write a multi-line "
