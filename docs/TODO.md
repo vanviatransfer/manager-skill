@@ -2524,3 +2524,36 @@ yes-takes-the-recommendation wording.
 - Still open: the code-map rules block (`references/setup.md` and its copy in `codemap.py`) still
   says the worker is "for work that changes files"; adding measurement needs a block version bump
   (v4 -> v5).
+
+### 56. Long jobs across a hand-back, review line, resume nudge per return (plugin 0.9.38)
+
+Why: a retro of a worker-heavy project showed workers still polling after 0.9.30 and many cold
+wakes from their own background jobs, most of them waiting on jobs longer than 5 minutes; the
+resume nudge's one block per session and target let a later, larger resume through.
+
+Measured first (Claude Code 2.1.333, Linux; not verified on Windows, `Start-Process` untested):
+- a synchronously dispatched worker's `run_in_background` job is killed when the worker hands back
+  or ends its turn (the Bash result says so), and the hand-back reaches the caller at once;
+- dispatched asynchronously, the job survives and its notification wakes the worker again later;
+- a job started with `nohup` or `setsid ... &` survives the hand-back and wakes no one;
+- this harness already refuses a foreground `sleep` of about 30 s or more.
+
+Changes:
+- worker.md: a job of about 5 minutes or less runs in the foreground with the Bash tool's
+  `timeout` set (default 2 min, max 10 min); a longer one is detached, writes a log ending in an
+  end-marker line, and the worker hands back with the log path, the marker, a check command and
+  the remaining steps; no wait-only background job, no timed chunks, no turn that ends on
+  "waiting"; the hand-back tells the caller how to check and when to resume vs send a fresh worker.
+- researcher.md: the same rule in one bullet. Descriptions unchanged.
+- worker.md final message: a `Review: not needed (...)` / `Review: recommended (...)` line from a
+  mechanical gate (<= 20 changed lines, light files only, no test deleted, validation green).
+- implementer-brief.md and reviewer-brief.md: never end the turn while an own background job runs;
+  the Bash `timeout` parameter is set; when only waiting is left, one foreground marker wait per
+  call (at most 540 s). Owner-approved ceilings: 1534 -> 1567 and 1451 -> 1481 words (counted with
+  Python `split()`, as the test does; an earlier `wc -w` count understated both).
+- resume_nudge.py: the block is keyed on the target's last return (its message id), so each new
+  return over the thresholds asks once again; the resend escape is kept.
+
+Next: 0.9.39's polling hint must not flag the briefs' foreground marker wait (one loop, foreground,
+`timeout` <= 600, sleep >= 10, waiting on a marker or summary file); 0.9.41's `waits` line counts
+those waits apart from polling.

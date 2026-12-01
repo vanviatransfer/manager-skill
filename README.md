@@ -356,14 +356,19 @@ changes files (implement, fix, refactor, docs, tests, a PR) or runs code to meas
 `manager-plugin:researcher` for read-only research, `manager-plugin:reviewer` for an independent
 review. For long or costly work, write the worker's brief to a file and send its path: a stopped
 worker can be relaunched with it verbatim, and the worker commits WIP at milestones on its own
-branch, runs long commands in the background with a log and an end marker, and reads the brief
-first. A researcher's brief beyond a one-line lookup goes to a file too: one main question, the
-decision it feeds, what is known and a scope one report can hold; what only code execution or a
-computation beyond read-only commands can answer goes to a worker instead, and a researcher says up
-front when research can't answer it. When you ask for a worker or researcher the session judges
-unnecessary, or sees a cheaper path for, it says so in one line, worded so a yes takes its
-alternative, and waits. Measured once in one session: `worker` started with about 9k tokens,
-`reviewer` about 10k, `fallback` about 14k and `general-purpose` about 77k.
+branch, reads the brief first, runs a job of about 5 minutes or less in the foreground with an
+explicit Bash `timeout`, and starts a longer one detached (`nohup`/`setsid`, `Start-Process` on
+Windows) with a log and an end marker, then hands back with a command that checks it (0.9.38: a
+background job dies when a synchronously dispatched agent hands back, measured on Linux only). Its
+hand-back ends with a `Review: not needed (...)` or `Review: recommended (...)` line: not needed
+only for a small change (<= 20 lines) to light files (docs, markup, locale data) with no test
+deleted and validation green. A researcher's brief beyond a one-line lookup goes to a file too: one
+main question, the decision it feeds, what is known and a scope one report can hold; what only code
+execution or a computation beyond read-only commands can answer goes to a worker instead, and a
+researcher says up front when research can't answer it. When you ask for a worker or researcher the
+session judges unnecessary, or sees a cheaper path for, it says so in one line, worded so a yes
+takes its alternative, and waits. Measured once in one session: `worker` started with about 9k
+tokens, `reviewer` about 10k, `fallback` about 14k and `general-purpose` about 77k.
 
 A `PreToolUse` hook (`hooks/`) enforces this in every session where the plugin is enabled: a
 `general-purpose` spawn (also one with no agent type, which defaults to it) is blocked, and the
@@ -429,17 +434,16 @@ the skill, never a path: a plugin path is machine- and version-specific.
 only the 5-minute prompt cache, so a message that resumes one after its turn ended can re-write its
 whole context. When the message's target agent (`tool_input.to`, else `recipient`) has ended its
 turn (its last request calls SubagentHandback or stopped for a reason other than a tool call) and
-that request held 150,000 tokens or more, or more than 100,000 with the return over 5 minutes old
-or untimed (the manager's **Rotation** numbers), the hook blocks the message once per session and
-target (exit 2, one line: the target's context and age, that a resume re-writes its cache, and to
-prefer a fresh agent with a brief file or handoff note); sending the same message again goes
-through. A message that starts with `Handoff:` (the Rotation rule's request for a handoff note)
-always passes. It reads only the end of the target's transcript
-(`<session transcript>/subagents/agent-<id>.jsonl`, a layout seen on Linux and Windows, not in
-Claude Code's docs), keeps its once-per-target marker in the search nudge's folder under the OS
-temp dir, and is silent with no Python, no transcript, a running target, a non-agent target (a
-pipe, a session, a name) or any error. `MANAGER_RESUME_NUDGE=off` among the environment's
-variables turns it off.
+that request held 150,000 tokens or more, or more than 100,000 with the return over 5 minutes old or
+untimed (the manager's **Rotation** numbers), the hook blocks the message once per return of that
+target (its last request's message id; exit 2, one line: the target's context and age, that a resume
+re-writes its cache, and to prefer a fresh agent with a brief file or handoff note); sending the
+same message again goes through. A message that starts with `Handoff:` (the Rotation rule's request
+for a handoff note) always passes. It reads only the end of the target's transcript (`<session
+transcript>/subagents/agent-<id>.jsonl`, a layout seen on Linux and Windows, not in Claude Code's
+docs), keeps its once-per-return marker in the search nudge's folder under the OS temp dir, and is
+silent with no Python, no transcript, a running target, a non-agent target (a pipe, a session, a
+name) or any error. `MANAGER_RESUME_NUDGE=off` among the environment's variables turns it off.
 
 Three more hooks act only inside a manager run. Once a run's model strategy is settled, the
 manager writes a marker file, `~/.claude/manager-runs/active/<session id>`, and keeps the run's

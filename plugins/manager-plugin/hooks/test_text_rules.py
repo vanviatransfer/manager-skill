@@ -78,7 +78,8 @@ class TextAccuracyTest(unittest.TestCase):
                       "min, max 10 min). Longer: background, log ending in an end-marker line; "
                       "never end your turn while it runs (that kills it); when only waiting is "
                       "left, one foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do "
-                      "sleep 15; done'` per call, never a `tail` poll. Write a multi-line script with Write and run the file, not an "
+                      "sleep 15; done'` per call, never a `tail` poll. Write a multi-line "
+                      "script with Write and run the file, not an "
                       "inline heredoc.", self.brief)
         self.assertNotIn("wait once for its completion notification", self.brief)
         self.assertNotIn("timed chunks", self.brief)
