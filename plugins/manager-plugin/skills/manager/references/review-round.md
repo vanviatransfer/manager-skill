@@ -110,7 +110,8 @@ environment failure for this phase: move on to independent work.
 The **review-ledger** PR comment: `review-ledger <run-id> round <k>: <verdict | INTEGRATE> at
 <sha>; blockers: <B<n> titles | none>[; same]`; `<k>` counts every ledger line; an integration
 round posts `INTEGRATE` at the candidate it integrates. When a phase with a PR blocks (owner
-decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <Dn | reason>`.
+decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <Dn | reason>`,
+before its run-record row (`references/run-record.md`).
 A light check posts `review-ledger <run-id> round <k>: PASS (light check) at <candidate sha>;
 blockers: none`, `<k>` counted the same way (normally 1; never `round 0`). A clean integration
 (`references/dispatch.md`) posts `PASS (clean integration) at <new>; reviewed <reviewed>;
@@ -136,9 +137,10 @@ dispatch fields are the reviewer brief's, with:
 Check its verdict as in step 3. It lands nothing and gives those PRs no verdict of their own
 (each landed through its own gate). Its ledger line goes on the last light-checked PR, the next
 `<k>` there: `review-ledger <run-id> round <k>: <verdict> at <default head sha>; blockers: <B<n>
-titles | none>`, with one more line in the same comment: `Run-end audit of <base>..<end> (PRs #a,
-#b); lands nothing.` A real defect it finds becomes a fix phase with its own PR and review. Run
-record: its `usage` line only (`references/run-record.md`).
+titles | none>`, with one more line in the same comment, right after that round line (the order
+`scripts/record_row.py` relies on): `Run-end audit of <base>..<end> (PRs #a, #b); lands nothing.`
+A real defect it finds becomes a fix phase with its own PR and review. Run record:
+its `usage` line only (`references/run-record.md`).
 
 **Unrun audit.** An audit whose validation stays `not run` posts its verdict as `<verdict>
 (validation not run)` (e.g. `PASS (validation not run)`), never a plain `PASS`. It does not close

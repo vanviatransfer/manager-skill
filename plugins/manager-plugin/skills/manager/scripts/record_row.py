@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""record_row: appends one phase row to a run record, built from the phase's review-ledger lines.
+
+Usage:
+  record_row.py RECORD PHASE --outcome landed|blocked (--ledger FILE | --line TEXT ...)
+                [--risk R] [--models IMPL/REV] [--impl-context N] [--review-context N,...]
+                [--blockers TAGS] [--skipped TEXT] [--fallback TEXT] [--header LINE]
+
+The row is `references/run-record.md`'s phase line. From the ledger (`--ledger`: the phase PR's
+comment bodies, pasted, `-` for stdin; `--line`: one ledger line, repeatable) come `rounds` and
+`verdicts`: the round lines of this record's run id (from its header) in round order, `INTEGRATE`
+and the run-end audit's line left out (a round line that holds `Run-end audit of`, or whose next
+non-blank line starts with it: `references/review-round.md` posts that line right after the
+audit's round line, in the same comment); `rounds` counts the
+reviewers' verdicts (`PASS`, `PASS WITH NOTES`, `CHANGES REQUIRED`). A phase blocked earlier
+keeps only the lines after its last `blocked:` line when it lands; a blocked row only those
+between the previous `blocked:` line (or the start) and its last one. A light-checked phase (no
+reviewer verdict) gets rounds `0`, review context `0` and model rev `none` (`--models` without
+a rev, or not given: impl `unknown`). A blocked row's verdicts end with `blocked`. The other
+fields come from the options; models and contexts default to `unknown`, the rest to `none`.
+
+Before writing, the row is checked with `record_check.py`'s own rules; a row it would flag, a
+ledger line not in the ledger's form, a landed outcome whose last verdict is not a pass, or a
+missing record without `--header` is refused (exit 1, nothing written). A phase and outcome
+already in the record is not written again (exit 0, `already recorded:`), whatever its other
+fields: a row's outcome is `blocked` when its verdicts end with `blocked`, else `landed`, and a
+batched row `<a>+<b>+<c>` holds each of its parts. This lookup runs first, so a re-run or the
+run-close reconcile (`references/final-report.md`) with no options is safe. The lookup and the
+append run under a lock file beside the record (`<record>.lock`; one older than 120 s is stale and
+moved aside atomically before removal), and the row is one appended write, so two calls close
+together never interleave or duplicate. Exit 2: a usage error (argparse's own); exit 3: a file
+error (unreadable record or ledger, a lock held over 20 s).
+Standard library only; prints one line: `appended: <row>` or `already recorded: <row>`.
+"""
+import argparse
+import os
+import re
+import sys
+import time
+import uuid
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # beside it, also under `-I`
+import record_check  # noqa: E402
+
+PASSES = ("PASS", "PASS WITH NOTES", "PASS (light check)", "PASS (clean integration)")
+REVIEWS = ("PASS", "PASS WITH NOTES", "CHANGES REQUIRED")
+ROUND = re.compile(r"review-ledger (\S+) round (\d+): (PASS WITH NOTES|CHANGES REQUIRED|PASS "
+                   r"\((?:light check|clean integration)\)|PASS|INTEGRATE)"
+                   r"( \(validation not run\))? at ")
+BLOCKED = re.compile(r"review-ledger (\S+) blocked: ")
+AUDIT = re.compile(r"[\s>*_`#]*Run-end audit of ")
+LOCK_WAIT, LOCK_STALE = 20.0, 120.0
+
+
+class Refused(Exception):
+    """The row is not written: the message says why."""
+
+
+def ledger_lines(lines):
+    """The ledger-like lines among pasted comment bodies, Markdown signs stripped; a drifted one
+    (not in record_check's ledger form) is refused. The run-end audit's round line (it holds
+    `Run-end audit of`, or its next non-blank line starts with it) is left out: no phase's."""
+    found = []
+    for number, line in enumerate(lines):
+        if not record_check.LEDGER_START.match(line):
+            continue
+        if record_check.check_ledger([line]):
+            raise Refused("ledger line not in the ledger's form: %s" % line.strip()[:80])
+        after = next((text for text in lines[number + 1:] if text.strip()), "")
+        if "Run-end audit of " in line or AUDIT.match(after):
+            continue
+        text = re.sub(r"^[\s>*_`#]+", "", line).rstrip()
+        found.append(text.rstrip(record_check.LEDGER_END).rstrip())
+    return found
+
+
+def verdicts_from(lines, run_id, outcome):
+    """(rounds, [verdict]) for this run's ledger lines of one phase and the row's outcome."""
+    events = []
+    for text in lines:
+        blocked = BLOCKED.match(text)
+        if blocked:
+            if blocked.group(1) == run_id and events[-1:] != [("blocked", None)]:
+                events.append(("blocked", None))
+            continue
+        found = ROUND.match(text)
+        if found and found.group(1) == run_id and found.group(3) != "INTEGRATE":
+            event = (int(found.group(2)), found.group(3) + (found.group(4) or ""))
+            if event not in events:
+                events.append(event)
+    marks = [i for i, (kind, _) in enumerate(events) if kind == "blocked"]
+    if outcome == "landed" and marks:
+        events = events[marks[-1] + 1:]
+    elif outcome == "blocked" and marks:  # between the previous mark (or the start) and the last
+        events = events[(marks[-2] + 1 if len(marks) > 1 else 0):marks[-1]]
+    rounds = sorted(e for e in events if e[0] != "blocked")
+    verdicts = [verdict for _, verdict in rounds]
+    if outcome == "landed" and (not verdicts or verdicts[-1] not in PASSES):
+        raise Refused("landed, but the last verdict is not a pass: %s"
+                      % (", ".join(verdicts) or "no ledger line of run %s" % run_id))
+    if outcome == "blocked":
+        verdicts.append("blocked")
+    return sum(1 for v in verdicts if v.split(" (validation")[0] in REVIEWS), verdicts
+
+
+def build_row(args, rounds, verdicts):
+    models, review = args.models, args.review_context
+    if rounds == 0 and "PASS (light check)" in verdicts:
+        impl, _, rev = (models or "unknown").partition("/")
+        if rev not in ("", "none") or review not in (None, "0"):
+            raise Refused("a light-checked row has model rev `none` and review context 0")
+        models, review = impl + "/none", "0"
+    models = models or "unknown/unknown"
+    fields = [args.phase, args.risk, models, str(rounds), args.impl_context,
+              review if review is not None else "unknown", ", ".join(verdicts) or "none",
+              args.blockers, args.skipped, args.fallback]
+    for field in fields:
+        if not field.strip() or "|" in field or "\n" in field:
+            raise Refused("a field is empty or holds `|` or a line break: %r" % field)
+    if re.search(r"\s", args.phase) or args.phase in ("usage", "summary:"):
+        raise Refused("phase id with a space, or `usage`/`summary:`: %r" % args.phase)
+    return " | ".join(fields)
+
+
+def validate(row, header):
+    """record_check's findings for the row alone, in a record otherwise clean."""
+    probe = [header, record_check.COLUMNS[0], record_check.COLUMNS[1], row,
+             "summary: phases landed 0, blocked 0; context impl unknown, review unknown; "
+             "compactions 0; owner questions 0"]
+    found, _ = record_check.check_record(probe, no_marker=True)
+    bad = ["%s: %s" % (rule, text) for number, rule, text in found if number == 4]
+    if bad:
+        raise Refused("record_check would flag the row: " + bad[0])
+
+
+def same_phase(lines, phase, outcome):
+    """The row already recorded for this phase and outcome, else None: its outcome is `blocked`
+    when its verdicts end with `blocked`, else `landed`; a batched `<a>+<b>` row holds `a`."""
+    for line in lines[1:]:
+        old = record_check.fields(line)
+        if (len(old) != record_check.PHASE_FIELDS or old[0] in ("usage", "summary:")
+                or line in record_check.COLUMNS):
+            continue
+        if phase != old[0] and phase not in old[0].split("+"):
+            continue
+        last = old[6].split(",")[-1].strip()
+        if ("blocked" if last == "blocked" else "landed") == outcome:
+            return line
+    return None
+
+
+def read_record(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return ""
+
+
+def same_file(one, two):
+    return (one.st_ino, one.st_mtime_ns) == (two.st_ino, two.st_mtime_ns)
+
+
+class Lock(object):
+    """`<record>.lock`, created exclusively; a lock older than LOCK_STALE seconds is stale."""
+
+    def __init__(self, path):
+        self.path = path + ".lock"
+        self.mine = None
+
+    def __enter__(self):
+        deadline = time.time() + LOCK_WAIT
+        while True:
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                try:
+                    self.mine = os.fstat(fd)
+                finally:
+                    os.close(fd)
+                return self
+            except FileExistsError:
+                if self.clear_stale():
+                    continue
+                if time.time() > deadline:
+                    raise OSError("lock held: %s" % self.path)
+                time.sleep(0.05)
+
+    def clear_stale(self):
+        """True when the lock is gone or was stale and is removed. The stale file is first renamed
+        to a name of this call's own, so of two callers that both saw it stale only one moves it;
+        a file that is not the one judged stale (a fresh lock made meanwhile) is put back. Never
+        removed unless it is the stale one: when the put-back fails (a third caller's lock already
+        there, no hard links), it stays under its `.stale` name, harmless; that one time its holder
+        and the newcomer may overlap (the remaining limit)."""
+        try:
+            seen = os.stat(self.path)
+        except OSError:
+            return True
+        if time.time() - seen.st_mtime <= LOCK_STALE:
+            return False
+        aside = "%s.%s.stale" % (self.path, uuid.uuid4().hex)
+        try:
+            os.rename(self.path, aside)
+        except OSError:
+            return True  # another caller moved it first
+        try:
+            if not same_file(os.stat(aside), seen):
+                os.link(aside, self.path)  # not the stale one: put it back
+            os.remove(aside)
+        except OSError:
+            pass  # put-back failed: keep the other caller's lock, and the newcomer's
+        return True
+
+    def __exit__(self, *exc):
+        try:
+            if same_file(os.stat(self.path), self.mine):
+                os.remove(self.path)
+        except OSError:
+            pass
+
+
+def append(path, row, header, phase, outcome):
+    """('appended' | 'already recorded', row) and a note when a summary: line precedes it."""
+    with Lock(path):
+        text = read_record(path)
+        lines = text.splitlines()
+        if not lines:
+            if not header:
+                raise Refused("no record at %s: give --header to start it" % path)
+            chunk = "\n".join([header, record_check.COLUMNS[0], record_check.COLUMNS[1]]) + "\n"
+        else:
+            if not record_check.HEADER.match(lines[0]):
+                raise Refused("the record's first line is not its header")
+            old = same_phase(lines, phase, outcome)
+            if old:
+                return "already recorded", old, False
+            chunk = "" if text.endswith("\n") else "\n"
+        data = (chunk + row + "\n").encode("utf-8")
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+        try:
+            os.write(fd, data)
+        finally:
+            os.close(fd)
+        return "appended", row, any(line.startswith("summary:") for line in lines)
+
+
+def run_id_of(path, header):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            first = fh.readline().rstrip("\n")
+    except FileNotFoundError:
+        first = ""
+    first = first or header or ""
+    if not record_check.HEADER.match(first):
+        raise Refused("no header (`# <repo> <run-id> · plugin <version> · model strategy: "
+                      "<strategy>`) in the record or --header")
+    return first, first.split()[2]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="record_row.py", description="Append one phase row to a "
+                                 "run record from its review-ledger lines; refuses a bad row.")
+    ap.add_argument("record", metavar="RECORD")
+    ap.add_argument("phase", metavar="PHASE")
+    ap.add_argument("--outcome", choices=("landed", "blocked"), required=True)
+    ap.add_argument("--ledger", metavar="FILE", help="the phase PR's comment bodies; - = stdin")
+    ap.add_argument("--line", action="append", default=[], help="one ledger line (repeatable)")
+    ap.add_argument("--risk", default="standard")
+    ap.add_argument("--models", default=None, help="<impl model>/<review model>; default "
+                    "unknown/unknown (light check: unknown/none)")
+    ap.add_argument("--impl-context", default="unknown")
+    ap.add_argument("--review-context", default=None, help="one value per round, `, ` joined")
+    ap.add_argument("--blockers", default="none", help="blocker classes, kebab-case tags")
+    ap.add_argument("--skipped", default="none")
+    ap.add_argument("--fallback", default="none")
+    ap.add_argument("--header", metavar="LINE", help="the record's header, if it has none yet")
+    args = ap.parse_args(argv)
+    try:
+        if args.ledger == "-":
+            pasted = sys.stdin.read().splitlines()
+        elif args.ledger:
+            with open(args.ledger, encoding="utf-8", errors="replace") as fh:
+                pasted = fh.read().splitlines()
+        else:
+            pasted = []
+        header, run_id = run_id_of(args.record, args.header)
+        old = same_phase(read_record(args.record).splitlines(), args.phase, args.outcome)
+        if old:
+            print("already recorded: %s" % old)
+            return 0
+        rounds, verdicts = verdicts_from(ledger_lines(pasted + args.line), run_id, args.outcome)
+        row = build_row(args, rounds, verdicts)
+        validate(row, header)
+        status, line, late = append(args.record, row, header, args.phase, args.outcome)
+    except Refused as why:
+        print("record_row.py: refused: %s" % why, file=sys.stderr)
+        return 1
+    except OSError as error:
+        print("record_row.py: %s" % error, file=sys.stderr)
+        return 3
+    print("%s: %s" % (status, line))
+    if late:
+        print("note: a summary: line precedes this row; append a new summary: line",
+              file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

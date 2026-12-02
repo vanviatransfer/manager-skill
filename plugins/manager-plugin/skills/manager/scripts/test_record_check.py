@@ -291,11 +291,15 @@ class RecordCheckTest(unittest.TestCase):
         with open(os.path.join(REFS, "final-report.md"), encoding="utf-8") as fh:
             self.assertIn("`orchestrator` line).\n\nFinal report, compact:", fh.read())
         self.assertIn("in this run's record only (never an earlier run's)", final)
-        self.assertIn("At run close, `references/final-report.md` checks this format with "
-                      "`scripts/record_check.py`.", text("run-record.md"))
+        self.assertIn("At run close, `references/final-report.md` reconciles the ledger with "
+                      "this file (every landed or blocked phase PR's row, through "
+                      "`record_row.py`) and checks the format with `scripts/record_check.py`.",
+                      text("run-record.md"))
+        self.assertIn("first reconcile it with the review ledger", final)
 
     def test_lines_fit(self):
-        for name in ("record_check.py", "test_record_check.py"):
+        for name in ("record_check.py", "test_record_check.py", "record_row.py",
+                     "test_record_row.py"):
             with open(os.path.join(HERE, name), encoding="utf-8") as fh:
                 for number, line in enumerate(fh, 1):
                     self.assertLessEqual(len(line.rstrip("\n")), 100, "%s:%d" % (name, number))

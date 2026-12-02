@@ -162,7 +162,8 @@ continues. Then, per wave:
   (4a) passes. Its status line and plan-row text (from its report) and any Plan records go only
   into the wave's plan-only PR after its phases land (`references/plan-only-pr.md`: normal
   review, the strategy's cheapest allowed model). Generated code-map pages stay in the phase PRs.
-  Write each run-record line in the same turn as that landing's ledger comment.
+  Write each run-record line in the same turn as that landing's ledger comment, through
+  `scripts/record_row.py` (`references/run-record.md`).
 - Land order, when several candidates may land: least path overlap with the other open phases
   first, then the smallest diff (`git diff --shortstat`).
 - Each landing makes the other open phases stale: the same implementer integrates each (4a step 3,
@@ -173,6 +174,8 @@ a fresh review). After such an integration by merge, your own check replaces the
 all hold (any miss or doubt → a fresh review, as in 4a step 3):
 - `git rev-list --first-parent --count <reviewed>..<new>` is 1, and `git rev-list --parents -n 1
   <new>` gives `<new> <reviewed> <default-head>` (the default head the implementer integrated);
+  a fix commit after the merge (`brief-parallel.md`: validation on the integrated tree failed)
+  fails this, so that candidate gets a fresh review;
 - git 2.38 or later (`git merge-tree --write-tree` exists; else a fresh review): `git merge-tree
   --write-tree --name-only <default-head> <reviewed>` exits 0 and its first line equals `git
   rev-parse <new>^{tree}`. With a `Code map` command, compare instead with `git diff --quiet
