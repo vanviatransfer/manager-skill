@@ -1,8 +1,8 @@
 # Plan-only PR
 
 Read by the manager skill before it splits the remaining work into phases, and before it
-dispatches, reviews or resumes a plan-only PR (the phase split, end-of-run bookkeeping, or a
-Decided move that must land first).
+dispatches, reviews or resumes a plan-only PR (the phase split, end-of-run bookkeeping, a
+parallel wave's plan rows, or a Decided move that must land first).
 
 ## Splitting into phases
 

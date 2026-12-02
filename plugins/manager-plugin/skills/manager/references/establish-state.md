@@ -2,8 +2,8 @@
 
 Read by the manager skill at step 0, at the start of every run (a new session included) and again
 after a compaction: the detail of its items 1, 3 and 5, the run-start context check, the state
-lines and the context hook. Item 3's rules-files list is read again when loop step 1 or step 2
-lists the rules files again.
+lines, the context hook and the **Run marker** files. Item 3's rules-files list is read again when
+loop step 1 or step 2 lists the rules files again.
 
 ## Item 1: the plugin copy and the retro switch
 
@@ -21,9 +21,10 @@ ls "${CLAUDE_SKILL_DIR}/references"
   anything else, an error or no output included → no run record and no `usage.py`.
 - Note the plugin version (the `version` line, if the file resolves) for the final report, as a
   working-notes line `Plugin version: <v>`. When item 1 runs again in the run (after a compaction)
-  and the version differs, the loaded plugin changed during the run: make it `Plugin version:
-  <old> → <new>` and give that line in the final report.
-- The listing must hold both brief files, the eight `brief-*.md` files and `github-backends.md`: a
+  and the version differs, the loaded plugin changed during the run: append ` → <new>` to that
+  line (`Plugin version: <old> → <new>`, then ` → <newer>`), never rewriting earlier values, and
+  give that line in the final report.
+- The listing must hold both brief files, the twelve `brief-*.md` files and `github-backends.md`: a
   missing one means an incomplete plugin copy (environment failure: report it). A listing that
   fails as a whole (a sandboxed shell that can't read the plugin's folder) settles nothing: look
   for those files with Glob instead.
@@ -137,8 +138,9 @@ phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a 
   designated branch it occupies the branch: stop, as **Sequential phases** says);
 - an open PR that matches no phase → say so; don't touch it;
 - an open light range (`references/review-round.md`): read the ledger comments of the PRs merged
-  since the last full review; a `PASS (light check)` ledger line with no reviewer verdict after it
-  means the range is open. Base = its `Light check: ...; light range base <sha>` line; end = the
+  since the last full review; a `PASS (light check)` or `PASS (clean integration)` ledger line
+  with no reviewer verdict after it means the range is open (the review before a clean integration
+  did not land its PR). Base = its `Light check: ...; light range base <sha>` line; end = the
   default head just after the last such PR landed. Restore the `Light range: <base>..<end> (PRs
   #a, #b)` working-notes line. Only a reviewer verdict whose validation ran closes the range: a
   full review that landed a PR, or an audit line without `(validation not run)`. The scan walks
@@ -148,3 +150,13 @@ phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a 
   merged PRs (a fixed bound). Reaching the bound without a closing verdict, tell the owner the
   light-range check stopped at the bound. Within one session the working-notes `Light range:`
   line wins over the scan.
+
+## Run marker
+
+Once the strategy is settled (step 0 item 6), write the run id to this session's marker file,
+`~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}`, only once (`[ -e <file> ] || echo <id> >
+<file>`; `mkdir -p` its folder; outside every repository; can't be written → go on without it). Keep
+your working-notes lines in `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`, written then
+(`mkdir -p`; a new run starts it fresh, a compaction keeps it); edit only the line that changed,
+never print the block. Can't be written → state each line once, when set or changed. The hooks read
+both.

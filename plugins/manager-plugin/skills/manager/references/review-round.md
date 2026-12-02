@@ -23,13 +23,18 @@ checks, the brake, two retries, the ledger, the notes, the run-end audit.
 - the dispatch's `Plan change` and `Setup` were `none`, and its `Plan records` `none` or only a
   batched phase's own `done` status and merge change-log lines (`references/dispatch.md`): a
   plan-only or setup PR, or one carrying an owner record, never takes the light gate;
-- the diff's living-plan edits are only this phase's status line and the `Plan records` lines
-  (any other plan edit, e.g. a later phase's scope or acceptance → a normal review);
+- the diff's living-plan edits are only this phase's status line and the `Plan records` lines (a
+  `Parallel: yes` phase: none at all; any other plan edit, e.g. a later phase's scope or acceptance
+  → a normal review);
 - the phase had no earlier review round (no ledger line for it except `INTEGRATE`): a phase that
   had a review, a "no review" round or a `not run` round always gets a fresh reviewer;
 - the phase is `Risk: standard`.
 
 Any miss, or any doubt → a normal review. You read the diff and the validation result yourself.
+**Owner-ordered light checks.** When the owner orders light checks for a set of phases or by a
+rule, keep a working-notes line `Light checks: <scope>; owner: "<words>"`; it applies to that
+scope only, as the owner worded it, never extended by you. A light check outside
+that line and outside the light gate is an owner question, never your judgment call.
 A phase that passes: first post its ledger line (below) on its PR, with one more line in the
 same comment: `Light check: validation <implementer | implementer + CI>; light range base <sha>`
 (it needs only the base); then land it as in 4a, pinned to the candidate SHA (it stands for the
@@ -107,7 +112,10 @@ The **review-ledger** PR comment: `review-ledger <run-id> round <k>: <verdict | 
 round posts `INTEGRATE` at the candidate it integrates. When a phase with a PR blocks (owner
 decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <Dn | reason>`.
 A light check posts `review-ledger <run-id> round <k>: PASS (light check) at <candidate sha>;
-blockers: none`, `<k>` counted the same way (normally 1; never `round 0`).
+blockers: none`, `<k>` counted the same way (normally 1; never `round 0`). A clean integration
+(`references/dispatch.md`) posts `PASS (clean integration) at <new>; reviewed <reviewed>;
+blockers: none` after its `INTEGRATE` line, with the same `Light check: ...; light range base
+<sha>` line, and its landing joins the **Light range** like a light-checked PR's.
 
 Non-blocking notes go to the next relevant phase's brief (lean notes only
 to a phase whose scope covers that file) or the plan's notes; never a fix round of their own.

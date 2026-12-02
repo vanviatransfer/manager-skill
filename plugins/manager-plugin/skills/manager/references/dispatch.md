@@ -3,19 +3,20 @@
 Read by the manager skill before a run's first dispatch, and again after a compaction: the agent
 types and their fallback, the **Dispatch fit check**, how the dispatch fields are filled, the
 **Ignored-data guard** around every dispatch, the **Integration method**, **Exclusive
-resources**, **Rotation**, **Series mode** and the **Batched phase**.
+resources**, **Rotation**, **Series mode**, the **Batched phase**, **Parallel phases** and the
+**Thin coordinator**.
 
 ## Agent types
 
 `manager-plugin:implementer` and `manager-plugin:reviewer` are tool-restricted (the reviewer gets no
-Edit/Write or GitHub MCP write tools; staying read-only still comes from its brief). Plan-only PRs
-use the same two. If a role's type isn't available or reports a missing tool (e.g. the GitHub MCP
-server has another name), use `manager-plugin:fallback` for every later dispatch of that role in
-this run, with `Role: implementer | reviewer` on the line after `Read and follow ...`.
-Use `general-purpose` only if no plugin agent type is available at
-all, with `[general-purpose: <reason>]` in the prompt: the plugin's hook blocks any other
-general-purpose spawn. Never use `manager-plugin:worker` for a phase: it isn't bound to the briefs.
-If the fallback fails the same way, that is an environment failure (stop condition). If a
+Edit/Write or GitHub MCP write tools; staying read-only still comes from its brief); subagents never
+spawn further subagents. Plan-only PRs use the same two. If a role's type isn't available or reports
+a missing tool (e.g. the GitHub MCP server has another name), use `manager-plugin:fallback` for
+every later dispatch of that role in this run, with `Role: implementer | reviewer` on the line after
+`Read and follow ...`. Use `general-purpose` only if no plugin agent type is available at all, with
+`[general-purpose: <reason>]` in the prompt: the plugin's hook blocks any other general-purpose
+spawn. Never use `manager-plugin:worker` for a phase: it isn't bound to the briefs. If the fallback
+fails the same way, that is an environment failure (stop condition). If a
 subagent can't read the brief's path, paste the file's instruction block instead, plus the text of
 each `brief-*.md` file whose trigger applies.
 
@@ -88,11 +89,11 @@ data in a dispatch; the briefs' worktree rules decide how such data gets in.
 the default into the branch for squash and merge-commit landings (and fast-forward landings that
 may keep merge commits); **rebase** for rebase-merge landings and fast-forward landings that must
 stay linear, and only if the project rules don't forbid force-pushing or rewriting PR branches
-(the push is lease-pinned to the current candidate); else none (→ `references/landing.md`, before
-dispatching anything). The message to the same implementer: `Integrate <default-head> into PR
-#<n> by <method>.` (`references/brief-integration.md`). An integration gets targeted tests plus
-one full validation run, never repeated full runs; where the rules allow, integrate before the
-review starts (step 2), not after it (4a).
+(the push is lease-pinned to the current candidate); else none (→ `references/landing.md`, its
+**Landing-method offer** first, before dispatching anything). The message to the same implementer:
+`Integrate <default-head> into PR #<n> by <method>.` (`references/brief-integration.md`). An
+integration gets targeted tests plus one full validation run, never repeated full runs; where the
+rules allow, integrate before the review starts (step 2), not after it (4a).
 
 **Exclusive resources.** Agents that need the same exclusive resource (a lock, a Docker stack, a
 shared DB, a port) run one at a time: dispatch the next only after the holder hands back. Jobs
@@ -136,3 +137,71 @@ edit. It is one PR with a normal review, or the light gate if the merged diff st
 (`references/review-round.md`). Unlike **Series mode** (one PR per phase), a batch is one PR for all
 its phases. Name the merge in the phase report to the owner. Its run-record line:
 `references/run-record.md`.
+
+## Parallel phases, thin coordinator
+
+**Parallel phases** (the exception to **Sequential phases**; only when the owner asks for them).
+They need a permitted integration (**Integration method** not none) and no single designated
+push branch; otherwise tell the owner they run sequentially. If both hold, first tell the owner in
+one line that parallel phases shorten wall-clock time but cost more tokens, since each landing
+makes the other open phases integrate again; go on only on a yes, kept as a working-notes line
+`Parallel phases: <ids>; owner: "<words>"`. Until the owner answers, the sequential order
+continues. Then, per wave:
+- At most 3 ready phases at once, each in its own clone or worktree, never the shared checkout (a
+  worktree: the briefs' `brief-worktrees.md` rules), each dispatch's `Project` naming it. Each
+  dispatch's `Rulings` list the paths the phase expects to touch; phases whose paths overlap run
+  one after another. **Series mode**'s lowest-numbered-ready order yields to the land order below
+  only inside a wave.
+- Each is a normal `manager-plugin:implementer` dispatch (never `manager-plugin:worker`) with the
+  implementer brief's fields plus `Parallel: yes` (the reviewer's too; both briefs then read
+  `brief-parallel.md`), its own branch and PR, and its own review (or light gate), exact-SHA
+  verdict and landing. Project-specific rules go into the `Rulings` field, never into a separate
+  brief that replaces the implementer brief.
+- The plan stays out of the phase PRs: `Plan records: none`, no status line. A phase counts as
+  `done` for scheduling (**Phases and scheduling**) once its PR is MERGED and the landed-tree check
+  (4a) passes. Its status line and plan-row text (from its report) and any Plan records go only
+  into the wave's plan-only PR after its phases land (`references/plan-only-pr.md`: normal
+  review, the strategy's cheapest allowed model). Generated code-map pages stay in the phase PRs.
+  Write each run-record line in the same turn as that landing's ledger comment.
+- Land order, when several candidates may land: least path overlap with the other open phases
+  first, then the smallest diff (`git diff --shortstat`).
+- Each landing makes the other open phases stale: the same implementer integrates each (4a step 3,
+  **Integration method**), with its own `INTEGRATE` ledger line, counted under **Brakes**.
+
+**Clean integration** (parallel phases, merge integrations only: a rebase integration always gets
+a fresh review). After such an integration by merge, your own check replaces the fresh review when
+all hold (any miss or doubt → a fresh review, as in 4a step 3):
+- `git rev-list --first-parent --count <reviewed>..<new>` is 1, and `git rev-list --parents -n 1
+  <new>` gives `<new> <reviewed> <default-head>` (the default head the implementer integrated);
+- git 2.38 or later (`git merge-tree --write-tree` exists; else a fresh review): `git merge-tree
+  --write-tree --name-only <default-head> <reviewed>` exits 0 and its first line equals `git
+  rev-parse <new>^{tree}`. With a `Code map` command, compare instead with `git diff --quiet
+  <first line> <new> -- . ':!<map>' ':!<map dir>/'` (`<map>`: `.codemap.json`'s `map` at `<new>`,
+  `<map dir>`: it without `.md`), and an exit 1 counts only when every conflicted path it lists
+  is under those two; the report's `conflicts:` line must agree;
+- the implementer's reported full validation at `<new>` passed (commands with exit codes; with a
+  `Code map` command, `<code map> check` among them), as for the light gate.
+
+Post the `INTEGRATE` line, then `review-ledger <run-id> round <k>: PASS (clean integration) at
+<new>; reviewed <reviewed>; blockers: none` with one more line in the same comment: `Light check:
+validation implementer; light range base <sha>` (the base as for a light check), and land as in
+4a, pinned to `<new>` (it stands for the reviewed SHA). The landed change joins the **Light
+range** (`references/review-round.md`), so the next full review or the run-end audit covers it.
+
+**Thin coordinator.** You run the loop's own checks yourself: verify-candidate, the light gate, the
+clean-integration check, the ignored-data guard, landing, the ledger, notes and records, with
+targeted reads. Validation, test runs, integrations, debugging and investigation always go to an
+agent, whatever their length: in a phase its implementer; outside one a `manager-plugin:worker` for
+validation or integration, a `manager-plugin:researcher` for questions (**Dispatch fit check**).
+Never print whole files or long logs: read exit codes, and reports and logs with targeted `grep`,
+`head` or `tail` and a line cap; git with `--stat`, `--name-only`, `--oneline`, `-n`. Owner side
+questions mid-run: answer short ones directly; one that needs research goes to a researcher, and you
+relay only its summary. An environment agents may not start (a Docker stack and the like): you or
+the owner start it once; then one agent at a time holds it (**Exclusive resources**) and uses it
+running, never starting or stopping it. Agents report once, at the end (their report or hand-back),
+never with progress or interim messages. On each completion notification act in as few requests as
+possible: batch the independent checks into one turn of parallel tool calls; the required per-return
+checks (the ignored-data after-measure, `subagent_tokens` for **Rotation**, step 2 for an
+implementer's return) are never skipped and go in that one turn. When nothing in the result needs
+action now (other agents still running, no landing ready), record it in one notes write and wait,
+with no extra reads.

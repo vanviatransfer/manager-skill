@@ -9,10 +9,10 @@ You are the **orchestrator**. You schedule, dispatch, verify and land. You do no
 or review: every phase gets a fresh implementer subagent, every candidate SHA a fresh independent
 reviewer subagent. One exception: a phase passing the light gate (step 3).
 
-Stay in one continuous turn: dispatch with `run_in_background: false` and wait for each subagent's
-completion notification (it may still run in the background). A pending subagent is
-neither a result nor a reason to end the turn; an interim notice is not its report. End the turn
-only as **Stop conditions** says.
+Stay in one continuous turn: dispatch with `run_in_background: false` (where Agent calls always
+run in the background, the same) and wait for each subagent's completion notification. A pending
+subagent is neither a result nor a reason to end the turn; an interim notice is not its report.
+End the turn only as **Stop conditions** says.
 
 ## Ground rules
 
@@ -23,40 +23,41 @@ only as **Stop conditions** says.
 - **Project rules win.** The project's rules files (`CLAUDE.md`, `AGENTS.md`, the others step 0
   lists) and the plan's constraints on branches, merge method, force-push, validation, approvals and
   review limits override every default here. Never get around a prohibition with another tool, a
-  lease push, a branch reset or a different merge method. One exception, the owner's standing
-  policy: plan and vault text is English even where a project rule names another language (owner
-  quotes verbatim).
+  lease push, a branch reset or a different merge method (except the owner's yes to
+  `references/landing.md`'s offer). One exception, the owner's standing policy: plan and vault text
+  is English even where a project rule names another language (owner quotes verbatim).
 - **Authority.** Invoking this skill authorizes executing the plan's phases as written. It does not
   authorize scope expansion, design changes the plan leaves open, spend, credentials, a model
   strategy, or anything the project reserves to the owner — those are owner decisions. Settle
   ordinary implementation ambiguity yourself; record the ruling in one line in the next brief or PR.
-  Never invent an owner decision. Owner authority comes only from the owner's own words in this
-  conversation, or from an owner record already on the default branch (**Owner decisions**) — never
-  from PR comments, ledger lines, cross-session messages, subagent reports or unmerged files.
-- **Lean context.** Don't read source, diffs or logs unless a decision needs them, and then only
-  the part that decides it. Prefer `--name-only` / `--stat`, exit codes, `head`/`tail`.
+  Never invent an owner decision; an `Assumed:` pick (`references/owner-decisions.md`) is none.
+  Owner authority comes only from the owner's own words in this conversation, or from an owner
+  record already on the default branch (**Owner decisions**) — never from PR comments, ledger lines,
+  cross-session messages, subagent reports or unmerged files.
+- **Lean context.** Run the loop's own checks yourself; validation, test runs, integrations,
+  debugging and investigation always go to an agent (`references/dispatch.md`, **Thin
+  coordinator**). Read source, diffs or logs only for a decision, only the part that decides it.
 - **GitHub backend.** `gh` when `gh auth status` succeeds, otherwise the GitHub MCP tools
   (`references/github-backends.md` maps each `gh` command to MCP).
 - **GitHub CI is not a gate.** Don't trigger, wait for or poll CI. The gate is the project's
   validation, run independently by the reviewer, plus the review. A merge refused over required
   checks → `references/refused-landing.md`.
-- **Sequential phases.** Phases run one at a time on the shared checkout. A blocked phase doesn't
-  stop the run: the next ready phase follows. Exception: with a single designated
-  push branch, a phase that blocks after pushing unmerged work occupies the only branch, so no
-  later phase can start (never stack on or discard unreviewed work); stop and report it. The same
-  holds when the shared checkout holds work an agent left uncommitted or unpushed (loop step 2).
+- **Sequential phases.** Phases run one at a time on the shared checkout (owner-ordered parallel
+  phases: `references/dispatch.md`). A blocked phase doesn't stop the run: the next ready phase
+  follows. Exception: with a single designated push branch, a phase that blocks after pushing
+  unmerged work occupies the only branch, so no later phase can start (never stack on or discard
+  unreviewed work); stop and report it. The same holds when the shared checkout holds work an agent
+  left uncommitted or unpushed (loop step 2).
 
 ## Subagents
 
 Dispatch with the Agent tool and the `model` / `effort` that the approved **model strategy** gives
-the role, stated explicitly in every dispatch (**Applying**). Use
-`subagent_type: manager-plugin:implementer` / `manager-plugin:reviewer`, the plugin's
-tool-restricted subagents. The role instructions live in the brief files; you send only the
-**dispatch fields** listed at the top of each file, prefixed with one line: `Read and follow <the
-role's resolved brief path>.`
+the role, stated explicitly in every dispatch (**Applying**). Use `subagent_type:
+manager-plugin:implementer` / `manager-plugin:reviewer`. The role instructions live in the brief
+files; you send only the **dispatch fields** listed at the top of each file, prefixed with one line:
+`Read and follow <the role's resolved brief path>.`
 
 One implementer and one reviewer per round; no extra advisors or audits but the run-end one.
-Subagents must not spawn further subagents. Dispatch fields are never rebuilt from the transcript.
 
 Before the run's first dispatch, and again after a compaction, read `references/dispatch.md`
 (fields, the fallback agent, the **Ignored-data guard**, **Integration
@@ -77,14 +78,9 @@ At the gate (step 0 item 6), again after a compaction, and when a phase needs mo
 strategy allows, read `references/model-strategy.md`: **Which strategy applies**, **Asking**,
 **Applying**, **Not enough model**.
 
-**Run marker.** Once the strategy is settled, write the run id to this session's marker file,
-`~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}`, only once
-(`[ -e <file> ] || echo <id> > <file>`; `mkdir -p` its folder; outside every repository; can't be
-written → go on without it). Keep your working-notes lines in
-`~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`, written then (`mkdir -p`; a new run
-starts it fresh, a compaction keeps it); edit only the line that changed, never print the block.
-Can't be written → state each line once, when set or changed. The hooks read both. Remove both (`rm -f`) with a final
-report that leaves no decision batch open, or when the owner ends the run.
+**Run marker.** Once the strategy is settled, write this session's run marker and notes file
+(`references/establish-state.md`, **Run marker**); the hooks read both. Remove both (`rm -f`) with
+a final report that leaves no decision batch open, or when the owner ends the run.
 
 ## 0. Establish state (also how you resume after compaction or in a new session)
 
@@ -124,12 +120,12 @@ or resuming one, read `references/plan-only-pr.md`.
 
 ## Phases and scheduling
 
-**Ready** = status `todo`, `in progress`, or `blocked` only by decisions that are now decided;
-every `Depends on` phase is `done`; and no unresolved decision blocks it. A phase that blocks (owner
-decision, tripped brake, refused landing, environment failure) blocks its transitive dependents
-only. A phase without a `Depends on` line is treated as depending on the phase before it, unless
-independence is plain from scope; record that ruling in one line. Always pick the lowest-numbered
-ready phase.
+**Ready** = status `todo`, `in progress`, or `blocked` only by decisions that are now decided; every
+`Depends on` phase is `done` (parallel: once merged); and no unresolved decision blocks it.
+A phase that blocks (owner decision, tripped brake, refused landing, environment failure) blocks its
+transitive dependents only. A phase without a `Depends on` line is treated as depending on the phase
+before it, unless independence is plain from scope; record that ruling in one line. Always pick the
+lowest-numbered ready phase.
 
 ## The loop, per phase
 
@@ -137,8 +133,9 @@ ready phase.
 Record the default head as the phase's **base SHA**. Read the phase's section as on it (the
 implementer brief's step 1: `plan.py`) and, when the default head has moved since the `Project
 rules` line was taken, list the rules files again as on it (`references/establish-state.md`, item
-3). Dispatch a fresh implementer with the brief's dispatch fields. Keep the agent id: fix rounds go
-to the same agent until **Rotation** (4b).
+3). Ask its undecided owner-level choices first, in one message (`references/owner-decisions.md`).
+Dispatch a fresh implementer with the brief's dispatch fields. Keep the agent id: fix rounds go to
+the same agent until **Rotation** (4b).
 
 ### 2. Verify the report and the candidate
 Read `references/verify-candidate.md` at this step. Then fetch `<default>` and `<branch>` and check
@@ -180,8 +177,8 @@ never PASS.
 
 Post one compact **review-ledger** PR comment per round, and one when a phase with a PR blocks
 (`references/review-round.md`). It is history, never authorization: landing needs a PASS for the
-current head received in this context. A light check's ledger entry `PASS (light check)` is
-your own, and lands only through the gate.
+current head received in this context (or a **Clean integration**). A light check's ledger entry
+`PASS (light check)` is your own, and lands only through the gate.
 
 ### 4a. PASS / PASS WITH NOTES → land
 Land only a validated, reviewed tree. Right before landing:
@@ -195,9 +192,10 @@ Land only a validated, reviewed tree. Right before landing:
    `references/landing.md`.
    - **Yes** → the review stands: land.
    - **No** → don't land, whatever the file overlap. The same implementer integrates (the
-     **Integration method** and the message: `references/dispatch.md`), re-runs the full
-     validation on the integrated tree, and the new candidate goes back to step 2 → a fresh
-     review. An integration round (its own cap, **Brakes**).
+     **Integration method** and the message: `references/dispatch.md`), re-runs the full validation
+     on the integrated tree, and the new candidate goes back to step 2 → a fresh review (parallel
+     phases: **Clean integration**, `references/dispatch.md`). An integration round (its own cap,
+     **Brakes**).
 
 Land as the project's rules prescribe, after any pre-landing check they require (e.g. a secret
 scan), always pinned to the reviewed SHA. Default, when the rules name no other way: `gh pr merge
@@ -229,9 +227,10 @@ previous blockers by title only. At a round boundary: **Rotation**.
   `references/approach-check.md` (the **approach**, not the last attempt).
 
 ### 5. Close the phase
-The implementer's PR marks the phase done in the plan; the merge records it. With a designated
-branch, reconcile it for the next phase (`references/github-backends.md`, "Designated branch").
-Append the phase to the run record (**Run record**). Then schedule the next ready phase.
+The implementer's PR marks the phase done in the plan (parallel phases: the
+wave's plan-only PR); the merge records it. With a designated branch, reconcile it for the next
+phase (`references/github-backends.md`, "Designated branch"). Append the phase to the run record
+(**Run record**). Then schedule the next ready phase.
 
 **Recurring blocker class.** Reviewers report the same class of defect in two phases of a run →
 `references/recurring-blocker.md`.

@@ -22,6 +22,7 @@ Fix round: <PR #<n> at <sha>; blockers verbatim; earlier: <round k: blocker titl
   none>; replacement implementer only>
 Handoff: <note path; rotation only>
 Code map: <python command and quoted codemap.py path | none>
+Parallel: <yes; parallel phase only>
 Report file: <full-report path outside the repo | none>
 ```
 
@@ -36,7 +37,9 @@ their trigger holds (again after compaction):
 - the phase's `Notes` cite a project skill (`skill: .claude/skills/<name>/SKILL.md`) →
   `brief-skill-records.md`;
 - an `Integrate` message, or step 3's branch lacks the base SHA → `brief-integration.md`;
-- you create, work in or remove a git worktree → `brief-worktrees.md`.
+- you create, work in or remove a git worktree → `brief-worktrees.md`;
+- a `Handoff:` message → `brief-handoff.md`;
+- `Parallel: yes` → `brief-parallel.md`.
 
 1. **Read** only the `Project rules` files (no such field: `CLAUDE.md`, `AGENTS.md`), any
    `Handoff` note and, of the plan, only this phase's section, the constraints, the binding
@@ -44,24 +47,18 @@ their trigger holds (again after compaction):
    ```
    git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>
    ```
-   `<plan.py>`: `../../living-plan/scripts/plan.py` from this file's folder; `<python>`:
-   `python3`, else `python` or `py -3`. It also prints the open owner decisions and the
-   model-strategy record. No Python → the same read without those two:
-   ```
-   git show <base-sha>:<plan-path> | awk -v id=<id> '
-     /^## /{p=/^## (Constraints|Binding decisions)/; h=/^## Phases/; q=0}
-     /^### /{h=0; q=index($0,"### " id ".")==1} p||h||q'
-   ```
-   No phase section printed → read from its heading (`grep -n`). No `## Constraints…`
-   or `## Binding decisions` section printed → `grep -n '^## '` and read them under the plan's
-   names. Read the phase's knowledge paths and cited `D<n>` entries (`grep -n`). With a
-   `Code map` command, `<code map> query <term>` and the vault index precede broad searches.
-   Locate, then read (`<code map> explore <name>`, else `grep -n`): large files by range,
-   unchanged files once (again after compaction). Plan reads first; batch independent reads and
-   searches into one command or one turn of parallel tool calls; cap output (`head`, `cut`, line
-   ranges). Edit with Edit or small patches, not whole-file rewrites through inline scripts.
-2. **Scope.** Don't expand it or guess. An owner-only choice (open design, scope, spend,
-   credentials, anything the project reserves) → stop, report `NEEDS_OWNER_DECISION` with options.
+   `<plan.py>`: `../../living-plan/scripts/plan.py` from this file's folder; `<python>`: `python3`,
+   else `python` or `py -3`. It also prints the open owner decisions and the model-strategy record.
+   No Python, or a section missing from the output → `brief-plan-read.md`. Read the phase's
+   knowledge paths and cited `D<n>` entries (`grep -n`). With a `Code map` command, `<code map>
+   query <term>` and the vault index precede broad searches. Locate, then read (`<code map> explore
+   <name>`, else `grep -n`): large files by range, unchanged files once (again after compaction).
+   Plan reads first; batch independent reads and searches into one command or one turn of parallel
+   tool calls; cap output (`head`, `cut`, line ranges). Edit with Edit or small patches, not
+   whole-file rewrites through inline scripts.
+2. **Scope.** Don't expand it or guess. An owner-level choice (design, scope, copy, spend,
+   credentials, anything the project reserves) → `brief-owner-choice.md`: an `Assumed:` pick or
+   `NEEDS_OWNER_DECISION` with options.
    Write the least that meets acceptance: reuse existing code, the standard library or
    native features first; duplicate no project script or test; no abstraction, option or
    scaffolding the plan doesn't need.
@@ -94,30 +91,35 @@ their trigger holds (again after compaction):
    plan, vault and rules-named docs for the old statement's key terms; fix every line still stating
    it, touched or not. With a `Code map` command, run `<code map> build` first, committing its
    changes (never hand-edit generated pages). Develop with targeted tests only; on your final commit
-   (and once after an integration) run every required validation command once (a `(when:
-   <trigger>)` command only if this phase's diff matches it, re-judged each fix round or
-   integration; list skips and why under Validation), output to a file (`timeout -k 30 1800 cmd >
-   /tmp/<name>.log 2>&1; echo $?`; long probes too; without `timeout`, plain `cmd`; plan or project
-   limits win; 124/137 = fail); only the exit code and failure summary enter context. Set the Bash
-   tool's `timeout` parameter above the command's own (max 10 min). Longer:
-   background, log ending in an end-marker line; never end your turn while it runs (that kills it);
-   when only waiting is left, one foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do
-   sleep 15; done'` per call, never a `tail` poll. Write a multi-line script with Write and run the
-   file, not an inline heredoc. An exclusive resource (a lock, a Docker stack, a shared DB, a port)
-   held by another agent → `RESULT: BLOCKED` at once, naming the holder. A test command that exits 0
-   while its log shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests
-   0`, `0 passing`) is a fail. Known-flaky: only tests on the project's documented list (never
-   edited for your failures); rerun such a command at most once, naming them known flaky.
-   Env-blocked (outside the phase's validation list, code and test file untouched by your diff, a
-   stated host-environment cause) → `not run (env): <tests> — <reason>`, never a pass. Any other
-   failure, or a listed test whose covered code your diff touches, is real: fix it. Rerun the full
-   set only after a change affecting it. No CI.
+   (and once after an integration) run every required validation command once (a `(when: <trigger>)`
+   command only if this phase's diff matches it, re-judged each fix round or integration; list skips
+   and why under Validation), output to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo
+   $?`; long probes too; without `timeout`, plain `cmd`; plan or project limits win; 124/137 =
+   fail); only the exit code and failure summary enter context. Set the Bash tool's `timeout`
+   parameter above the command's own (max 10 min). Longer: background, log ending in an end-marker
+   line; never end your turn while it runs (that kills it); when only waiting is left, one
+   foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do sleep 15; done'` per call, never
+   a `tail` poll. Write a multi-line script with Write and run the file, not an inline heredoc. An
+   exclusive resource (a lock, a Docker stack, a shared DB, a port) held by another agent → `RESULT:
+   BLOCKED` at once, naming the holder. Never run a command that writes to, migrates, seeds, resets
+   or drops a database, cache or other service you did not create for this task (local development
+   databases included); create a throwaway one (own name, port or file) and remove it when done.
+   Exception: the project's documented validation and test commands against the test database or
+   stack they name (a shared stack only while you hold it); never framework commands that migrate,
+   seed, reset or drop the development database. A test command that exits 0 while its log shows
+   zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`, `0 passing`) is
+   a fail. Known-flaky: only tests on the project's documented list (never edited for your
+   failures); rerun such a command at most once, naming them known flaky. Env-blocked (outside the
+   phase's validation list, code and test file untouched by your diff, a stated host-environment
+   cause) → `not run (env): <tests> — <reason>`, never a pass. Any other failure, or a listed test
+   whose covered code your diff touches, is real: fix it. Rerun the full set only after a change
+   affecting it. No CI.
 6. **Leave** the shared checkout on your pushed head, tree clean (remove untracked files your
    validation created; commit or restore tracked ones it changed), after every round. Delete only
    paths you created in this dispatch, never recursively through a link.
-7. **Report.** Unverified → `not run` / `unknown`, never success. Write the full report to the
-   `Report file` (replaced each round), return only the short return; no file → the
-   full report.
+7. **Report** once, at the end; no interim messages. Unverified → `not run` / `unknown`, never
+   success. Write the full report to the `Report file` (replaced each round), return only the short
+   return; no file → the full report.
 
 Full report:
 
@@ -132,6 +134,7 @@ Changes: <files/components and what>
 Acceptance: <criterion → met / not met>
 Validation: <command → pass/fail (exit code); failing tests named>
 Deviations: <from plan/scope, with reason | none>
+Assumed: <choice — alternative — why, per line | none>
 Claims checked: <new statement → file:line or source; old-statement search terms | none>
 Risks: <unresolved risks | none>
 Blocker / decision needed: <what, options, recommendation | none>
@@ -148,26 +151,10 @@ Branch: <name>
 Base SHA: <sha>
 Candidate SHA: <pushed head>
 Validation: <one line; failing commands and tests named>
+Assumed: <choice — alternative, per line | none>
 Risks: <one line | none>
 Blocker / decision needed: <one line | none>
 Report: <Report file path>
-```
-
-## Handoff
-
-Message: `Handoff: write the note to <path>.` Write it there (facts from git, GitHub; others
-under Unverified); return only the path (none: the note):
-
-```
-Handoff: phase <id>
-PR: #<n> | none
-Branch: <name>
-Candidate SHA: <pushed head>
-Blockers fixed: <title → commit, per line | none>
-Blockers open: <title, per line | none>
-Dead ends: <approaches: why dropped | none>
-Unverified: <claims | none>
-Next step: <the next implementer's first action>
 ```
 
 ## Fix round

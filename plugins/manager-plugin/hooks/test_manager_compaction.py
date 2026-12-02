@@ -65,7 +65,8 @@ class ManagerRunCompactHookTest(unittest.TestCase):
 
     def mark(self, session=SESSION):
         """Write the run marker where the manager skill says, for this session id."""
-        self.assertIn("`%s`" % MARKER, read(os.path.join(MANAGER, "SKILL.md")))
+        self.assertIn("`%s`" % MARKER,
+                      read(os.path.join(MANAGER, "references", "establish-state.md")))
         path = MARKER.replace("~", self.home).replace("${CLAUDE_SESSION_ID}", session)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
@@ -74,7 +75,8 @@ class ManagerRunCompactHookTest(unittest.TestCase):
 
     def notes(self, text, session=SESSION):
         """Write the run's notes file where the manager skill says, for this session id."""
-        self.assertIn("`%s`" % NOTES, read(os.path.join(MANAGER, "SKILL.md")))
+        self.assertIn("`%s`" % NOTES,
+                      read(os.path.join(MANAGER, "references", "establish-state.md")))
         path = NOTES.replace("~", self.home).replace("${CLAUDE_SESSION_ID}", session)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
@@ -247,18 +249,24 @@ class ManagerRunCompactHookTest(unittest.TestCase):
 
     def test_the_skill_writes_the_marker_the_hook_tests(self):
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
-        self.assertIn("write the run id to this session's marker file, `%s`" % MARKER, skill)
-        self.assertIn("outside every repository", skill)
-        self.assertIn("can't be written → go on without it", skill)
+        # 0.9.53: the marker and notes detail moved to establish-state.md's **Run marker**.
+        state = " ".join(read(os.path.join(MANAGER, "references", "establish-state.md")).split())
+        self.assertIn("(`references/establish-state.md`, **Run marker**); the hooks read both.",
+                      skill)
+        self.assertIn("write the run id to this session's marker file, `%s`" % MARKER, state)
+        self.assertIn("outside every repository", state)
+        self.assertIn("can't be written → go on without it", state)
         self.assertIn("Remove both (`rm -f`) with a final report that leaves no decision batch "
                       "open, or when the owner ends the run", skill)
         self.assertIn('"$HOME/.claude/manager-runs/active/$id"', read(HOOK))
 
     def test_the_skill_keeps_the_notes_in_the_file_the_hook_reads(self):
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
+        state = " ".join(read(os.path.join(MANAGER, "references", "establish-state.md")).split())
         self.assertIn("Keep your working-notes lines in `%s`, written then (`mkdir -p`; a new run "
-                      "starts it fresh, a compaction keeps it); edit only the line that changed, never print the block. Can't be "
-                      "written → state each line once, when set or changed." % NOTES, skill)
+                      "starts it fresh, a compaction keeps it); edit only the line that changed, "
+                      "never print the block. Can't be written → state each line once, when set "
+                      "or changed." % NOTES, state)
         self.assertIn('notes="$HOME/.claude/manager-runs/notes/$id.md"\n', read(HOOK))
         # Its own folder, beside the markers': a notes file is never a run marker.
         self.assertNotEqual(os.path.dirname(NOTES), os.path.dirname(MARKER))
@@ -480,7 +488,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
     def test_the_marker_is_written_only_once(self):
         """Step 0 runs again after a compaction; a second write would move the marker's time,
         which bounds the orchestrator's usage line (`usage.py --since <marker>`)."""
-        skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
+        skill = " ".join(read(os.path.join(MANAGER, "references", "establish-state.md")).split())
         form = "[ -e <file> ] || echo <id> > <file>"
         self.assertIn("`%s`, only once (`%s`; `mkdir -p` its folder;" % (MARKER, form), skill)
         tmp = tempfile.mkdtemp()
@@ -794,7 +802,7 @@ class LightReviewTierTest(unittest.TestCase):
         brief = self.texts["reviewer-brief.md"]
         self.assertIn("Light-checked since last full review: <base>..<end> (PRs #a, #b) | none",
                       brief)
-        self.assertIn("- a `Light-checked` range → `brief-light-range.md`.", brief)
+        self.assertIn("- a `Light-checked` range → `brief-light-range.md`;", brief)
         light = self.texts["brief-light-range.md"]
         for rule in ("Read when the dispatch has a `Light-checked since last full review:` range "
                      "(not `none`).",
@@ -832,7 +840,8 @@ class LightReviewTierTest(unittest.TestCase):
                       self.texts["reviewer-brief.md"])
         # Fix round 2 (N3): no other plan edit rides a light check.
         self.assertIn("- the diff's living-plan edits are only this phase's status line and the "
-                      "`Plan records` lines (any other plan edit, e.g. a later phase's scope or "
+                      "`Plan records` lines (a `Parallel: yes` phase: none at all; any other "
+                      "plan edit, e.g. a later phase's scope or "
                       "acceptance → a normal review);", self.round)
         self.assertIn("They reach the plan only through a reviewed PR that lands (the `Plan "
                       "records` field; at the end of a run, a plan-only bookkeeping PR). A "
@@ -875,8 +884,10 @@ class LightReviewTierTest(unittest.TestCase):
         """Fix round 4: a resumed run restores an open range; the final report names one left."""
         self.assertIn("- an open light range (`references/review-round.md`): read the ledger "
                       "comments of the PRs merged since the last full review; a `PASS (light "
-                      "check)` ledger line with no reviewer verdict after it means the range is "
-                      "open. Base = its `Light check: ...; light range base <sha>` line; end = the "
+                      "check)` or `PASS (clean integration)` ledger line with no reviewer verdict "
+                      "after it means the range is open (the review before a clean integration "
+                      "did not land its PR). Base = its `Light check: ...; light range base "
+                      "<sha>` line; end = the "
                       "default head just after the last such PR landed. Restore the `Light range: "
                       "<base>..<end> (PRs #a, #b)` working-notes line.",
                       self.texts["establish-state.md"])
@@ -1038,7 +1049,8 @@ class LightReviewTierTest(unittest.TestCase):
         # Fix round 3 (N2): every merged phase is ready.
         self.assertIn("Each merged phase must be ready (**Phases and scheduling**: not blocked by "
                       "an open decision, its dependencies done).", dispatch)
-        self.assertIn("**Series mode** and the **Batched phase**.", dispatch)
+        self.assertIn("**Series mode**, the **Batched phase**, **Parallel phases** and the "
+                      "**Thin coordinator**.", dispatch)
         plan = " ".join(read(os.path.join(SKILLS, "living-plan", "SKILL.md")).split())
         self.assertIn("Tiny changes (copy, markup, a one-line fix) are never their own phase: fold "
                       "them into the next phase that touches the same area, or collect them into "
@@ -1125,7 +1137,7 @@ class StepZeroCommandTest(unittest.TestCase):
                 self.assertLessEqual({"implementer-brief.md", "reviewer-brief.md",
                                       "github-backends.md", "establish-state.md"}, set(lines[2:]))
                 self.assertEqual(len([name for name in lines[2:]
-                                      if name.startswith("brief-")]), 8)
+                                      if name.startswith("brief-")]), 12)
                 self.assertEqual(snapshot(self.tmp), before)
 
     def plan_state(self, plan):

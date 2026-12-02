@@ -34,12 +34,15 @@ Gerekçe: <tek cümle: doğruluk riski, karmaşıklık, tahmini token tüketimi 
 [Bu repoda vault yok. Bu repoda sürekli çalışacaksanız kurmanızı öneririm: projenin mimarisi, modülleri, işletimi, entegrasyonları, terimleri ve alınmış kararlar ile gerekçeleri kalıcı sayfalara yazılır, kod haritası kurulur; oturumlar (ajanlar dahil) her seferinde baştan aramak yerine bunları okur. Kısa süreli bir repoysa gerek yok. Kurayım mı? Evet / Bu sefer hayır / Hayır, bu repoda bir daha sorma]
 [Haritayı commit'te güncel tutayım mı? (Claude Code commit kontrolü; git kancası için komut veririm) Evet / Hayır]
 [Python yok; kurayım mı? (`<komut>`) Hayır: harita kullanılmaz.]
+[İniş yöntemi önerisi: <landing.md'deki öneri, tek gerekçeyle> Evet / Hayır]
 Sonda Opus iyileştirme turu (tek ajan, salt okunur, öneriler rapora; ~100–200k token): Evet / Hayır
 Model tercihiniz hangisi?
 ```
 
 The bracketed lines only when they apply (unrelated earlier work in this conversation, the session
-check, no vault, a setup PR to make, no Python), with only the items found. An install answer is
+check, no vault, a setup PR to make, no Python, and the landing line when step 0 already shows the
+**Landing-method offer**'s conditions: read it in `references/landing.md`), with only the items
+found. An install answer is
 carried out right after the gate.
 
 **Improvement pass** (opt-in, default off): one Opus pass at the end of the run
