@@ -3,7 +3,7 @@
 Read by the manager skill at loop step 4a: for step 2's landing-method check, when the landing
 keeps the branch's commits (rebase merge, fast-forward push), when no integration method is
 permitted, when the project lands by fast-forward only, or when the landed tree differs from the
-reviewed one.
+reviewed one; and by `refused-landing.md` for the **Landing-method offer**.
 
 - **Landing method** (step 2): what decides whether it is allowed and usable here: the project
   rules, and on `gh` `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`
@@ -23,7 +23,22 @@ reviewed one.
   integrated again. A squash landing needs no linear branch.
 - **No permitted integration** (e.g. rebase merges or a linear fast-forward landing where the
   project forbids force-pushes, or a fast-forward-only default the session can't push) → decide
-  this before dispatching anything: block that landing, record why, continue independent work.
+  this before dispatching anything: the **Landing-method offer** first; without a yes, block that
+  landing, record why, continue independent work.
+- **Landing-method offer.** When no integration is permitted (above), or the project's method
+  forces a rebase or fast-forward landing while force-pushing or rewriting PR branches is
+  forbidden or refused, and the repository allows squash merges (`squashMergeAllowed`): ask the
+  owner once, recommending: land by squash for this run; a stale candidate is integrated by
+  merging the default into the branch (same PR, no force-push), behind the same exact-SHA review
+  gate, because each rebase would otherwise need a new branch and PR. Never offer it when a rule
+  forbids squash merges or merge commits on PR branches. The owner's yes in this conversation is
+  the one exception to **Project rules win**'s different-merge-method ban (**Authority**). The
+  question never ends the turn: known at step 0, it joins the model-strategy gate; otherwise it
+  blocks only the affected landing while independent work goes on. Keep a working-notes line
+  `Landing method: <method>; owner: "<words>"`; the `Integration method` field
+  (`references/dispatch.md`) and the **Linear history** check follow that line. A yes → squash,
+  integration method merge, for this run only; never edit the project's rule files for it unless
+  the owner asks. A no, or no answer yet → as without the offer.
 - **Fast-forward-only landing.** A fast-forward-only project lands by its own rule, typically `git
   push origin <reviewed-sha>:refs/heads/<default>` without force (refused unless it is a
   fast-forward; a refusal because the default just moved is a race → back to 3, not a block).

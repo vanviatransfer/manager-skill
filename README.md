@@ -274,6 +274,34 @@ against run records, not measurements):
   ids, both agents read each listed phase, and the PR marks them all done with one change-log line,
   both given in the dispatch's `Plan records`; unlike series mode, the batch is one PR that lands on
   one review or the light gate.
+- **Parallel phases (0.9.53):** only when the owner asks, after a one-line note that parallel
+  phases shorten wall-clock time but cost more tokens (each landing makes the others integrate
+  again). At most 3 ready phases at once, each in its own clone or worktree, with non-overlapping
+  path lists, each a normal implementer dispatch with `Parallel: yes` (both briefs then read
+  `brief-parallel.md`). Phase PRs leave the plan alone; their rows land in one plan-only PR per
+  wave, and a merged phase counts as done for scheduling. After an integration by merge, a
+  **clean integration** (one merge commit on the reviewed head, its tree equal to `git merge-tree
+  --write-tree` of the default head and the reviewed SHA, generated code-map pages aside, and
+  green validation) replaces the fresh review; it joins the light range.
+- **Landing-method offer (0.9.53):** where the project's method would force a rebase or
+  fast-forward landing while force-pushing is forbidden or refused, and the repository allows
+  squash merges, the manager asks the owner once whether to land by squash for this run (a stale
+  candidate then integrates by merging the default into the same PR); never where a rule forbids
+  squash merges or merge commits on PR branches.
+- **Thin coordinator (0.9.53):** the manager runs the loop's own checks itself; validation, test
+  runs, integrations, debugging and investigation always go to an agent. Output stays capped
+  (targeted `grep`/`head`/`tail`, `--stat`, `--oneline`); agents report once, at the end; each
+  completion notification is handled in one turn of batched checks.
+- **Owner questions batched (0.9.53):** undecided owner-level choices are asked in one message
+  before a phase is dispatched. A choice an agent meets mid-phase that is reversible and
+  plan-consistent (`brief-owner-choice.md`) is taken provisionally and reported under `Assumed:`;
+  the manager asks those in one batch at the end of the wave or run (A = keep, B = the
+  alternative, which becomes a follow-up phase). Irreversible, spending, credential, security and
+  legal choices still stop the phase with `NEEDS_OWNER_DECISION`.
+- **Shared-service safety (0.9.53):** implementers, reviewers and workers never write to, migrate,
+  seed, reset or drop a database, cache or service they did not create (local development
+  databases included), except through the project's documented validation and test commands
+  against the test database or stack they name.
 - **Light review tier (0.9.42):** a phase may land on the manager's own light check instead of a
   reviewer only when the diff is small (added + deleted lines <= 20, no binary file), every
   changed file is a light file (docs, markup, locale data; the same list the worker's `Review:`
@@ -303,7 +331,9 @@ against run records, not measurements):
   verdict; within a session the working notes win.
   In the run record a light row has rounds `0`, verdicts `PASS (light check)`, review context `0`
   and model rev `none`; the audit gets a `usage` line only, and its context counts in the review
-  total.
+  total. Since 0.9.53, light checks the owner orders for a set of phases or by a rule
+  are kept as a `Light checks: <scope>` working-notes line with the owner's words; a light check
+  outside that scope and outside the gate is an owner question.
 - **Short returns and split briefs:** the implementer writes its full report to a file outside the
   repository and returns only what the manager checks (result, PR, branch, base and candidate SHA,
   a one-line validation summary, one line of risks, any blocker, the report path); the manager

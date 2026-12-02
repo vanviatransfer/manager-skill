@@ -533,10 +533,8 @@ class PlanSectionCommandTest(unittest.TestCase):
         self.addCleanup(portability.rmtree, self.tmp)
         self.env = dict(ENV, HOME=self.tmp)
         refs = os.path.join(MANAGER, "references")
-        self.command = command_in(os.path.join(refs, "implementer-brief.md"), "awk -v id=<id>")
-        self.assertEqual(self.command,
-                         command_in(os.path.join(refs, "reviewer-brief.md"), "awk -v id=<id>"),
-                         "both briefs give the same command")
+        # 0.9.53: the no-Python fallback lives in brief-plan-read.md, which both briefs name.
+        self.command = command_in(os.path.join(refs, "brief-plan-read.md"), "awk -v id=<id>")
         self.assertTrue(self.command.startswith("git show <base-sha>:<plan-path> | awk "))
         self.script = command_in(os.path.join(refs, "implementer-brief.md"), "plan.py")
         self.assertEqual(self.script,
@@ -618,11 +616,17 @@ class PlanSectionCommandTest(unittest.TestCase):
         out = self.extract(renamed, "P1")
         self.assertEqual(out, "## Phases\n\nFix-round limit per phase: 3\n\n"
                          "### P1. First\nStatus: todo\n\n")
-        for brief in ("implementer-brief.md", "reviewer-brief.md"):  # the fallback, in prose
+        # The fallback, in prose: in brief-plan-read.md, which both briefs name (0.9.53).
+        with open(os.path.join(MANAGER, "references", "brief-plan-read.md"),
+                  encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.assertRegex(text, r"(?i)no `## Constraints…` or `## Binding decisions` section "
+                         r"printed → `grep -n '\^## '` and read them")
+        for brief in ("implementer-brief.md", "reviewer-brief.md"):
             with open(os.path.join(MANAGER, "references", brief), encoding="utf-8") as fh:
                 text = " ".join(fh.read().split())
-            self.assertRegex(text, r"(?i)no `## Constraints…` or `## Binding decisions` section "
-                             r"printed → `grep -n '\^## '` and read them", brief)
+            self.assertIn("No Python, or a section missing from the output → "
+                          "`brief-plan-read.md`.", text, brief)
 
     def test_the_plan_script_reads_first_and_the_awk_is_its_fallback(self):
         """`plan.py phase` takes the plan from standard input and no path, so it is still the
@@ -639,8 +643,12 @@ class PlanSectionCommandTest(unittest.TestCase):
             self.assertIn("``` %s ``` `<plan.py>`: `../../living-plan/scripts/plan.py` from this "
                           "file's folder; `<python>`: `python3`, else `python` or `py -3`. It also "
                           "prints the open owner decisions and the model-strategy record. No "
-                          "Python → the same read without those two: ``` git show "
-                          "<base-sha>:<plan-path> | awk -v id=<id> '" % self.script, text, brief)
+                          "Python, or a section missing from the output → `brief-plan-read.md`."
+                          % self.script, text, brief)
+        with open(os.path.join(refs, "brief-plan-read.md"), encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.assertIn("the same read without the open owner decisions and the model-strategy "
+                      "record: ``` git show <base-sha>:<plan-path> | awk -v id=<id> '", text)
         filled = self.script.replace("<python>", '"%s"' % sys.executable).replace("<plan.py>",
                                                                                   script)
         template = command_in(os.path.join(SKILLS, "living-plan", "references",

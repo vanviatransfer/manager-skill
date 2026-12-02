@@ -218,7 +218,8 @@ class DispatchFitTest(unittest.TestCase):
             self.assertIn(needle, text)
         self.assertIn("**Stop conditions**", texts["SKILL.md"])
         self.assertIn("unresolved owner decisions (with any dispatch held by "
-                      "`references/dispatch.md` **Dispatch fit check**).", texts["final-report.md"])
+                      "`references/dispatch.md` **Dispatch fit check**, and every `Assumed` "
+                      "working-notes line not yet answered", texts["final-report.md"])
         corpus = " ".join(texts.values())
         self.assertNotIn("**Pre-dispatch check**", corpus)
 
@@ -314,6 +315,138 @@ class ContextCostDocTest(unittest.TestCase):
         for bad in ("/home/", "/Users/", "C:\\Users"):
             self.assertNotIn(bad, text)
         self.assertIsNone(re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text))
+
+
+class Release0953Test(unittest.TestCase):
+    """0.9.53: the landing-method offer, owner-ordered parallel phases with the clean-integration
+    check, the thin coordinator, shared-service safety, the light-check scope, always-async
+    hosts, the plugin-version history and owner questions batched."""
+
+    def setUp(self):
+        self.texts = manager_texts()
+        with open(os.path.join(AGENTS, "worker.md"), encoding="utf-8") as fh:
+            self.worker = " ".join(fh.read().split())
+
+    def test_landing_method_offer(self):
+        landing = self.texts["landing.md"]
+        for needle in ("**Landing-method offer.**", "(`squashMergeAllowed`)",
+                       "because each rebase would otherwise need a new branch and PR",
+                       "Never offer it when a rule forbids squash merges or merge commits on PR "
+                       "branches.", "The question never ends the turn",
+                       "`Landing method: <method>; owner: \"<words>\"`",
+                       "for this run only; never edit the project's rule files for it unless the "
+                       "owner asks"):
+            self.assertIn(needle, landing)
+        self.assertIn("a different merge method (except the owner's yes to "
+                      "`references/landing.md`'s offer)", self.texts["SKILL.md"])
+        self.assertIn("the **Landing-method offer** (`references/landing.md`) before blocking",
+                      self.texts["refused-landing.md"])
+
+    def test_parallel_phases(self):
+        dispatch = self.texts["dispatch.md"]
+        for needle in ("**Parallel phases** (the exception to **Sequential phases**; only when "
+                       "the owner asks for them)",
+                       "parallel phases shorten wall-clock time but cost more tokens",
+                       "At most 3 ready phases at once, each in its own clone or worktree",
+                       "phases whose paths overlap run one after another",
+                       "(never `manager-plugin:worker`)", "plus `Parallel: yes`",
+                       "never into a separate brief that replaces the implementer brief",
+                       "once its PR is MERGED and the landed-tree check (4a) passes",
+                       "Generated code-map pages stay in the phase PRs.",
+                       "Write each run-record line in the same turn as that landing's ledger "
+                       "comment.", "least path overlap with the other open phases first, then "
+                       "the smallest diff", "tell the owner they run sequentially"):
+            self.assertIn(needle, dispatch)
+        for brief in ("implementer-brief.md", "reviewer-brief.md"):
+            self.assertIn("- `Parallel: yes` → `brief-parallel.md`.", self.texts[brief])
+            self.assertIn("Parallel: <yes; parallel phase only>", self.texts[brief])
+        parallel = self.texts["brief-parallel.md"]
+        for needle in ("Leave the living plan untouched", "`git merge --no-commit <default-head>`",
+                       "`conflicts: none | code-map pages only | <files>`",
+                       "any plan edit is an out-of-scope blocker"):
+            self.assertIn(needle, parallel)
+        self.assertIn("(parallel: once merged)", self.texts["SKILL.md"])
+        self.assertIn("(parallel phases: the wave's plan-only PR)", self.texts["SKILL.md"])
+
+    def test_clean_integration_check(self):
+        dispatch = self.texts["dispatch.md"]
+        for needle in ("`git rev-list --count <reviewed>..<new>` is 1",
+                       "`git rev-list --parents -n 1 <new>` gives `<new> <reviewed> "
+                       "<default-head>`", "git 2.38 or later",
+                       "`git merge-tree --write-tree --name-only <default-head> <reviewed>` exits "
+                       "0 and its first line equals `git rev-parse <new>^{tree}`",
+                       "':!<map>' ':!<map dir>/'",
+                       "`review-ledger <run-id> round <k>: PASS (clean integration) at <new>; "
+                       "reviewed <reviewed>; blockers: none`", "joins the **Light range**"):
+            self.assertIn(needle, dispatch)
+        self.assertIn("(or a **Clean integration**)", self.texts["SKILL.md"])
+        self.assertIn("a fresh review (parallel phases: **Clean integration**",
+                      self.texts["SKILL.md"])
+
+    def test_thin_coordinator(self):
+        dispatch = self.texts["dispatch.md"]
+        for needle in ("Validation, test runs, integrations, debugging and investigation always "
+                       "go to an agent, whatever their length",
+                       "Never print whole files or long logs",
+                       "Agents report once, at the end", "are never skipped and go in that one "
+                       "turn", "record it in one notes write and wait, with no extra reads",
+                       "you relay only its summary", "never starting or stopping it"):
+            self.assertIn(needle, dispatch)
+        self.assertIn("validation, test runs, integrations, debugging and investigation always "
+                      "go to an agent", self.texts["SKILL.md"])
+        self.assertIn("**Report** once, at the end; no interim messages.",
+                      self.texts["implementer-brief.md"])
+        self.assertIn("Report once, at the end, in the final message; send no progress or "
+                      "interim messages.", self.worker)
+
+    def test_shared_service_safety(self):
+        rule = ("Never run a command that writes to, migrates, seeds, resets or drops a database, "
+                "cache or other service you did not create for this task (local development "
+                "databases included); create a throwaway one (own name, port or file) and "
+                "remove it when done. Exception: the project's documented validation and test "
+                "commands against the test database or stack they name (a shared stack only "
+                "while you hold it); never framework commands that migrate, seed, reset or drop "
+                "the development database.")
+        self.assertIn(rule, self.texts["implementer-brief.md"])
+        self.assertIn(rule, self.worker)
+        self.assertIn("Run validation only through the project's documented commands, against "
+                      "the test database or stack they name", self.texts["reviewer-brief.md"])
+
+    def test_light_check_scope_async_hosts_and_version_history(self):
+        self.assertIn("`Light checks: <scope>; owner: \"<words>\"`", self.texts["review-round.md"])
+        self.assertIn("is an owner question, never your judgment call",
+                      self.texts["review-round.md"])
+        self.assertIn("`run_in_background: false` (where Agent calls always run in the "
+                      "background, the same)", self.texts["SKILL.md"])
+        self.assertIn("never rewriting earlier values", self.texts["establish-state.md"])
+
+    def test_owner_questions_batched(self):
+        test = ("Reversible = a later PR can undo it by editing only files this phase changed: "
+                "no schema or data migration, no change to a public URL, API or stored format, "
+                "nothing sent or published. Plan-consistent = contradicts no binding decision "
+                "and is not an Open decision already in the plan. An Open decision always stays "
+                "`NEEDS_OWNER_DECISION`. In a project whose default branch deploys to "
+                "production (the rules or CI say so), user-visible design and copy choices are "
+                "`NEEDS_OWNER_DECISION`, not assumptions.")
+        self.assertIn(test, self.texts["brief-owner-choice.md"])
+        self.assertIn(test, self.worker)
+        brief = self.texts["implementer-brief.md"]
+        self.assertIn("→ `brief-owner-choice.md`: an `Assumed:` pick or `NEEDS_OWNER_DECISION`",
+                      brief)
+        self.assertIn("Assumed: <choice — alternative — why, per line | none>", brief)
+        self.assertIn("Assumed: <choice — alternative, per line | none>", brief)
+        decisions = self.texts["owner-decisions.md"]
+        for needle in ("## Owner questions batched", "ask them in one message",
+                       "`Assumed <phase>: <choice> (alt: <alt>)`",
+                       "`Assumed (owner not yet asked): <choice>; alternative <alt>;",
+                       "A provisional pick is not an owner decision",
+                       "A B answer becomes a follow-up phase, never a fix round of a landed PR.",
+                       "never one by one mid-run"):
+            self.assertIn(needle, decisions)
+        self.assertIn("an `Assumed:` pick (`references/owner-decisions.md`) is none",
+                      self.texts["SKILL.md"])
+        self.assertIn("**Owner questions batched** says", self.texts["final-report.md"])
+
 
 if __name__ == "__main__":
     unittest.main()

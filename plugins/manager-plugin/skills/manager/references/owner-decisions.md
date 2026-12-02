@@ -90,3 +90,33 @@ Bu kararları bekleyen fazlar: <ids>. Diğer tüm fazlar tamamlandı veya engell
 "Evet" derseniz hepsi önerdiğim gibi olur; "1A 2B" ya da "D3A D5B" gibi yanıtlayabilir ya da kendi
 tercihinizi yazabilirsiniz.
 ```
+
+## Owner questions batched
+
+Read with the rest of this file before dispatching a phase or a parallel wave, and when a report
+lists `Assumed:` items.
+
+**Up front.** Before dispatching a phase (or a wave), scan its plan row, acceptance criteria and
+brief for owner-level choices (design, scope, copy, spend) not yet decided, and ask them in one
+message, each with options and your recommendation. Answers go into the dispatch's `Rulings` in the
+owner's exact words. That question blocks only that phase or wave: other ready work continues, and
+the turn ends only as **Stop conditions** says. If it is the only ready work, dispatch it with the
+recommended reversible options as `Assumed:` items in `Rulings` and ask in the same message.
+
+**During work.** An owner-level choice an implementer or worker meets that passes the reversibility
+test (`brief-owner-choice.md`, beside the briefs) doesn't stop it: it takes the recommended
+reversible option, goes on and lists it under `Assumed:` in its report (choice, alternative, why).
+Keep one working-notes line per item, `Assumed <phase>: <choice> (alt: <alt>)`. Copy each item
+(choice and alternative, no claims) into that phase's review dispatch `Rulings` as `Assumed (owner
+not yet asked): <choice>; alternative <alt>; judge only by the test in brief-owner-choice.md beside
+your brief`. A provisional pick is not an owner decision: never a Decided entry or binding
+decision, never cited as owner authority (**Authority**). Ask them in one batch at the end of the
+wave or in the final report (`references/final-report.md`), never one by one mid-run: without `D<n>`
+numbers, A = keep, B = the alternative (the **Dispatch fit check** format). A B answer becomes a
+follow-up phase, never a fix round of a landed PR.
+
+**Still stops.** Irreversible or destructive actions (data deletion, publishing, production),
+spending money, credentials, security, legal, an Open decision, and anything the project reserves
+for the owner stay `NEEDS_OWNER_DECISION` (and so do user-visible design and copy choices where the
+default branch deploys to production): asked when they occur; only that phase and its dependents
+wait (above).

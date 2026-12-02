@@ -634,7 +634,8 @@ class ContextWatchHookTest(unittest.TestCase):
         self.assertTrue(os.access(HOOK, os.X_OK))
 
     def test_the_hook_reads_the_marker_the_skill_writes(self):
-        with open(os.path.join(MANAGER, "SKILL.md"), encoding="utf-8") as fh:
+        with open(os.path.join(MANAGER, "references", "establish-state.md"),
+                  encoding="utf-8") as fh:
             self.assertIn("`%s`" % MARKER, fh.read())
         self.assertEqual(MARKER, "~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}")
         with open(HOOK, encoding="utf-8") as fh:

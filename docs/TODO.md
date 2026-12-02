@@ -3095,3 +3095,65 @@ Adopted:
 Not adopted:
 - A SessionStart line after such a compaction: without a notes file there is nothing to print
   back, and the summary's own last line already asks for the re-reads.
+
+### 70. Landing offer, parallel phases, thin coordinator, owner questions batched (plugin 0.9.53)
+
+Why: in one run a fast-forward-only rule with force-push refused turned every rebase into a new
+branch, a new PR and a closed old one (16 closed PRs); owner-ordered parallel phases went stale at
+each landing; the coordinator ran validation and integrations itself (about 173k context per
+request over 1025 requests, about 631k characters of Bash output); phases went to the worker
+instead of the implementer; a worker emptied the shared local development database with framework
+commands; and the coordinator extended the owner's light-check list on its own judgment.
+
+Adopted:
+- `landing.md` **Landing-method offer**: where no integration is permitted, or a rebase or
+  fast-forward landing meets a forbidden or refused force-push, and squash merges are allowed, ask
+  the owner once (joins the model-strategy gate at step 0, else blocks only that landing):
+  squash for this run, a stale candidate integrated by merge in the same PR. Never offered where a
+  rule forbids squash merges or merge commits on PR branches; `Landing method:` notes line; the
+  project's rule files stay unedited. SKILL.md's merge-method ban names the owner's yes as the
+  exception; `refused-landing.md` points to the offer.
+- `dispatch.md` **Parallel phases** (owner-ordered, after a one-line cost note; needs a permitted
+  integration and more than one designated branch): at most 3 ready phases, own clone or worktree,
+  non-overlapping path lists in `Rulings`, `Parallel: yes` on both dispatches (new
+  `brief-parallel.md`: no plan edits, plan-row text in the report, one merge commit per
+  integration, a `conflicts:` line, `<code map> check` after it). A merged phase counts as done
+  for scheduling; its plan rows go into one plan-only PR per wave. Land order: least path overlap,
+  then smallest diff. **Clean integration**: one merge commit on the reviewed head with the
+  integrated default head as second parent, its tree equal to `git merge-tree --write-tree`
+  (git 2.38+; generated code-map pages excluded, a conflict only there allowed), validation green
+  at the new head → the coordinator's own check replaces the fresh review; ledger `PASS (clean
+  integration) at <new>; reviewed <old>`; the landing joins the light range.
+- `dispatch.md` **Thin coordinator**: the loop's own checks stay with the coordinator; validation,
+  test runs, integrations, debugging and investigation always go to an agent; capped output;
+  researcher for side questions; one holder at a time for a stack only the owner or coordinator
+  may start; agents report once, at the end; each completion notification handled in one turn of
+  batched checks, the required per-return checks never skipped. SKILL.md **Lean context** points
+  there.
+- Shared-service safety in the implementer brief, the reviewer brief and `worker.md`: no writes,
+  migrations, seeds, resets or drops on a database, cache or service the agent did not create,
+  except the project's documented validation and test commands against the test database or stack
+  they name.
+- `review-round.md`: an owner-ordered `Light checks: <scope>` line; a light check outside it and
+  outside the gate is an owner question.
+- SKILL.md: `run_in_background: false` holds where Agent calls always run in the background.
+- `establish-state.md`: the `Plugin version` line appends each change, never rewriting earlier
+  values; it now also holds the **Run marker** detail moved out of SKILL.md.
+- Owner questions batched (`owner-decisions.md`, new `brief-owner-choice.md`, `worker.md`,
+  `final-report.md`): undecided owner-level choices asked in one message before dispatch; a
+  reversible, plan-consistent choice met mid-phase is taken provisionally and reported under
+  `Assumed:` (new report line), copied into the reviewer's `Rulings`, kept as a notes line and
+  asked in one batch at the end of the wave or run (A = keep, B = alternative → a follow-up
+  phase). Irreversible, spending, credential, security, legal, Open-decision and
+  production-facing design or copy choices still stop with `NEEDS_OWNER_DECISION`. A provisional
+  pick is never an owner decision.
+
+Ceiling room: SKILL.md's **Run marker** detail moved to `establish-state.md`; "Subagents must not
+spawn further subagents" moved to `dispatch.md` **Agent types**; "Dispatch fields are never
+rebuilt from the transcript" and "the plugin's tool-restricted subagents" dropped as duplicates of
+`dispatch.md`. Both briefs: the no-Python `awk` read and the missing-section fallbacks moved to
+`brief-plan-read.md`; the implementer's **Handoff** template moved to `brief-handoff.md`; the
+reviewer's map-path wording shortened.
+
+Open: whether generated code-map pages should leave the parallel phase PRs too (today each phase
+rebuilds them, as the reviewer's `<code map> check` and the commit check require).

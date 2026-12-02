@@ -17,6 +17,7 @@ Plan change: <exact text or specification file path; plan-only PR only>
 Setup: <code map | code map + commit check; setup PR only>
 Previous blockers: <B<n> titles; re-review only>
 Validation env: <available | not here: why | none>
+Parallel: <yes; parallel phase only>
 Code map: <python command and quoted codemap.py path | none>
 Light-checked since last full review: <base>..<end> (PRs #a, #b) | none
 ```
@@ -34,7 +35,8 @@ after compaction):
 - the phase's `Notes` cite a project skill (`.claude/skills/<name>/SKILL.md`), or the diff touches
   `.claude/skills/` → `brief-skill-records.md`;
 - a Worktree dir → `brief-worktrees.md`;
-- a `Light-checked` range → `brief-light-range.md`.
+- a `Light-checked` range → `brief-light-range.md`;
+- `Parallel: yes` → `brief-parallel.md`.
 
 **Shared checkout: read-only.** There only: fetch `<default>` and `<branch>` by refspec (`git
 fetch origin +refs/heads/<name>:refs/remotes/origin/<name>`; shallow clone: with a bounded
@@ -54,20 +56,12 @@ git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>
 
 `<plan.py>`: `../../living-plan/scripts/plan.py` from this file's folder; `<python>`: `python3`,
 else `python` or `py -3`. It also prints the open owner decisions and the model-strategy record.
-No Python → the same read without those two:
+No Python, or a section missing from the output → `brief-plan-read.md`.
 
-```
-git show <base-sha>:<plan-path> | awk -v id=<id> '
-  /^## /{p=/^## (Constraints|Binding decisions)/; h=/^## Phases/; q=0}
-  /^### /{h=0; q=index($0,"### " id ".")==1} p||h||q'
-```
-
-No phase section printed → read from its heading (`grep -n`); no `## Constraints…` or
-`## Binding decisions` section printed → `grep -n '^## '` and read them under the plan's names;
-an entry it cites (`D<n>`) → `grep -n` it. **Read at the candidate:** the full
+A cited entry (`D<n>`) → `grep -n` it. **Read at the candidate:** the full
 `git diff <base>...<candidate>` (with a `Code map` command, without the generated map pages,
-which `check` covers: add the pathspecs `:!<map>` and `:!<map dir>/`, where `<map>` is the `map`
-in `.codemap.json` at the candidate and `<map dir>` is that path without `.md`); the surrounding
+which `check` covers: add the pathspecs `:!<map>` and `:!<map dir>/`; `<map>`: `.codemap.json`'s
+`map` at the candidate, `<map dir>`: it without `.md`); the surrounding
 code its correctness depends on. Diff: `--stat` first, then every hunk by path; resume
 after a compaction from notes outside the repo (findings, files done). Not PR comments or
 reviews, the PR description or commit messages. With a `Code map` command: `<code map> changed
@@ -111,7 +105,10 @@ changes don't count). A failed command is acceptable only if every failing test 
 listed (record those as known flaky, don't chase them) or env-blocked: outside the phase's
 validation list, code and test file untouched by the diff, failing for a stated host-environment
 reason: `not run (env)`, never a pass. Any other failure, or a listed test whose covered code the
-diff touches, is a real failure.
+diff touches, is a real failure. Run validation only through the project's documented commands,
+against the test database or stack they name (a shared stack only while you hold it); never write
+to, migrate, seed, reset or drop any other database, cache or service you did not create (local
+development ones included), removing any throwaway one you create.
 Before the diff, start one background script (parallel only if sharing nothing) whose summary of
 exit codes and logs ends in an end-marker line; review meanwhile, read it when notified; never end
 your turn while it runs (that kills it); if done first, one foreground `timeout 540 sh -c 'until

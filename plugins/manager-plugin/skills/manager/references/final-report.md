@@ -42,7 +42,9 @@ reviewer could not run, and each `not run (env)` test with its reason); decision
 not yet persisted, if any; non-blocking notes carried forward; the default branch's final head
 SHA; with the improvement pass on, its
 `İyileştirme önerileri` section or its one line; then the numbered batch of unresolved owner
-decisions (with any dispatch held by `references/dispatch.md` **Dispatch fit check**).
+decisions (with any dispatch held by `references/dispatch.md` **Dispatch fit check**, and every
+`Assumed` working-notes line not yet answered, as `references/owner-decisions.md` **Owner
+questions batched** says).
 Improvement pass on → read `references/improvement-pass.md` and run the pass before
 writing the report.
 

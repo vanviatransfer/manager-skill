@@ -89,7 +89,8 @@ class AgentRulesTest(unittest.TestCase):
         """0.9.38 (D1 outside plans): the worker's hand-back says whether a review is needed,
         from the same mechanical gate the light review tier uses."""
         text = body("worker.md")
-        self.assertIn("risks or open questions, and one review line. Nothing else. The review "
+        self.assertIn("risks or open questions, `Assumed:` items if any, and one review line. "
+                      "Nothing else. The review "
                       "line is `Review: not needed (<n> lines, light files, validation green)` "
                       "only when the change is small (added + deleted lines in `git diff "
                       "--numstat <base>..<head>` <= 20, no `-` row), every changed file is a "
