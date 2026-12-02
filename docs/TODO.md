@@ -3191,9 +3191,11 @@ Adopted:
   file (`<record>.lock`, created exclusively, stale after 120 s: renamed to a unique name before
   removal, put back when it is not the file judged stale) as one `O_APPEND` write. Exit 1:
   refused; 2: usage (argparse); 3: a file error or a held lock. A light row without `--models`
-  gets `unknown/none`. New format
-  points: a blocked phase's verdicts end with `blocked` (a blocked row and a later landed one of the
-  same phase then never look alike), and a plan-only PR's row has the id `plan-<PR number>`.
+  gets `unknown/none`. A blocked row takes only the rounds between the previous `blocked:` line
+  (or the start) and its last one, so a reconcile after the later landing rounds stays right; a
+  phase id `phase` is not mistaken for the column line. New format points: a blocked
+  phase's verdicts end with `blocked` (a blocked row and a later landed one of the same phase
+  then never look alike), and a plan-only PR's row has the id `plan-<PR number>`.
   `run-record.md`, `dispatch.md` (**Parallel phases**) and SKILL.md step 5 point to it;
   `final-report.md` reconciles at run close: the helper runs for every landed or blocked phase PR
   in the ledger before the last `summary:` line, adding only missing rows. Tests:

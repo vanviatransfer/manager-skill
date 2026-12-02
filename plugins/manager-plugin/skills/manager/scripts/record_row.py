@@ -10,9 +10,11 @@ The row is `references/run-record.md`'s phase line. From the ledger (`--ledger`:
 comment bodies, pasted, `-` for stdin; `--line`: one ledger line, repeatable) come `rounds` and
 `verdicts`: the round lines of this record's run id (from its header) in round order, `INTEGRATE`
 and the run-end audit's line left out (a round line that holds `Run-end audit of`, or whose next
-non-blank line starts with it, as `references/review-round.md` posts it); `rounds` counts the
+non-blank line starts with it: `references/review-round.md` posts that line right after the
+audit's round line, in the same comment); `rounds` counts the
 reviewers' verdicts (`PASS`, `PASS WITH NOTES`, `CHANGES REQUIRED`). A phase blocked earlier
-keeps only the lines after its last `blocked:` line when it lands. A light-checked phase (no
+keeps only the lines after its last `blocked:` line when it lands; a blocked row only those
+between the previous `blocked:` line (or the start) and its last one. A light-checked phase (no
 reviewer verdict) gets rounds `0`, review context `0` and model rev `none` (`--models` without
 a rev, or not given: impl `unknown`). A blocked row's verdicts end with `blocked`. The other
 fields come from the options; models and contexts default to `unknown`, the rest to `none`.
@@ -89,8 +91,8 @@ def verdicts_from(lines, run_id, outcome):
     marks = [i for i, (kind, _) in enumerate(events) if kind == "blocked"]
     if outcome == "landed" and marks:
         events = events[marks[-1] + 1:]
-    elif outcome == "blocked" and len(marks) > 1:
-        events = events[marks[-2] + 1:]
+    elif outcome == "blocked" and marks:  # between the previous mark (or the start) and the last
+        events = events[(marks[-2] + 1 if len(marks) > 1 else 0):marks[-1]]
     rounds = sorted(e for e in events if e[0] != "blocked")
     verdicts = [verdict for _, verdict in rounds]
     if outcome == "landed" and (not verdicts or verdicts[-1] not in PASSES):
@@ -136,7 +138,8 @@ def same_phase(lines, phase, outcome):
     when its verdicts end with `blocked`, else `landed`; a batched `<a>+<b>` row holds `a`."""
     for line in lines[1:]:
         old = record_check.fields(line)
-        if len(old) != record_check.PHASE_FIELDS or old[0] in ("usage", "summary:"):
+        if (len(old) != record_check.PHASE_FIELDS or old[0] in ("usage", "summary:")
+                or line in record_check.COLUMNS):
             continue
         if phase != old[0] and phase not in old[0].split("+"):
             continue
@@ -185,7 +188,10 @@ class Lock(object):
     def clear_stale(self):
         """True when the lock is gone or was stale and is removed. The stale file is first renamed
         to a name of this call's own, so of two callers that both saw it stale only one moves it;
-        a file that is not the one judged stale (a fresh lock made meanwhile) is put back."""
+        a file that is not the one judged stale (a fresh lock made meanwhile) is put back. Never
+        removed unless it is the stale one: when the put-back fails (a third caller's lock already
+        there, no hard links), it stays under its `.stale` name, harmless; that one time its holder
+        and the newcomer may overlap (the remaining limit)."""
         try:
             seen = os.stat(self.path)
         except OSError:
@@ -200,12 +206,9 @@ class Lock(object):
         try:
             if not same_file(os.stat(aside), seen):
                 os.link(aside, self.path)  # not the stale one: put it back
-        except OSError:
-            pass
-        try:
             os.remove(aside)
         except OSError:
-            pass
+            pass  # put-back failed: keep the other caller's lock, and the newcomer's
         return True
 
     def __exit__(self, *exc):

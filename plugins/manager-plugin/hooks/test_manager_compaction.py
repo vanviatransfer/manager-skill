@@ -823,7 +823,8 @@ class LightReviewTierTest(unittest.TestCase):
                       "1; never `round 0`).", self.round)
         self.assertIn("Its ledger line goes on the last light-checked PR, the next `<k>` there: "
                       "`review-ledger <run-id> round <k>: <verdict> at <default head sha>; "
-                      "blockers: <B<n> titles | none>`, with one more line in the same comment: "
+                      "blockers: <B<n> titles | none>`, with one more line in the same comment, "
+                      "right after that round line (the order `scripts/record_row.py` relies on): "
                       "`Run-end audit of <base>..<end> (PRs #a, #b); lands nothing.`", self.round)
 
     def test_the_gate_takes_no_owner_record(self):

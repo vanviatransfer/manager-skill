@@ -95,6 +95,26 @@ class RecordRowTest(unittest.TestCase):
                           ("1", "PASS, PASS (clean integration)")])
         self.clean()
 
+    def test_blocked_row_from_a_later_ledger(self):
+        ledger = [L + "round 1: CHANGES REQUIRED at 0123abc; blockers: a", L + "blocked: D1",
+                  L + "round 2: PASS at 0456def; blockers: none"]
+        args = ["8", "--outcome", "blocked", "--header", HEADER]
+        for line in ledger:
+            args += ["--line", line]
+        code, out, err = self.run_row(*args)
+        self.assertEqual(code, 0, err)
+        self.assertIn(" | 1 | unknown | unknown | CHANGES REQUIRED, blocked | ", out)
+        args[2] = "landed"
+        self.assertIn(" | 1 | unknown | unknown | PASS | ", self.run_row(*args)[1])
+        self.clean()
+
+    def test_phase_id_phase_is_not_the_column_line(self):
+        code, out, err = self.run_row("phase", "--outcome", "landed", "--header", HEADER,
+                                      "--line", L + "round 1: PASS at 0123abc; blockers: none")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(out.startswith("appended: phase | "))
+        self.assertEqual(len(self.lines()), 4)
+
     def test_idempotent(self):
         args = ["2", "--outcome", "landed", "--header", HEADER, "--line",
                 L + "round 1: PASS at 0123abc; blockers: none", "--impl-context", "50000"]
