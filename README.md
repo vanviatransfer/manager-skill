@@ -549,6 +549,15 @@ it is set or changes, and the hooks fall back to the summary.
   the plan, the phase in flight with its PR, branch and SHAs). Both keep any subagent result
   not yet acted on and uncommitted work, and leave out code, file contents and diffs in the
   repository and plugin skill or brief text.
+  Outside a manager run (since 0.9.52), a session whose transcript (`transcript_path` in the
+  hook input) dispatched one of the plugin's agents gets instructions of the same kind: keep
+  verbatim the owner's decisions and standing instructions in their exact words, every subagent
+  still running or whose result was not yet acted on (agent id, role, task, brief path, state,
+  findings not yet sent to a fix round), the work in flight (repository, branch, PR, base and
+  head SHAs, review round and verdict), the paths of brief, report and working files,
+  uncommitted work and open questions; leave out code, file contents, diffs and brief or skill
+  text; end with re-reading the brief and report files the next step needs. A plain `grep -q`
+  of the transcript decides it; any other session stays silent.
 - `SessionStart` with matcher `compact`: one line after the compaction, to re-read the manager
   skill and the references whose triggers apply, and never to work from a summary of a file;
   then the notes file verbatim, whole lines up to 8,000 characters (a longer file is cut, and a
