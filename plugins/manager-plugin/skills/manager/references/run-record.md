@@ -27,9 +27,17 @@ be written, skip the record and say so in the final report; in a cloud session i
 the session. After a compaction, find the file by this run's id. Append one line per phase outcome
 (landed or blocked) with the next Bash command after it, so an interrupted run still leaves its
 data, and never repeat a phase-and-outcome already listed (a phase blocked and later landed gets
-both lines). Append a `summary:` line when the run stops, and a new one after any phase line written
-after it: the last `summary:` line is the current one. Tag each reported blocker with a generic
-class (below). Format:
+both lines). Write a phase line in the same turn as its ledger comment, through
+`<python> "${CLAUDE_SKILL_DIR}/scripts/record_row.py" <file> <phase> --outcome <landed | blocked>
+--ledger <file of the phase PR's comment bodies> --header '<header line>'` (the code-map skill's
+`<python>`; none → `printf` as above) plus `--risk`, `--models <impl>/<rev>`, `--impl-context`,
+`--review-context <v>, <v>`, `--blockers`, `--skipped` and `--fallback` for what the ledger lacks:
+it takes `rounds` and `verdicts` from this run's ledger lines, refuses (exit 1, writes nothing) a
+row `scripts/record_check.py` would flag, skips a row already recorded and appends atomically. A
+plan-only PR's line has phase id `plan-<PR number>`. A blocked phase's verdicts end with `blocked`
+(`CHANGES REQUIRED, CHANGES REQUIRED, blocked`). Append a `summary:` line when the run stops,
+and a new one after any phase line written after it: the last `summary:` line is the current one.
+Tag each reported blocker with a generic class (below). Format:
 
 ```
 # <repo> <run-id> · plugin <version> · model strategy: <strategy>
@@ -68,7 +76,8 @@ Blocker classes are short generic kebab-case tags, no spaces (`locking`, `pii`, 
 and the model strategy in the header, record numbers and tags only: no secrets, code, file contents
 or the owner's words.
 
-At run close, `references/final-report.md` checks this format with `scripts/record_check.py`.
+At run close, `references/final-report.md` reconciles the ledger with this file (every landed
+PR's row, through `record_row.py`) and checks the format with `scripts/record_check.py`.
 
 ## Usage lines
 

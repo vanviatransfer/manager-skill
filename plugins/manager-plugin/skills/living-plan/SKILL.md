@@ -36,6 +36,10 @@ in one sentence, what "done" looks like, hard constraints (deadline, budget, sta
 what is explicitly out of scope, who decides what. Don't ask what the repo already answers. If the
 owner gave a detailed brief, you may need no questions at all.
 
+**Prior art.** Before writing a new plan (never for an update), offer the owner once (with the
+first question batch, if any) an optional short research step on existing open-source projects,
+products or reference UIs for the same goal. Yes → `references/prior-art.md`; no → skip it.
+
 ## 2. Shape the work
 
 - **Goal and done.** One or two sentences each. "Done" must be observable.

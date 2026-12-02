@@ -290,6 +290,23 @@ class QuestionRoundsTest(unittest.TestCase):
                        "so ask the rest now."):
             self.assertIn(needle, text)
 
+    def test_living_plan_prior_art(self):
+        """0.9.54: a new plan (not an update) offers the owner one optional prior-art research
+        step; the reference holds the researcher's narrow brief and the no-dependency rule."""
+        skill = os.path.join(os.path.dirname(AGENTS), "skills", "living-plan")
+        with open(os.path.join(skill, "SKILL.md"), encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.assertIn("**Prior art.** Before writing a new plan (never for an update), offer the "
+                      "owner once", text)
+        self.assertIn("Yes → `references/prior-art.md`; no → skip it.", text)
+        with open(os.path.join(skill, "references", "prior-art.md"), encoding="utf-8") as fh:
+            ref = " ".join(fh.read().split())
+        for needle in ("One `manager-plugin:researcher`", "licence notes per candidate",
+                       "what to reuse", "what to copy as a reference only", "what to avoid",
+                       "Adding a dependency, a service or copied code is never decided by you",
+                       "no private project details"):
+            self.assertIn(needle, ref)
+
 
 class ContextCostDocTest(unittest.TestCase):
     """0.9.40: `docs/context-cost.md` holds the paste-ready deny prompt in a four-backtick fence
@@ -359,7 +376,8 @@ class Release0953Test(unittest.TestCase):
                        "once its PR is MERGED and the landed-tree check (4a) passes",
                        "Generated code-map pages stay in the phase PRs.",
                        "Write each run-record line in the same turn as that landing's ledger "
-                       "comment.", "least path overlap with the other open phases first, then "
+                       "comment, through `scripts/record_row.py`",
+                       "least path overlap with the other open phases first, then "
                        "the smallest diff", "tell the owner they run sequentially",
                        "and no single designated push branch",
                        "Until the owner answers, the sequential order continues."):
@@ -390,8 +408,15 @@ class Release0953Test(unittest.TestCase):
                        "0 and its first line equals `git rev-parse <new>^{tree}`",
                        "':!<map>' ':!<map dir>/'",
                        "`review-ledger <run-id> round <k>: PASS (clean integration) at <new>; "
-                       "reviewed <reviewed>; blockers: none`", "joins the **Light range**"):
+                       "reviewed <reviewed>; blockers: none`", "joins the **Light range**",
+                       "a fix commit after the merge (`brief-parallel.md`: validation on the "
+                       "integrated tree failed) fails this, so that candidate gets a fresh "
+                       "review"):
             self.assertIn(needle, dispatch)
+        self.assertIn("One exception: when the full validation on the integrated tree fails, fix "
+                      "it in commits after the merge (in scope, listed under `Changes`); they "
+                      "forfeit the clean integration, so the candidate gets a fresh review.",
+                      " ".join(self.texts["brief-parallel.md"].split()))
         self.assertIn("(or a **Clean integration**)", self.texts["SKILL.md"])
         self.assertIn("a fresh review (parallel phases: **Clean integration**",
                       self.texts["SKILL.md"])

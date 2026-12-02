@@ -10,7 +10,11 @@ A Claude Code plugin with six skills:
   its seven required lines, and a warning when two phases that are not done and don't depend on
   each other name the same path in their scope, when a required line still holds a placeholder
   (`<...>`, `TODO`, `TBD`, `???`, `NEEDS CLARIFICATION`), or when a validation command is piped
-  into `tail`, `head`, `grep`, `less` or `tee` without `pipefail`.
+  into `tail`, `head`, `grep`, `less` or `tee` without `pipefail`. Since 0.9.54, before writing a
+  new plan it offers once an optional prior-art step: a researcher looks for open-source projects,
+  products or reference UIs solving the same goal (what to reuse, copy as a reference or avoid,
+  licence notes), and its summary shapes scope, decisions and phases; a new dependency stays the
+  owner's choice.
 - **`manager`** — runs that plan to completion.
 - **`create-vault`** — creates a project vault in `docs/vault/`, or adopts or refreshes an existing
   one: short linked pages of durable facts about the code (index, glossary, decision records, topic
@@ -142,6 +146,13 @@ contents; delete the folder to reset it (between runs: its `active/` subfolder h
 runs in progress, and `notes/` their working notes). It may not persist in cloud sessions.
 At run close the manager checks the record with `record_check.py` (standard library; it only reads),
 which names each line that breaks the record's format and drifted review-ledger comments.
+Since 0.9.54 the manager writes each phase row with `record_row.py` (standard library), in the same
+turn as the phase's review-ledger comment: it takes the rounds and verdicts from the phase PR's
+ledger lines and the other fields (risk, models, contexts, blocker classes) from its options,
+refuses a row `record_check.py` would flag, skips a row already recorded, and appends under a lock
+file so two close calls never interleave. A blocked phase's verdicts end with `blocked`, and a
+plan-only PR's row has the id `plan-<PR number>`. At run close the manager runs it for every
+landed or blocked phase PR in the ledger, so a row skipped during the run is added then.
 
 **What a run spent.** An agent's context size is not what it cost, so the record also holds `usage`
 lines. The manager skill's `usage.py` (standard-library Python; it only reads) takes them from the
@@ -283,7 +294,9 @@ against run records, not measurements):
   integration** (merge integrations only: one merge commit on the reviewed head, `git rev-list
   --first-parent --count` 1, its tree equal to `git merge-tree --write-tree` of the default head and
   the reviewed SHA, generated code-map pages aside, and green validation) replaces the fresh review;
-  it joins the light range. Each phase PR rebuilds its own code-map pages.
+  it joins the light range. Each phase PR rebuilds its own code-map pages. Since 0.9.54, when the
+  full validation on the merged tree fails, the implementer may add fix commits after the merge;
+  they forfeit the clean integration, so that candidate gets a fresh review.
 - **Landing-method offer (0.9.53):** where the project's method would force a rebase or
   fast-forward landing while force-pushing is forbidden or refused, and the repository allows
   squash merges, the manager asks the owner once whether to land by squash for this run (a stale
@@ -814,7 +827,8 @@ manager skill, its references and its briefs give:
 `python3 -m unittest discover -s plugins/manager-plugin/hooks`.
 Tests for the self-training-skills script:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/self-training-skills/scripts`.
-Tests for the manager's `usage.py`, on synthetic transcripts, and its `record_check.py`:
+Tests for the manager's `usage.py`, on synthetic transcripts, and its `record_check.py` and
+`record_row.py`:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/manager/scripts`.
 Tests for the living-plan skill's `plan.py`:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/living-plan/scripts`.

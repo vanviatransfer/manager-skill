@@ -18,7 +18,9 @@ others, each in its own clone or worktree, and lands without touching the plan.
   conflict only in those pages is resolved that way); a conflict elsewhere → resolve it within
   scope as `brief-integration.md` says; then `git commit` and push. Report `conflicts: none |
   code-map pages only | <files>` under `Changes`, and with a `Code map` command run `<code map>
-  check` at the new head and list it under `Validation`.
+  check` at the new head and list it under `Validation`. One exception: when the full validation
+  on the integrated tree fails, fix it in commits after the merge (in scope, listed under
+  `Changes`); they forfeit the clean integration, so the candidate gets a fresh review.
 
 **Reviewer.** The PR leaves the living plan untouched: any plan edit is an out-of-scope blocker,
 and a missing `done` status line is neither a blocker nor a note. A change outside the paths the

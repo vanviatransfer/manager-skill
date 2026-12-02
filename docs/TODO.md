@@ -3166,3 +3166,52 @@ reviewer's map-path wording shortened.
 Decided (owner): generated code-map pages stay in the parallel phase PRs: each phase rebuilds
 them (as the reviewer's `<code map> check` and the commit check require), and a map-only conflict
 is handled by the Clean-integration exclusion.
+
+### 71. Run-record helper, guard timing, prior-art step, parallel fix commit (plugin 0.9.54)
+
+Why: in one run with parallel phases and repeated integrations the coordinator wrote no run-record
+line for 9 phases, the plan-only PRs and the light checks; only the PR ledger comments held the
+facts. The ignored-data guard took about 45 minutes on a Windows checkout with 3.1 GB of ignored
+`node_modules` and `vendor` (135 top-level entries); that run started on 0.9.45, whose guard still
+walked directories with `du`. After the run the owner wished prior-art research had been done at
+project start (it later produced several backlog phases and changed an admin-UI phase).
+
+Adopted:
+- `scripts/record_row.py` (standard library): builds a phase row from the phase PR's ledger lines
+  (rounds and verdicts of this run's id; `INTEGRATE` left out; a light check gets rounds `0`,
+  review context `0` and model rev `none`; a clean integration follows its reviewers' verdicts)
+  and options for what the ledger lacks (risk, models, contexts, blocker classes, skipped,
+  fallback). It refuses (exit 1, nothing written) a drifted ledger line, a landed outcome whose
+  last verdict is not a pass, and any row `record_check.py`'s own rules would flag; a row for the
+  same phase with the same verdicts is not written twice; check and append run under a lock file
+  (`<record>.lock`, created exclusively, stale after 120 s) as one `O_APPEND` write. New format
+  points: a blocked phase's verdicts end with `blocked` (a blocked row and a later landed one of the
+  same phase then never look alike), and a plan-only PR's row has the id `plan-<PR number>`.
+  `run-record.md`, `dispatch.md` (**Parallel phases**) and SKILL.md step 5 point to it;
+  `final-report.md` reconciles at run close: the helper runs for every landed or blocked phase PR
+  in the ledger before the last `summary:` line, adding only missing rows. Tests:
+  `test_record_row.py` (round trip through `record_check`, light, clean-integration, blocked then
+  landed and plan-only rows, idempotency, refusals, the note after a `summary:` line, 40 concurrent
+  appends).
+- Parallel phases: after an integration by merge, fix commits are allowed when the full validation
+  on the integrated tree fails (`brief-parallel.md`); they forfeit the **Clean integration**
+  (`dispatch.md`: the first-parent count check fails, so a fresh review).
+- living-plan **Prior art**: before a new plan (never an update) the owner is offered once an
+  optional `manager-plugin:researcher` step (`references/prior-art.md`: open-source projects,
+  products or reference UIs for the same goal; reuse, copy as reference, avoid; licence notes; at
+  most 5 candidates). Its summary shapes scope, questions, decisions and phases; a dependency,
+  service or copied code is always an owner question.
+
+Measured, not changed: the current **Ignored-data guard** command (`dispatch.md`), run with `time`
+on a synthetic git checkout (Linux container, `dash` and `bash`): ignored `node_modules` and
+`vendor` holding 148,800 small files in nested directories (about 590 MB), plus `.env`, two `.log`
+files, an ignored non-empty and an ignored empty directory. 7 top-level ignored entries: 0.017 s
+(warm), 0.034 s (after dropping the page cache). With 128 more top-level ignored files (135
+entries, as in the retro): 0.24 to 0.27 s, the same under `bash`. `git ls-files --directory` stops
+at an ignored directory, so the file count inside does not matter; the cost is a few processes per
+top-level entry. Well under the 10 s threshold, so the guard stays as it is. Open: on Windows each
+process start costs far more (an estimate, not measured: a few seconds to tens of seconds for 135
+entries); measure there before changing anything.
+
+Ceiling room: SKILL.md step 5's "Append the phase to the run record" became "Run-record row:
+`record_row.py`" (17,596 -> 17,593 characters); the briefs are unchanged.
