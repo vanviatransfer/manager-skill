@@ -3071,3 +3071,27 @@ against item 67's numbers).
   (none yet: silent), since the re-reads before the first dispatch spent part of the 100,000 at
   once; and the manager no longer stops for the line: notes first, then one line telling the
   owner they may interrupt, `/compact` and say "continue", and it dispatches on.
+
+### 69. Compaction instructions for delegation sessions without a manager run (plugin 0.9.52)
+
+Why: a session that writes briefs, dispatches `manager-plugin:worker`, `researcher` or
+`reviewer`, merges PRs and reports to the owner, without a manager run (no marker, no living
+plan), got no compaction instructions: the summary could paraphrase owner decisions or drop agent
+ids, SHAs and brief paths that the next step needs.
+
+Adopted:
+- `manager-run-compact.sh`, PreCompact without a marker: when the hook input's `transcript_path`
+  is a readable file with a `"subagent_type"` field whose value starts with `manager-plugin:`
+  (plain `grep -q`, whitespace allowed around the colon; a JSON-escaped quote in a message is not
+  a field), it prints instructions under a "Delegation notes" heading: the owner's decisions and
+  standing instructions verbatim, unacted subagents (id, role, task, brief path, state, findings
+  not yet sent to a fix round), the work in flight (repository, branch, PR, base and head SHAs,
+  review round and verdict), working-file paths, uncommitted work, open questions; no code, file
+  contents, diffs or brief or skill text; end with re-reading the brief and report files the next
+  step needs. The manager path is byte-for-byte unchanged; SessionStart stays manager-only; the
+  agent-id, session-id, HOME and grep/sed exits stay.
+- Cost: `grep -q` stops at the first match; a 200 MB transcript without one took about 0.1 s.
+
+Not adopted:
+- A SessionStart line after such a compaction: without a notes file there is nothing to print
+  back, and the summary's own last line already asks for the re-reads.

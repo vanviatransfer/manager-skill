@@ -12,10 +12,16 @@
 #   SessionStart  added to the context after the compaction: one line, re-read the manager skill
 #                 and the references whose triggers apply; then, with a notes file, its lines
 #                 verbatim, whole lines up to 8,000 characters (a cut: one line says so).
-# Silent everywhere else: no marker for this session, a subagent's own compaction (the input
-# carries an agent id), no session id or one that is not a plain name, no HOME, another argument.
-# Plain POSIX sh with grep and sed; it reads the hook input, tests the marker's path, reads the
-# notes file, writes nothing and fails open (exit 0, no output) on any error.
+# Without a marker, PreCompact only: when the hook input's transcript_path is a readable file
+# that dispatched one of this plugin's agents (a `"subagent_type": "manager-plugin:...` field),
+# instructions for a session that delegates without a manager run: keep the owner's decisions in
+# their words, unacted subagents, the work in flight with its ids and SHAs, working-file paths,
+# uncommitted work and open questions; leave out code and file text. Silent everywhere else: no
+# marker for this session (and, for PreCompact, no such transcript), a subagent's own compaction
+# (the input carries an agent id), no session id or one that is not a plain name, no HOME,
+# another argument. Plain POSIX sh with grep and sed; it reads the hook input, tests the marker's
+# path, reads the notes file and greps the transcript, writes nothing and fails open (exit 0, no
+# output) on any error.
 
 input=$(cat) || exit 0
 command -v grep >/dev/null 2>&1 || exit 0
@@ -26,7 +32,33 @@ key='"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9_-]\{1,\}\)"'
 id=$(printf '%s' "$input" | sed -n -e "/$key/{" -e "s/.*$key.*/\\1/p" -e q -e '}' 2>/dev/null) ||
   exit 0
 [ -n "$id" ] || exit 0
-[ -f "$HOME/.claude/manager-runs/active/$id" ] || exit 0
+if [ ! -f "$HOME/.claude/manager-runs/active/$id" ]; then
+  # No manager run: a PreCompact in a session whose transcript dispatched a plugin agent. The
+  # path's JSON `\\` back to `\`; grep -q stops at the first match.
+  [ "${1:-}" = PreCompact ] || exit 0
+  tkey='"transcript_path"[[:space:]]*:[[:space:]]*"\([^"]\{1,\}\)"'
+  tp=$(printf '%s' "$input" | sed -n -e "/$tkey/{" -e "s/.*$tkey.*/\\1/p" -e q -e '}' \
+    2>/dev/null | sed 's/\\\\/\\/g' 2>/dev/null) || exit 0
+  [ -n "$tp" ] && [ -f "$tp" ] && [ -r "$tp" ] || exit 0
+  grep -q '"subagent_type"[[:space:]]*:[[:space:]]*"manager-plugin:' "$tp" 2>/dev/null || exit 0
+  cat <<'EOF'
+manager-plugin: this session delegates work to manager-plugin agents (no manager run). In the
+summary, under a heading "Delegation notes", keep verbatim, one item per line:
+- the owner's decisions and standing instructions, in the owner's exact words;
+- every subagent still running or whose result was not yet acted on: its agent id, role, task,
+  brief file path, last known state, and findings not yet sent to a fix round;
+- the work in flight: repository, branch, PR number, base and head SHAs, review round and
+  verdict;
+- the paths of brief, report and other working files;
+- uncommitted work;
+- open questions to the owner.
+Keep owner quotes, SHAs, ids and paths exactly: never paraphrase, merge, translate or drop them.
+Leave out code, file contents, diffs, and brief or skill text: re-read them. End the summary
+with: "Before the next action, re-read the brief and report files the next step needs; never
+work from a summary of a file."
+EOF
+  exit 0
+fi
 notes="$HOME/.claude/manager-runs/notes/$id.md"
 [ -f "$notes" ] && [ -r "$notes" ] || notes=
 

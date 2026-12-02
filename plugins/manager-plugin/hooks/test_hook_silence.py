@@ -110,6 +110,12 @@ class SilenceContractTest(unittest.TestCase):
         self.env.pop("MANAGER_RESUME_NUDGE", None)
         self.env.pop("MANAGER_POLL_HINT", None)
         self.outputs = []
+        # The session's transcript: an Agent call no hook acts on (no plugin agent dispatched).
+        with open(os.path.join(self.tmp, "s1.jsonl"), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "Agent", "input": {
+                    "subagent_type": "general-purpose", "description": "d", "prompt": "p"}}]}},
+                separators=(",", ":")) + "\n")
 
     def payload(self, event, alt, cwd, tool_input=None):
         data = {"session_id": "s1", "transcript_path": os.path.join(self.tmp, "s1.jsonl"),

@@ -40,6 +40,15 @@ def manager_texts():
     return {os.path.basename(p): " ".join(read(p).split()) for p in paths}
 
 
+def dispatch(agent):
+    """An assistant line of a session transcript that calls the Agent tool, as Claude Code
+    writes it."""
+    return json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": "toolu_01", "name": "Agent",
+         "input": {"description": "d", "subagent_type": agent, "prompt": "p"}}]}},
+        separators=(",", ":"))
+
+
 class ManagerRunCompactHookTest(unittest.TestCase):
     """manager-run-compact.sh: speaks only while this session's run marker exists; silent, exit 0
     and nothing written everywhere else."""
@@ -197,10 +206,14 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         self.assertIn("cut here", self.hook("SessionStart")[1])
         self.assertIn("/notes/%s.md" % SESSION, self.hook("PreCompact")[1])
         os.remove(path)
+        os.remove(self.mark())
+        plugin = self.transcript(dispatch("manager-plugin:worker"))
+        self.assertIn("delegates", self.hook("PreCompact", transcript_path=plugin)[1])
         for name in ("grep", "sed"):
             os.rename(os.path.join(tools, name), os.path.join(tools, name + ".off"))
             for event in ("PreCompact", "SessionStart"):
                 self.assert_silent(event)
+                self.assert_silent(event, transcript_path=plugin)
             os.rename(os.path.join(tools, name + ".off"), os.path.join(tools, name))
 
     @needs_sh
@@ -356,6 +369,95 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                       short)
         self.assertIn("Keep verbatim, too, " + keep, fallback)
         self.assertIn("Keep owner quotes, SHAs, ids and paths exactly", fallback)
+
+    def transcript(self, *lines, name="t s.jsonl"):
+        """A session transcript, one JSON line per entry, in the shape Claude Code writes."""
+        path = os.path.join(self.home, name)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("".join(line + "\n" for line in lines))
+        return path
+
+    @needs_sh
+    def test_pre_compact_without_a_run_keeps_the_delegation_state(self):
+        """No marker, but the transcript dispatched a plugin agent: instructions for a session
+        that delegates without a manager run; SessionStart stays manager-only."""
+        path = self.transcript(json.dumps({"type": "user", "message": {"content": "hi"}}),
+                               dispatch("manager-plugin:worker"))
+        before = snapshot(self.tmp)
+        code, out, err = self.hook("PreCompact", transcript_path=path)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(snapshot(self.tmp), before)
+        self.assertTrue(out.startswith("manager-plugin: this session delegates work to "
+                                       "manager-plugin agents (no manager run)."), out)
+        self.assertLess(len(out), 10000, "Claude Code cuts a hook's output at 10,000 characters")
+        text = " ".join(out.split())
+        for part in ("the owner's decisions and standing instructions, in the owner's exact words",
+                     "every subagent still running or whose result was not yet acted on: its "
+                     "agent id, role, task, brief file path, last known state, and findings not "
+                     "yet sent to a fix round",
+                     "repository, branch, PR number, base and head SHAs, review round and verdict",
+                     "the paths of brief, report and other working files", "uncommitted work",
+                     "open questions to the owner",
+                     "never paraphrase, merge, translate or drop them",
+                     "Leave out code, file contents, diffs, and brief or skill text: "
+                     "re-read them."):
+            self.assertIn(part, text)
+        self.assertTrue(text.endswith('"Before the next action, re-read the brief and report '
+                                      'files the next step needs; never work from a summary of '
+                                      'a file."'), text)
+        self.assertNotIn("manager run is in progress", out)
+        for role in ("researcher", "reviewer"):  # any plugin agent; spaces around the colon
+            spaced = self.transcript(dispatch("manager-plugin:" + role).replace(
+                '"subagent_type":', '"subagent_type" :\t '))
+            self.assertEqual(self.hook("PreCompact", transcript_path=spaced), (code, out, err))
+        pretty = json.dumps({"session_id": SESSION, "transcript_path": path,
+                             "hook_event_name": "PreCompact"}, indent=2)
+        self.assertEqual(self.hook("PreCompact", raw=pretty), (code, out, err))
+        self.assert_silent("SessionStart", transcript_path=path)
+        self.assert_silent("PreCompact", transcript_path=path, agent_id="a1",
+                           agent_type="manager-plugin:worker")
+        self.assert_silent("PreCompact", transcript_path=path, session_id="a b")
+        self.assert_silent("PreCompact", transcript_path=path, args=["Stop"])
+        self.assert_silent("PreCompact", transcript_path=path,
+                           env={k: v for k, v in self.env.items() if k != "HOME"})
+        if os.name != "nt":  # a JSON-escaped backslash in the path is read back as one
+            odd = self.transcript(dispatch("manager-plugin:worker"), name="a\\b.jsonl")
+            self.assertEqual(self.hook("PreCompact", transcript_path=odd)[1], out)
+
+    @needs_sh
+    def test_pre_compact_without_a_run_or_a_plugin_dispatch_is_silent(self):
+        quoted = json.dumps({"type": "user", "message": {"content": "use \"subagent_type\": "
+                                                                    "\"manager-plugin:worker\""}})
+        schema = '{"tools":[{"name":"Agent","input_schema":{"properties":{"subagent_type":' \
+                 '{"description":"manager-plugin:worker"}}}}]}'
+        for lines in ((), ("",), (json.dumps({"type": "user", "message": {"content": "hi"}}),),
+                      (dispatch("general-purpose"),), (dispatch("Explore"), quoted, schema),
+                      (dispatch("other-plugin:manager-plugin:worker"),)):
+            path = self.transcript(*lines)
+            self.assert_silent("PreCompact", transcript_path=path)
+        self.assert_silent("PreCompact", transcript_path=os.path.join(self.home, "none.jsonl"))
+        self.assert_silent("PreCompact", transcript_path=self.home)  # a folder
+        self.assert_silent("PreCompact", transcript_path="")
+        self.assert_silent("PreCompact", transcript_path=None)
+        self.assert_silent("PreCompact", raw=json.dumps({"session_id": SESSION}))
+        path = self.transcript(dispatch("manager-plugin:worker"))
+        os.chmod(path, 0)
+        self.addCleanup(os.chmod, path, 0o600)
+        if not os.access(path, os.R_OK):  # root reads it anyway
+            self.assert_silent("PreCompact", transcript_path=path)
+
+    @needs_sh
+    def test_a_run_marker_keeps_the_manager_output_whatever_the_transcript(self):
+        self.mark()
+        path = self.transcript(dispatch("manager-plugin:worker"))
+        for notes in (False, True):
+            if notes:
+                self.notes("Run R1: model strategy fixed\n")
+            for event in ("PreCompact", "SessionStart"):
+                alone = self.hook(event)
+                self.assertTrue(alone[1].startswith("manager-plugin: "), alone)
+                self.assertNotIn("delegates", alone[1])
+                self.assertEqual(self.hook(event, transcript_path=path), alone)
 
     @needs_sh
     def test_a_notes_file_without_a_marker_is_silent(self):
