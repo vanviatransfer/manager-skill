@@ -149,10 +149,12 @@ which names each line that breaks the record's format and drifted review-ledger 
 Since 0.9.54 the manager writes each phase row with `record_row.py` (standard library), in the same
 turn as the phase's review-ledger comment: it takes the rounds and verdicts from the phase PR's
 ledger lines and the other fields (risk, models, contexts, blocker classes) from its options,
-refuses a row `record_check.py` would flag, skips a row already recorded, and appends under a lock
-file so two close calls never interleave. A blocked phase's verdicts end with `blocked`, and a
-plan-only PR's row has the id `plan-<PR number>`. At run close the manager runs it for every
-landed or blocked phase PR in the ledger, so a row skipped during the run is added then.
+refuses a row `record_check.py` would flag, skips a phase and outcome already recorded (a row
+written by hand included), leaves out the run-end audit's ledger line (it is no phase's verdict),
+and appends under a lock file so two close calls never interleave. A blocked phase's verdicts end
+with `blocked`, and a plan-only PR's row has the id `plan-<PR number>`. At run close the manager
+runs it for every landed or blocked phase PR in the ledger, so a row skipped during the run is
+added then.
 
 **What a run spent.** An agent's context size is not what it cost, so the record also holds `usage`
 lines. The manager skill's `usage.py` (standard-library Python; it only reads) takes them from the

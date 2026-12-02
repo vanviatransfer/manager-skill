@@ -32,8 +32,13 @@ both lines). Write a phase line in the same turn as its ledger comment, through
 --ledger <file of the phase PR's comment bodies> --header '<header line>'` (the code-map skill's
 `<python>`; none → `printf` as above) plus `--risk`, `--models <impl>/<rev>`, `--impl-context`,
 `--review-context <v>, <v>`, `--blockers`, `--skipped` and `--fallback` for what the ledger lacks:
-it takes `rounds` and `verdicts` from this run's ledger lines, refuses (exit 1, writes nothing) a
-row `scripts/record_check.py` would flag, skips a row already recorded and appends atomically. A
+it takes `rounds` and `verdicts` from this run's ledger lines (not the run-end audit's: a round
+line holding `Run-end audit of`, or followed by a line starting with it), refuses (exit 1, writes
+nothing) a row `scripts/record_check.py` would flag, and appends atomically. It first skips a
+phase-and-outcome already listed, whatever its other fields (a row's outcome: `blocked` when its
+verdicts end with `blocked`, else landed; a batched `<a>+<b>` row lists `a` and `b`), so a row
+written by `printf` is not repeated. Exit 2: a usage error; exit 3: a file error or a held lock.
+For a blocked phase, post its `blocked:` ledger comment first, then run the helper. A
 plan-only PR's line has phase id `plan-<PR number>`. A blocked phase's verdicts end with `blocked`
 (`CHANGES REQUIRED, CHANGES REQUIRED, blocked`). Append a `summary:` line when the run stops,
 and a new one after any phase line written after it: the last `summary:` line is the current one.
@@ -76,8 +81,9 @@ Blocker classes are short generic kebab-case tags, no spaces (`locking`, `pii`, 
 and the model strategy in the header, record numbers and tags only: no secrets, code, file contents
 or the owner's words.
 
-At run close, `references/final-report.md` reconciles the ledger with this file (every landed
-PR's row, through `record_row.py`) and checks the format with `scripts/record_check.py`.
+At run close, `references/final-report.md` reconciles the ledger with this file (every landed or
+blocked phase PR's row, through `record_row.py`) and checks the format with
+`scripts/record_check.py`.
 
 ## Usage lines
 

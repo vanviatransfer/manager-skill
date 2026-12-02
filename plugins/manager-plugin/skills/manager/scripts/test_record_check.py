@@ -292,8 +292,9 @@ class RecordCheckTest(unittest.TestCase):
             self.assertIn("`orchestrator` line).\n\nFinal report, compact:", fh.read())
         self.assertIn("in this run's record only (never an earlier run's)", final)
         self.assertIn("At run close, `references/final-report.md` reconciles the ledger with "
-                      "this file (every landed PR's row, through `record_row.py`) and checks the "
-                      "format with `scripts/record_check.py`.", text("run-record.md"))
+                      "this file (every landed or blocked phase PR's row, through "
+                      "`record_row.py`) and checks the format with `scripts/record_check.py`.",
+                      text("run-record.md"))
         self.assertIn("first reconcile it with the review ledger", final)
 
     def test_lines_fit(self):

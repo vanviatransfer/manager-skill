@@ -110,7 +110,8 @@ environment failure for this phase: move on to independent work.
 The **review-ledger** PR comment: `review-ledger <run-id> round <k>: <verdict | INTEGRATE> at
 <sha>; blockers: <B<n> titles | none>[; same]`; `<k>` counts every ledger line; an integration
 round posts `INTEGRATE` at the candidate it integrates. When a phase with a PR blocks (owner
-decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <Dn | reason>`.
+decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <Dn | reason>`,
+before its run-record row (`references/run-record.md`).
 A light check posts `review-ledger <run-id> round <k>: PASS (light check) at <candidate sha>;
 blockers: none`, `<k>` counted the same way (normally 1; never `round 0`). A clean integration
 (`references/dispatch.md`) posts `PASS (clean integration) at <new>; reviewed <reviewed>;

@@ -20,8 +20,9 @@ return's `Risks:` line is not `none` (the working-notes line step 2 keeps).
 
 Retro switch `on` and a run record written: first reconcile it with the review ledger, before
 the last `summary:` line: for every phase PR this run landed or blocked (its ledger comments), run
-`scripts/record_row.py` as at its outcome (`references/run-record.md`); it skips a row already
-recorded and appends a missing one. Then, after its last `summary:` line, run `<python>
+`scripts/record_row.py` as at its outcome (`references/run-record.md`); it skips a phase and
+outcome already recorded, leaves out the run-end audit's ledger line, and appends a missing row.
+Then, after its last `summary:` line, run `<python>
 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <record> --usage <file> --ledger <file>` (`--usage`:
 `usage.py`'s output for this run's agents; `--ledger`: this run's PR comment bodies from the
 GitHub backend; both files outside every repository; add `--no-marker` only when this run wrote

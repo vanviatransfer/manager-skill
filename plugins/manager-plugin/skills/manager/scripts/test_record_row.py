@@ -105,6 +105,88 @@ class RecordRowTest(unittest.TestCase):
                                        "50000 |"))
         self.assertEqual(len(self.lines()), 4)
 
+    def audit_ledger(self, verdict):
+        path = os.path.join(self.tmp.name, "pr.txt")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("%sround 1: PASS (light check) at 0123abc; blockers: none\n\n"
+                     "**%sround 2: %s at 0fedcba; blockers: %s**\n\n"
+                     "Run-end audit of 0001111..0fedcba (PRs #8, #9); lands nothing.\n"
+                     % (L, L, verdict, "none" if verdict == "PASS" else "B1 a defect"))
+        return path
+
+    def test_run_end_audit_line_is_no_phase_verdict(self):
+        for verdict in ("PASS", "CHANGES REQUIRED"):
+            if os.path.exists(self.record):
+                os.remove(self.record)
+            args = ["9", "--outcome", "landed", "--ledger", self.audit_ledger(verdict)]
+            code, out, err = self.run_row(*(args + ["--header", HEADER]))
+            self.assertEqual(code, 0, err)
+            self.assertIn("| 0 | unknown | 0 | PASS (light check) |", out)
+            code, out, err = self.run_row(*args)  # the run-close reconcile
+            self.assertEqual((code, len(self.lines())), (0, 4), err)
+            self.assertTrue(out.startswith("already recorded: 9 | "))
+            self.clean()
+        line = L + "round 2: PASS at 0fedcba; blockers: none Run-end audit of 0001111..0fedcba"
+        self.assertEqual(record_row.ledger_lines([line]), [])
+
+    def test_light_row_reconcile_without_options(self):
+        args = ["3", "--outcome", "landed", "--line",
+                L + "round 1: PASS (light check) at 0123abc; blockers: none"]
+        code, out, err = self.run_row(*(args + ["--header", HEADER]))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out, "appended: 3 | standard | unknown/none | 0 | unknown | 0 | "
+                              "PASS (light check) | none | none | none\n")
+        self.assertEqual(self.run_row(*args)[0], 0)
+        self.assertEqual(len(self.lines()), 4)
+        self.clean()
+
+    def test_idempotent_per_phase_and_outcome(self):
+        printf_row = ("4 | standard | sonnet/opus | 1 | unknown | unknown | PASS | none | none | "
+                      "none")
+        batched = ("5+6+7 | standard | sonnet/none | 0 | unknown | 0 | PASS (light check) | "
+                   "none | none | none")
+        with open(self.record, "w", encoding="utf-8") as fh:
+            fh.write("\n".join([HEADER] + list(record_check.COLUMNS) + [printf_row, batched])
+                     + "\n")
+        ledger = ["--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
+                  "--line", L + "round 2: PASS at 0456def; blockers: none"]
+        code, out, _ = self.run_row("4", "--outcome", "landed", *ledger)
+        self.assertEqual((code, out), (0, "already recorded: %s\n" % printf_row))
+        code, out, _ = self.run_row("6", "--outcome", "landed", *ledger)
+        self.assertEqual((code, out), (0, "already recorded: %s\n" % batched))
+        self.assertEqual(len(self.lines()), 5)
+        code, out, _ = self.run_row("4", "--outcome", "blocked", *ledger[:2])
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("appended: 4 | "))
+        self.assertEqual(len(self.lines()), 6)
+
+    def test_exit_codes(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as usage:
+            record_row.main([self.record, "1"])  # no --outcome
+        self.assertEqual(usage.exception.code, 2)
+        code, _, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, "--ledger",
+                                    os.path.join(self.tmp.name, "missing.txt"))
+        self.assertEqual(code, 3, err)
+        line = ["--line", L + "round 1: PASS at 0123abc; blockers: none", "--header", HEADER]
+        with open(self.record + ".lock", "w"):
+            pass
+        wait, record_row.LOCK_WAIT = record_row.LOCK_WAIT, 0.1
+        self.addCleanup(setattr, record_row, "LOCK_WAIT", wait)
+        code, _, err = self.run_row("1", "--outcome", "landed", *line)
+        self.assertEqual(code, 3)
+        self.assertIn("lock held", err)
+
+    def test_stale_lock_is_moved_aside(self):
+        lock = self.record + ".lock"
+        with open(lock, "w"):
+            pass
+        old = os.stat(lock).st_mtime - record_row.LOCK_STALE - 5
+        os.utime(lock, (old, old))
+        code, _, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, "--line",
+                                    L + "round 1: PASS at 0123abc; blockers: none")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(os.listdir(self.tmp.name), ["run.md"])
+
     def test_refuses_malformed_input(self):
         good = ["--header", HEADER, "--line", L + "round 1: PASS at 0123abc; blockers: none"]
         for extra in (["--line", L + "round 2: LGTM at 0123abc; blockers: none"],
@@ -161,6 +243,9 @@ class RecordRowTest(unittest.TestCase):
             rules = " ".join(fh.read().split())
         self.assertIn("scripts/record_row.py", rules)
         self.assertIn("A blocked phase's verdicts end with `blocked`", rules)
+        self.assertIn("post its `blocked:` ledger comment first, then run the helper", rules)
+        self.assertIn("every landed or blocked phase PR's row", rules)
+        self.assertIn("Exit 2: a usage error; exit 3: a file error", rules)
 
 
 if __name__ == "__main__":

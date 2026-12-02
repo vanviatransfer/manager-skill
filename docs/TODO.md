@@ -3182,17 +3182,24 @@ Adopted:
   review context `0` and model rev `none`; a clean integration follows its reviewers' verdicts)
   and options for what the ledger lacks (risk, models, contexts, blocker classes, skipped,
   fallback). It refuses (exit 1, nothing written) a drifted ledger line, a landed outcome whose
-  last verdict is not a pass, and any row `record_check.py`'s own rules would flag; a row for the
-  same phase with the same verdicts is not written twice; check and append run under a lock file
-  (`<record>.lock`, created exclusively, stale after 120 s) as one `O_APPEND` write. New format
+  last verdict is not a pass, and any row `record_check.py`'s own rules would flag. A phase and
+  outcome already recorded (outcome `blocked` when the verdicts end with `blocked`, else landed; a
+  batched `<a>+<b>` row holds each part) is not written twice, whatever its other fields, and this
+  lookup runs before any field check, so the no-option reconcile and a row written by `printf`
+  are safe. The run-end audit's round line (holding `Run-end audit of`, or followed by a line
+  starting with it) is no phase's verdict and is left out. Lookup and append run under a lock
+  file (`<record>.lock`, created exclusively, stale after 120 s: renamed to a unique name before
+  removal, put back when it is not the file judged stale) as one `O_APPEND` write. Exit 1:
+  refused; 2: usage (argparse); 3: a file error or a held lock. A light row without `--models`
+  gets `unknown/none`. New format
   points: a blocked phase's verdicts end with `blocked` (a blocked row and a later landed one of the
   same phase then never look alike), and a plan-only PR's row has the id `plan-<PR number>`.
   `run-record.md`, `dispatch.md` (**Parallel phases**) and SKILL.md step 5 point to it;
   `final-report.md` reconciles at run close: the helper runs for every landed or blocked phase PR
   in the ledger before the last `summary:` line, adding only missing rows. Tests:
   `test_record_row.py` (round trip through `record_check`, light, clean-integration, blocked then
-  landed and plan-only rows, idempotency, refusals, the note after a `summary:` line, 40 concurrent
-  appends).
+  landed and plan-only rows, idempotency per phase and outcome, refusals, the note after a
+  `summary:` line, 40 concurrent appends, both run-end audit verdicts, exit codes, a stale lock).
 - Parallel phases: after an integration by merge, fix commits are allowed when the full validation
   on the integrated tree fails (`brief-parallel.md`); they forfeit the **Clean integration**
   (`dispatch.md`: the first-parent count check fails, so a fresh review).
