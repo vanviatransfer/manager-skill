@@ -25,20 +25,21 @@ reviewed one; and by `refused-landing.md` for the **Landing-method offer**.
   project forbids force-pushes, or a fast-forward-only default the session can't push) → decide
   this before dispatching anything: the **Landing-method offer** first; without a yes, block that
   landing, record why, continue independent work.
-- **Landing-method offer.** When no integration is permitted (above), or the project's method
-  forces a rebase or fast-forward landing while force-pushing or rewriting PR branches is
-  forbidden or refused, and the repository allows squash merges (`squashMergeAllowed`): ask the
-  owner once, recommending: land by squash for this run; a stale candidate is integrated by
-  merging the default into the branch (same PR, no force-push), behind the same exact-SHA review
-  gate, because each rebase would otherwise need a new branch and PR. Never offer it when a rule
-  forbids squash merges or merge commits on PR branches. The owner's yes in this conversation is
-  the one exception to **Project rules win**'s different-merge-method ban (**Authority**). The
-  question never ends the turn: known at step 0, it joins the model-strategy gate; otherwise it
+- **Landing-method offer.** When no integration is permitted (above), or the project's method forces
+  a rebase or fast-forward landing while force-pushing or rewriting PR branches is forbidden or
+  refused, and the repository allows squash merges (`squashMergeAllowed`): ask the owner once,
+  recommending: land by squash for this run; a stale candidate is integrated by merging the default
+  into the branch (same PR, no force-push), behind the same exact-SHA review gate, because each
+  rebase would otherwise need a new branch and PR. Never offer it when an explicit rule forbids
+  squash merges or merge commits on PR branches (a fast-forward-only rule alone is not such a
+  prohibition). The owner's yes in this conversation is the one exception to **Project rules win**'s
+  different-merge-method ban (**Authority**). The question never ends the turn: known at step 0, it
+  joins the model-strategy gate (its landing line, `references/model-strategy.md`); otherwise it
   blocks only the affected landing while independent work goes on. Keep a working-notes line
   `Landing method: <method>; owner: "<words>"`; the `Integration method` field
   (`references/dispatch.md`) and the **Linear history** check follow that line. A yes → squash,
-  integration method merge, for this run only; never edit the project's rule files for it unless
-  the owner asks. A no, or no answer yet → as without the offer.
+  integration method merge, for this run only; never edit the project's rule files for it unless the
+  owner asks. A no, or no answer yet → as without the offer.
 - **Fast-forward-only landing.** A fast-forward-only project lands by its own rule, typically `git
   push origin <reviewed-sha>:refs/heads/<default>` without force (refused unless it is a
   fast-forward; a refusal because the default just moved is a race → back to 3, not a block).

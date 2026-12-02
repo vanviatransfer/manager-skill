@@ -3108,22 +3108,30 @@ commands; and the coordinator extended the owner's light-check list on its own j
 Adopted:
 - `landing.md` **Landing-method offer**: where no integration is permitted, or a rebase or
   fast-forward landing meets a forbidden or refused force-push, and squash merges are allowed, ask
-  the owner once (joins the model-strategy gate at step 0, else blocks only that landing):
-  squash for this run, a stale candidate integrated by merge in the same PR. Never offered where a
-  rule forbids squash merges or merge commits on PR branches; `Landing method:` notes line; the
-  project's rule files stay unedited. SKILL.md's merge-method ban names the owner's yes as the
-  exception; `refused-landing.md` points to the offer.
+  the owner once (joins the model-strategy gate at step 0 through a landing line in
+  `model-strategy.md` **Asking**, else blocks only that landing): squash for this run, a stale
+  candidate integrated by merge in the same PR. Never offered where an explicit rule (not a
+  fast-forward-only rule alone) forbids squash merges or merge commits on PR branches; `Landing
+  method:` notes line; the project's rule files stay unedited. SKILL.md's merge-method ban names the
+  owner's yes as the exception; `refused-landing.md` points to the offer. `establish-state.md` now
+  counts twelve `brief-*.md` files.
 - `dispatch.md` **Parallel phases** (owner-ordered, after a one-line cost note; needs a permitted
-  integration and more than one designated branch): at most 3 ready phases, own clone or worktree,
-  non-overlapping path lists in `Rulings`, `Parallel: yes` on both dispatches (new
-  `brief-parallel.md`: no plan edits, plan-row text in the report, one merge commit per
-  integration, a `conflicts:` line, `<code map> check` after it). A merged phase counts as done
-  for scheduling; its plan rows go into one plan-only PR per wave. Land order: least path overlap,
-  then smallest diff. **Clean integration**: one merge commit on the reviewed head with the
-  integrated default head as second parent, its tree equal to `git merge-tree --write-tree`
-  (git 2.38+; generated code-map pages excluded, a conflict only there allowed), validation green
-  at the new head → the coordinator's own check replaces the fresh review; ledger `PASS (clean
-  integration) at <new>; reviewed <old>`; the landing joins the light range.
+  integration and no single designated push branch; until the owner answers the cost note, the
+  sequential order continues): at most 3 ready phases, own clone or worktree, non-overlapping path
+  lists in `Rulings`, `Parallel: yes` on both dispatches (new `brief-parallel.md`: no plan edits,
+  plan-row text in the report, one `git merge --no-ff --no-commit` commit per `Integrate ... by
+  merge` (rebase integrations follow `brief-integration.md`), a `conflicts:` line, `<code map>
+  check` after it). A merged phase counts as done for scheduling; its plan rows go into one
+  plan-only PR per wave. Land order: least path overlap, then smallest diff. **Clean integration**
+  (merge integrations only): one merge commit on the reviewed head (`git rev-list --first-parent
+  --count <reviewed>..<new>` = 1) with the integrated default head as second parent, its tree equal
+  to `git merge-tree --write-tree` (git 2.38+; generated code-map pages excluded, a conflict only
+  there allowed), validation green at the new head → the coordinator's own check replaces the fresh
+  review; ledger `PASS (clean integration) at <new>; reviewed <old>` plus the `Light check: ...;
+  light range base <sha>` line; landing pinned to `<new>`; the landing joins the light range, and
+  the resume scan in `establish-state.md` treats `PASS (clean integration)` like `PASS (light
+  check)`. `scripts/record_check.py` accepts the new ledger line; `run-record.md` says what such a
+  phase row's `rounds` and `verdicts` hold.
 - `dispatch.md` **Thin coordinator**: the loop's own checks stay with the coordinator; validation,
   test runs, integrations, debugging and investigation always go to an agent; capped output;
   researcher for side questions; one holder at a time for a stack only the owner or coordinator
@@ -3155,5 +3163,6 @@ rebuilt from the transcript" and "the plugin's tool-restricted subagents" droppe
 `brief-plan-read.md`; the implementer's **Handoff** template moved to `brief-handoff.md`; the
 reviewer's map-path wording shortened.
 
-Open: whether generated code-map pages should leave the parallel phase PRs too (today each phase
-rebuilds them, as the reviewer's `<code map> check` and the commit check require).
+Decided (owner): generated code-map pages stay in the parallel phase PRs: each phase rebuilds
+them (as the reviewer's `<code map> check` and the commit check require), and a map-only conflict
+is handled by the Clean-integration exclusion.

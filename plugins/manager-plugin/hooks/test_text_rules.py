@@ -331,14 +331,19 @@ class Release0953Test(unittest.TestCase):
         landing = self.texts["landing.md"]
         for needle in ("**Landing-method offer.**", "(`squashMergeAllowed`)",
                        "because each rebase would otherwise need a new branch and PR",
-                       "Never offer it when a rule forbids squash merges or merge commits on PR "
-                       "branches.", "The question never ends the turn",
+                       "Never offer it when an explicit rule forbids squash merges or merge "
+                       "commits on PR branches (a fast-forward-only rule alone is not such a "
+                       "prohibition).", "(its landing line, `references/model-strategy.md`)",
+                       "The question never ends the turn",
                        "`Landing method: <method>; owner: \"<words>\"`",
                        "for this run only; never edit the project's rule files for it unless the "
                        "owner asks"):
             self.assertIn(needle, landing)
         self.assertIn("a different merge method (except the owner's yes to "
                       "`references/landing.md`'s offer)", self.texts["SKILL.md"])
+        self.assertIn("the landing line when step 0 already shows the **Landing-method offer**'s "
+                      "conditions: read it in `references/landing.md`",
+                      self.texts["model-strategy.md"])
         self.assertIn("the **Landing-method offer** (`references/landing.md`) before blocking",
                       self.texts["refused-landing.md"])
 
@@ -355,13 +360,18 @@ class Release0953Test(unittest.TestCase):
                        "Generated code-map pages stay in the phase PRs.",
                        "Write each run-record line in the same turn as that landing's ledger "
                        "comment.", "least path overlap with the other open phases first, then "
-                       "the smallest diff", "tell the owner they run sequentially"):
+                       "the smallest diff", "tell the owner they run sequentially",
+                       "and no single designated push branch",
+                       "Until the owner answers, the sequential order continues."):
             self.assertIn(needle, dispatch)
         for brief in ("implementer-brief.md", "reviewer-brief.md"):
             self.assertIn("- `Parallel: yes` → `brief-parallel.md`.", self.texts[brief])
             self.assertIn("Parallel: <yes; parallel phase only>", self.texts[brief])
         parallel = self.texts["brief-parallel.md"]
-        for needle in ("Leave the living plan untouched", "`git merge --no-commit <default-head>`",
+        for needle in ("Leave the living plan untouched",
+                       "`git merge --no-ff --no-commit <default-head>`",
+                       "An `Integrate ... by merge` message (any other method: "
+                       "`brief-integration.md` alone)",
                        "`conflicts: none | code-map pages only | <files>`",
                        "any plan edit is an out-of-scope blocker"):
             self.assertIn(needle, parallel)
@@ -370,7 +380,10 @@ class Release0953Test(unittest.TestCase):
 
     def test_clean_integration_check(self):
         dispatch = self.texts["dispatch.md"]
-        for needle in ("`git rev-list --count <reviewed>..<new>` is 1",
+        for needle in ("`git rev-list --first-parent --count <reviewed>..<new>` is 1",
+                       "merge integrations only: a rebase integration always gets a fresh review",
+                       "`Light check: validation implementer; light range base <sha>` (the base "
+                       "as for a light check)", "land as in 4a, pinned to `<new>`",
                        "`git rev-list --parents -n 1 <new>` gives `<new> <reviewed> "
                        "<default-head>`", "git 2.38 or later",
                        "`git merge-tree --write-tree --name-only <default-head> <reviewed>` exits "
@@ -382,6 +395,13 @@ class Release0953Test(unittest.TestCase):
         self.assertIn("(or a **Clean integration**)", self.texts["SKILL.md"])
         self.assertIn("a fresh review (parallel phases: **Clean integration**",
                       self.texts["SKILL.md"])
+        self.assertIn("with the same `Light check: ...; light range base <sha>` line",
+                      self.texts["review-round.md"])
+
+    def test_brief_file_count(self):
+        briefs = [name for name in self.texts if name.startswith("brief-")]
+        self.assertEqual(len(briefs), 12)
+        self.assertIn("the twelve `brief-*.md` files", self.texts["establish-state.md"])
 
     def test_thin_coordinator(self):
         dispatch = self.texts["dispatch.md"]

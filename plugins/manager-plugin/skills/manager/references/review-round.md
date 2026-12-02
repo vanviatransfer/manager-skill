@@ -114,8 +114,8 @@ decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <
 A light check posts `review-ledger <run-id> round <k>: PASS (light check) at <candidate sha>;
 blockers: none`, `<k>` counted the same way (normally 1; never `round 0`). A clean integration
 (`references/dispatch.md`) posts `PASS (clean integration) at <new>; reviewed <reviewed>;
-blockers: none` after its `INTEGRATE` line, and its landing joins the **Light range** like a
-light-checked PR's.
+blockers: none` after its `INTEGRATE` line, with the same `Light check: ...; light range base
+<sha>` line, and its landing joins the **Light range** like a light-checked PR's.
 
 Non-blocking notes go to the next relevant phase's brief (lean notes only
 to a phase whose scope covers that file) or the plan's notes; never a fix round of their own.

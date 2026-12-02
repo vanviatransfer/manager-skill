@@ -12,12 +12,13 @@ others, each in its own clone or worktree, and lands without touching the plan.
   and any change-log line you would have written) under `Changes` in the report; the
   orchestrator lands it in a plan-only PR after the phase lands. Generated code-map pages still
   ride your PR (step 5's `<code map> build`).
-- An `Integrate` message: by merge only, as exactly one merge commit on top of the reviewed head,
-  nothing after it: `git merge --no-commit <default-head>`; with a `Code map` command, then run
-  `<code map> build` and stage its pages (a conflict only in those pages is resolved that way); a
-  conflict elsewhere → resolve it within scope as `brief-integration.md` says; then `git commit`
-  and push. Report `conflicts: none | code-map pages only | <files>` under `Changes`, and with a
-  `Code map` command run `<code map> check` at the new head and list it under `Validation`.
+- An `Integrate ... by merge` message (any other method: `brief-integration.md` alone): exactly
+  one merge commit on top of the reviewed head, nothing after it: `git merge --no-ff --no-commit
+  <default-head>`; with a `Code map` command, then run `<code map> build` and stage its pages (a
+  conflict only in those pages is resolved that way); a conflict elsewhere → resolve it within
+  scope as `brief-integration.md` says; then `git commit` and push. Report `conflicts: none |
+  code-map pages only | <files>` under `Changes`, and with a `Code map` command run `<code map>
+  check` at the new head and list it under `Validation`.
 
 **Reviewer.** The PR leaves the living plan untouched: any plan edit is an out-of-scope blocker,
 and a missing `done` status line is neither a blocker nor a note. A change outside the paths the

@@ -46,7 +46,10 @@ implementer's, joined by `+`); `review context per round` is each round's review
 integers (`193000`, not `193k`) or `unknown` (never `?`); `rounds` counts the phase's reviews;
 verdicts in full (`PASS WITH NOTES`). A phase landed on a light check (`references/review-round.md`)
 gets rounds `0`, verdicts `PASS (light check)`, review context `0` and model rev `none`
-(`<impl>/none`). A batched phase (`references/dispatch.md`) gets one line with id `<a>+<b>+<c>`,
+(`<impl>/none`). A phase landed on a clean integration (`references/dispatch.md`) keeps its
+reviews in `rounds` (the clean integration adds none) and gets `PASS (clean integration)` after its
+reviewers' verdicts (`PASS, PASS (clean integration)`); its review context lists only those
+reviews. A batched phase (`references/dispatch.md`) gets one line with id `<a>+<b>+<c>`,
 counted as 1 in `phases landed`. The run-end audit gets a `usage` line only: no phase line and no
 free-text row.
 

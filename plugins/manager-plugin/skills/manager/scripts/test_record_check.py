@@ -213,6 +213,35 @@ class RecordCheckTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual([line_no(line) for line in out], ["4", "5"])
 
+    def test_clean_integration_row_and_ledger(self):
+        """0.9.53: a clean integration posts `PASS (clean integration) at <new>; reviewed
+        <reviewed>; blockers: none`; the run-record row keeps its reviews in `rounds` and adds the
+        verdict after theirs."""
+        row = ("6 | standard | sonnet/opus | 1 | 60000 | 70000 | PASS, PASS (clean integration) | "
+               "none | none | none")
+        record = GOOD.replace(USAGE % ("orchestrator", "main"),
+                              row + "\n" + USAGE % ("orchestrator", "main"))
+        self.assertIn(row, record)
+        self.assertEqual(self.rules(record), (0, []))
+        with open(os.path.join(REFS, "run-record.md"), encoding="utf-8") as fh:
+            rules = " ".join(fh.read().split())
+        self.assertIn("A phase landed on a clean integration (`references/dispatch.md`) keeps its "
+                      "reviews in `rounds` (the clean integration adds none)", rules)
+        ledger = self.write("c.txt", "\n".join([
+            "review-ledger R2026-01-01-0900 round 2: INTEGRATE at 0123abc; blockers: none",
+            "review-ledger R2026-01-01-0900 round 3: PASS (clean integration) at 89abcdef; "
+            "reviewed 0123abc; blockers: none",
+            "Light check: validation implementer; light range base 4567abc",
+            "review-ledger R2026-01-01-0900 round 4: PASS (clean integration) at 89abcdef; "
+            "blockers: none",  # no reviewed sha
+            "review-ledger R2026-01-01-0900 round 5: PASS (clean integration) at 89abcdef; "
+            "reviewed HEAD; blockers: none",  # not a sha
+            "review-ledger R2026-01-01-0900 PASS (clean integration) at 89abcdef; reviewed "
+            "0123abc; blockers: none"]) + "\n")  # no round
+        code, out = self.run_check(self.write("r.md", GOOD), "--ledger", ledger)
+        self.assertEqual(code, 1)
+        self.assertEqual([line_no(line) for line in out], ["4", "5", "6"])
+
     def test_unrun_audit_ledger_form(self):
         """0.9.44: a run-end audit whose validation was not run posts `<verdict> (validation not
         run)`, never a plain verdict; the check accepts that form and no other suffix."""

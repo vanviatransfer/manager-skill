@@ -141,11 +141,12 @@ its phases. Name the merge in the phase report to the owner. Its run-record line
 ## Parallel phases, thin coordinator
 
 **Parallel phases** (the exception to **Sequential phases**; only when the owner asks for them).
-They need a permitted integration (**Integration method** not none) and more than a single
-designated push branch; without either, tell the owner they run sequentially. Otherwise first tell
-the owner in one line that parallel phases shorten wall-clock time but cost more tokens, since each
-landing makes the other open phases integrate again; go on only on a yes, kept as a working-notes
-line `Parallel phases: <ids>; owner: "<words>"`. Then, per wave:
+They need a permitted integration (**Integration method** not none) and no single designated
+push branch; otherwise tell the owner they run sequentially. If both hold, first tell the owner in
+one line that parallel phases shorten wall-clock time but cost more tokens, since each landing
+makes the other open phases integrate again; go on only on a yes, kept as a working-notes line
+`Parallel phases: <ids>; owner: "<words>"`. Until the owner answers, the sequential order
+continues. Then, per wave:
 - At most 3 ready phases at once, each in its own clone or worktree, never the shared checkout (a
   worktree: the briefs' `brief-worktrees.md` rules), each dispatch's `Project` naming it. Each
   dispatch's `Rulings` list the paths the phase expects to touch; phases whose paths overlap run
@@ -167,10 +168,11 @@ line `Parallel phases: <ids>; owner: "<words>"`. Then, per wave:
 - Each landing makes the other open phases stale: the same implementer integrates each (4a step 3,
   **Integration method**), with its own `INTEGRATE` ledger line, counted under **Brakes**.
 
-**Clean integration** (parallel phases only). After such an integration by merge, your own check
-replaces the fresh review when all hold (any miss or doubt → a fresh review, as in 4a step 3):
-- `git rev-list --count <reviewed>..<new>` is 1, and `git rev-list --parents -n 1 <new>` gives
-  `<new> <reviewed> <default-head>` (the default head the implementer integrated);
+**Clean integration** (parallel phases, merge integrations only: a rebase integration always gets
+a fresh review). After such an integration by merge, your own check replaces the fresh review when
+all hold (any miss or doubt → a fresh review, as in 4a step 3):
+- `git rev-list --first-parent --count <reviewed>..<new>` is 1, and `git rev-list --parents -n 1
+  <new>` gives `<new> <reviewed> <default-head>` (the default head the implementer integrated);
 - git 2.38 or later (`git merge-tree --write-tree` exists; else a fresh review): `git merge-tree
   --write-tree --name-only <default-head> <reviewed>` exits 0 and its first line equals `git
   rev-parse <new>^{tree}`. With a `Code map` command, compare instead with `git diff --quiet
@@ -181,7 +183,9 @@ replaces the fresh review when all hold (any miss or doubt → a fresh review, a
   `Code map` command, `<code map> check` among them), as for the light gate.
 
 Post the `INTEGRATE` line, then `review-ledger <run-id> round <k>: PASS (clean integration) at
-<new>; reviewed <reviewed>; blockers: none`, and land as in 4a. The landed change joins the **Light
+<new>; reviewed <reviewed>; blockers: none` with one more line in the same comment: `Light check:
+validation implementer; light range base <sha>` (the base as for a light check), and land as in
+4a, pinned to `<new>` (it stands for the reviewed SHA). The landed change joins the **Light
 range** (`references/review-round.md`), so the next full review or the run-end audit covers it.
 
 **Thin coordinator.** You run the loop's own checks yourself: verify-candidate, the light gate, the
