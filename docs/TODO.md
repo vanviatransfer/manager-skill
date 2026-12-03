@@ -60,6 +60,22 @@
   training (where the cited rules' evidence is fixed by superseding rows), not as a bulk step;
   `--migrate` prints how many notes become problems before writing, and refuses without
   `--force` when any would.
+- Also observed: many lessons cite only a project decision record or a handoff section (no
+  record row, no verbatim owner quote), so migration cannot fix them without the owner
+  re-confirming each one. Decide whether a decision record that holds the owner's words counts
+  as evidence, and say in the skill how such lessons are re-confirmed (one lesson at a time,
+  the owner's answer as the quote; never a bulk "all valid").
+
+### Start-context line missing when the session opens above the repository — next version
+
+- Observed: the `agent-paths` SessionStart hook printed nothing; the session's working folder
+  was the parent of the repository (its scratchpad path named the home folder). `scan_guard.py
+  start` finds the repository only upward from the cwd, so it found none and stayed silent; the
+  session then listed folders to find the plugin scripts. Inferred from the code and the path,
+  not reproduced on that machine.
+- Proposal: when no repository is found upward, look one level down for repositories that use
+  the plugin (bounded, no recursion); one: print its line; several: name each, at most a few.
+  Test with a cwd above one and above two marked repositories.
 
 ## Done
 
