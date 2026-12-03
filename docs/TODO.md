@@ -23,8 +23,10 @@
 ### Context budget vs the owner's auto-compact window — decide after the next retro
 
 - Observed by the owner: after a compaction the orchestrator starts at about 80k tokens; the
-  owner's auto-compact window has been 300k. A lower window (about 150k) was proposed to cut the
-  per-request re-read (estimate: average context about 190k -> 115k); not measured.
+  owner's auto-compact window was 300k and is now 200k. A lower window (about 150k) was proposed
+  to cut the per-request re-read (estimate: average context about 190k -> 115k); not measured.
+  At 200k, auto-compact (window minus its buffer) may fire before the hook's floor + 100k: check
+  whether the hook line ever appears, and lower `GROWTH_RUN` (about 80k) if it never does.
 - The plugin's hook is already relative (item 68): floor after the last compaction or first
   dispatch + `GROWTH_RUN` 100,000. Check on the next run whether that growth fits the observed
   floor and the owner's window, and whether the floor itself can drop (fixed load: CLI about 47k,
@@ -33,6 +35,31 @@
   compactions and hook lines, the orchestrator's average context per request (`usage.py
   --prefix`), and any state lost after a compaction. Then decide `GROWTH_RUN` and the advice on
   the auto-compact window.
+
+### Code map `calls` for JavaScript and TypeScript — next version after the retro
+
+- Observed in a Node project: `calls <name>` resolves Python only, and for a JavaScript or
+  TypeScript function it prints `definitions: none found` although the map lists the definition
+  (only the `text:` line hints at it). `explore` works there (source with an approximate end) but
+  prints `callers: not resolved for JavaScript`.
+- Small part (S): for JavaScript and TypeScript, `calls` lists the map's definitions and the text
+  occurrences, as it does for C and C++, so it no longer says `none found`.
+- Main part (M-L, standard library only, line patterns, no parser): resolve callers through
+  `import { f } from './x'` (also `as`), default imports, `import * as m` then `m.f()`,
+  `require`, same-file calls and re-exports (`export { f } from`, `export *`), using the map's
+  existing JS/TS import resolution; everything else (dynamic imports, method calls on unknown
+  objects, JSX, template strings) under `possible:`. `explore` then shows those callers.
+- Not in scope: tree-sitter, the TypeScript compiler or any Node dependency.
+
+### Self-training lessons migration on a mature table — next version after the retro
+
+- Observed: `check --migrate` on three skills with 93 lessons turned their "no verifier outcome"
+  notes into 77 problems (`check` exit 1), as `references/lessons-format.md` says. A session told
+  to "migrate and keep `check` at exit 0" could not do both and rightly stopped.
+- Proposal: say plainly in SKILL.md and lessons-format.md to migrate a skill at its own next
+  training (where the cited rules' evidence is fixed by superseding rows), not as a bulk step;
+  `--migrate` prints how many notes become problems before writing, and refuses without
+  `--force` when any would.
 
 ## Done
 
