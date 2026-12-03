@@ -20,6 +20,20 @@
 - Sources: InfoQ and MarkTechPost coverage (November 2026); check the official Claude Code docs
   before acting.
 
+### Context budget vs the owner's auto-compact window — decide after the next retro
+
+- Observed by the owner: after a compaction the orchestrator starts at about 80k tokens; the
+  owner's auto-compact window has been 300k. A lower window (about 150k) was proposed to cut the
+  per-request re-read (estimate: average context about 190k -> 115k); not measured.
+- The plugin's hook is already relative (item 68): floor after the last compaction or first
+  dispatch + `GROWTH_RUN` 100,000. Check on the next run whether that growth fits the observed
+  floor and the owner's window, and whether the floor itself can drop (fixed load: CLI about 47k,
+  Desktop about 60k; unused MCP connectors add tool definitions to every request).
+- To measure from the next retro bundle: post-compaction floor per compaction, number of
+  compactions and hook lines, the orchestrator's average context per request (`usage.py
+  --prefix`), and any state lost after a compaction. Then decide `GROWTH_RUN` and the advice on
+  the auto-compact window.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
