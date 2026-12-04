@@ -12,8 +12,10 @@ record prints nothing and exits 0; a file that can't be read exits 2 with a mess
 The rules, by name:
 - free-text: a line that is none of the header (`# <repo> <run-id> · plugin <version> · model
   strategy: <strategy>`), the two column lines, a phase line (10 fields between ` | `), a `usage`
-  line (14 fields, as `usage.py` prints them) or a `summary:` line. Blank lines are not counted.
-- header, columns: the header missing from the first line; a column line missing.
+  line (16 fields, as `usage.py` prints them; 14, without `large results` and `bash 12k-30k`, as
+  before plugin 0.9.57) or a `summary:` line. Blank lines are not counted.
+- header, columns: the header missing from the first line; a column line missing (the `usage`
+  one in either form).
 - integer: a number field that is not an integer or `unknown` (`193k`, `~150000`, `?`, `1.5`):
   a phase line's `impl context` (parts joined by `+`) and `review context per round` (one
   value per round; parts split at `+`, `,`, `/`, `;` or spaces); an empty part (`150000 +`,
@@ -54,7 +56,9 @@ COLUMNS = (
     "phase | risk | model impl/rev | rounds | impl context | review context per round | "
     "verdicts | blocker classes | skipped (when:) | fallback",
     "usage | agent | role | model | requests | input | cache read | cache write 5m | "
-    "cache write 1h | output | context at return | warm resumes | cold resumes | seconds")
+    "cache write 1h | output | context at return | warm resumes | cold resumes | seconds | "
+    "large results | bash 12k-30k")
+OLD_USAGE = COLUMNS[1].rsplit(" | ", 2)[0]  # a record started before plugin 0.9.57
 HEADER = re.compile(r"# \S+ \S+ · plugin \S+ · model strategy: .+$")
 NUMBER = re.compile(r"(?:\d+|unknown)$")
 TAG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -69,7 +73,7 @@ LEDGER = re.compile(r"review-ledger \S+ (?:round \d+: (?:(?:(?:PASS|PASS WITH NO
                     r"REQUIRED)(?: \(validation not run\))?|INTEGRATE|PASS \(light check\)) at "
                     r"[0-9a-f]{7,40}|PASS \(clean integration\) at [0-9a-f]{7,40}; reviewed "
                     r"[0-9a-f]{7,40}); blockers: \S.*?(?:; same)?|blocked: \S.*)$")
-PHASE_FIELDS, USAGE_FIELDS = 10, 14
+PHASE_FIELDS, USAGE_FIELDS = 10, (16, 14)
 
 
 def fields(line):
@@ -89,10 +93,11 @@ def check_record(lines, no_marker=False):
     if not lines or not HEADER.match(lines[0]):
         found.append((1, "header", lines[0] if lines else ""))
     for column in COLUMNS:
-        if column not in lines:
+        if column not in lines and (column != COLUMNS[1] or OLD_USAGE not in lines):
             found.append((1, "columns", "missing: " + column.split(" | ")[0] + " | ..."))
     for number, line in enumerate(lines, 1):
-        if not line.strip() or line in COLUMNS or (number == 1 and HEADER.match(line)):
+        if not line.strip() or line in COLUMNS + (OLD_USAGE,) \
+                or (number == 1 and HEADER.match(line)):
             continue
         parts = fields(line)
         if line.startswith("summary:"):
@@ -100,7 +105,7 @@ def check_record(lines, no_marker=False):
             if not SUMMARY.match(line):
                 bad = SUMMARY_BAD.search(line)
                 found.append((number, "integer" if bad else "summary-format", line))
-        elif parts[0] == "usage" and len(parts) == USAGE_FIELDS:
+        elif parts[0] == "usage" and len(parts) in USAGE_FIELDS:
             agents.add(parts[1])
             for value in parts[4:]:
                 if not NUMBER.match(value):
@@ -132,9 +137,9 @@ def check_usage(lines, agents):
     found = []
     for number, line in enumerate(lines, 1):
         parts = fields(line)
-        if parts == fields(COLUMNS[1]):
+        if parts in (fields(COLUMNS[1]), fields(OLD_USAGE)):
             continue
-        if parts[0] == "usage" and len(parts) == USAGE_FIELDS and parts[1] not in agents:
+        if parts[0] == "usage" and len(parts) in USAGE_FIELDS and parts[1] not in agents:
             found.append((number, "missing-agent", line))
     return found
 

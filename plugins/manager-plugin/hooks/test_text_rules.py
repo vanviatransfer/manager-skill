@@ -512,8 +512,9 @@ class ReviewerShortReturnTest(unittest.TestCase):
                       "with a quoted delimiter, `<<'EOF'`, so nothing in it expands; replacing "
                       "it; your only write besides validation), then answer only this; none, or "
                       "the write fails: the full review instead.", brief)
-        self.assertIn("Never open another review file (in its folder or elsewhere): read only "
-                      "what this brief names.", brief)
+        self.assertIn("Never open another review file: read no review file this brief does not "
+                      "name.", brief)
+        self.assertNotIn("read only what this brief names", brief)  # 0.9.57: reads stay open
         self.assertIn("one Bash heredoc with a quoted delimiter, `<<'EOF'`",
                       self.texts["brief-review-format.md"])
         short = brief[brief.index("**Answer**"):]

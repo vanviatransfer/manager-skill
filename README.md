@@ -241,6 +241,22 @@ line counting the gaps over an hour by context band (under 40,000, to 100,000, t
 A transcript that can't be read gives `unknown` (the `large` line only with `--tools`). Counts
 only, never inputs or paths.
 
+Since 0.9.57 every `usage` line, the run record's included, ends with two counts: `large
+results` (tool results over 8,000 characters) and `bash 12k-30k`, and the retro sums them per
+role and run. Records written before stay valid. For sessions outside manager runs, `usage.py
+--all` summarizes every transcript changed in the last 30 days (`--days N`): large results for
+the main conversations and by subagent type, and with `--gaps MIN` the gaps over an hour by
+context band, their warm and cold resumes and the cache tokens written again. It prints counts
+only, no session ids, paths or names, so the output can be pasted:
+
+```
+python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
+all sessions | days 30 | sessions 12 | subagents 85 | skipped 1 | gaps of 3600 or more 9
+large all | main | results 30 | chars 371825 | Bash:30:371825 | bash 12000-30000 13
+...
+gaps over 3600 | under 40000 0 | 40000-100000 2 | 100000-200000 5 | 200000 and over 2
+```
+
 Two things learn from the record:
 
 - **Within a project:** when reviewers find the same class of defect in two phases, the manager

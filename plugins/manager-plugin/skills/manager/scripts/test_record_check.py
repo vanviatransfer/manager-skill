@@ -13,7 +13,8 @@ import record_check
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFS = os.path.join(HERE, "..", "references")
-USAGE = ("usage | %s | %s | sonnet | 12 | 100 | 2000 | 300 | 0 | 50 | 45000 | 0 | 1 | 600")
+USAGE = ("usage | %s | %s | sonnet | 12 | 100 | 2000 | 300 | 0 | 50 | 45000 | 0 | 1 | 600 | 3 | 1")
+OLD = USAGE.rsplit(" | ", 2)[0]  # a line written before plugin 0.9.57
 GOOD = "\n".join([
     "# shop R2026-01-01-0900 · plugin 0.9.31 · model strategy: balanced",
     record_check.COLUMNS[0],
@@ -140,6 +141,34 @@ class RecordCheckTest(unittest.TestCase):
         lines = GOOD.splitlines()
         self.assertEqual(self.rules("\n".join(lines[1:]) + "\n"), (1, ["header"]))
         self.assertEqual(self.rules("\n".join(lines[:2] + lines[3:]) + "\n"), (1, ["columns"]))
+
+    def test_large_counts_in_usage_lines(self):
+        """Plugin 0.9.57: `large results` and `bash 12k-30k` end the `usage` line; a record
+        written before, its column line and its 14-field lines, still passes."""
+        self.assertEqual(record_check.COLUMNS[1].split(" | ")[-3:],
+                         ["seconds", "large results", "bash 12k-30k"])
+        old = GOOD.replace(record_check.COLUMNS[1], record_check.OLD_USAGE)
+        for line in set(USAGE % (a, b) for a, b in (
+                ("a1b2", "manager-plugin:implementer"), ("c3d4", "manager-plugin:reviewer"),
+                ("orchestrator", "main"))):
+            old = old.replace(line, line.rsplit(" | ", 2)[0])
+        self.assertNotIn(" | 3 | 1\n", old)
+        self.assertEqual(self.rules(old), (0, []))
+        mixed = GOOD.replace(USAGE % ("c3d4", "manager-plugin:reviewer"),
+                             OLD % ("c3d4", "manager-plugin:reviewer"))
+        self.assertEqual(self.rules(mixed), (0, []))
+        for bad, rule in ((" | 3 | 1\n", " | 3k | 1\n"), (" | 3 | 1\n", " | 3 | ~1\n")):
+            text = GOOD.replace(USAGE % ("orchestrator", "main") + "\n",
+                                (USAGE % ("orchestrator", "main") + "\n").replace(bad, rule))
+            self.assertEqual(self.rules(text), (1, ["integer"]), rule)
+        fifteen = GOOD.replace(USAGE % ("c3d4", "manager-plugin:reviewer"),
+                               USAGE % ("c3d4", "manager-plugin:reviewer") + " | 0")
+        self.assertEqual(self.rules(fifteen), (1, ["free-text"]))
+        usage = self.write("u.txt", "\n".join([
+            record_check.OLD_USAGE, record_check.COLUMNS[1], OLD % ("orchestrator", "main"),
+            OLD % ("e5f6", "x"), USAGE % ("a1b2", "y")]) + "\n")
+        code, out = self.run_check(self.write("r.md", GOOD), "--usage", usage)
+        self.assertEqual((code, [line_no(line) for line in out]), (1, ["4"]))
 
     def test_agents_missing_from_the_record(self):
         usage = self.write("u.txt", "\n".join([

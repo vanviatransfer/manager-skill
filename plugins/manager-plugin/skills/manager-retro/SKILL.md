@@ -102,7 +102,8 @@ manager's rotation thresholds: implementers' `warm resumes` and `cold resumes` a
 5 minutes makes the next fix round's resume cold. A subagent's resume counts hold only the
 requests a message to it started, never a wait on a long tool call; the orchestrator's hold
 its waits for subagents and long commands too, so don't compare the two. Re-tune those
-thresholds from these figures, not from context sizes alone.
+thresholds from these figures, not from context sizes alone. Sum `large results` and `bash
+12k-30k` (0.9.57 on) per role and run: evidence for the spill-hook entry in `docs/TODO.md`.
 
 ## 3. Propose (at most three)
 

@@ -48,7 +48,7 @@ only when the title does not settle it). Format:
 ```
 # <repo> <run-id> · plugin <version> · model strategy: <strategy>
 phase | risk | model impl/rev | rounds | impl context | review context per round | verdicts | blocker classes | skipped (when:) | fallback
-usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h | output | context at return | warm resumes | cold resumes | seconds
+usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h | output | context at return | warm resumes | cold resumes | seconds | large results | bash 12k-30k
 <one line per phase; contexts from the Agent tool's usage output (`subagent_tokens`), else unknown>
 <`usage` lines, as `scripts/usage.py` prints them (Usage lines, below)>
 summary: phases landed <n>, blocked <n>; context impl <n> (+<k> unknown) | unknown, review <n> (+<k> unknown) | unknown; compactions <n>; owner questions <n>
@@ -116,5 +116,7 @@ and the context was written again, warm when it was read; a compaction's first r
 subagent's are only those a message to it started (a resume): a request that follows a tool call is
 none, however long the call took. Yours count those too (a wait for a subagent, a long command),
 beside the owner's prompts. `seconds` runs from the agent's first record to its last (yours: from
-the marker's time): a reviewer's is how long the review took. `unknown` marks what the transcripts
-don't show.
+the marker's time): a reviewer's is how long the review took. `large results` counts the tool
+results over 8,000 characters, `bash 12k-30k` the Bash results of 12,000 to 30,000 characters
+(the band an output-spilling hook would catch); a line written before plugin 0.9.57 has neither,
+and both still pass. `unknown` marks what the transcripts don't show.

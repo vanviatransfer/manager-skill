@@ -4,6 +4,7 @@
 Usage:
   usage.py SESSION_ID [AGENT[=MODEL] ...] [--since WHEN] [--streaks] [--tools] [--prefix]
           [--after-green] [--gaps MIN]
+  usage.py --all [--gaps MIN] [--days N] [--since WHEN]
 
 Prints one line for the session's main conversation (`orchestrator`) and one per subagent, oldest
 first; with AGENT names (`orchestrator`, or a subagent's id as the Agent tool returns it) only
@@ -22,7 +23,8 @@ run marker: the run, not the whole session) or an ISO 8601 time; the first reque
 then no resume. Each line, with ` | ` between its fields:
 
   usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h |
-  output | context at return | warm resumes | cold resumes | seconds
+  output | context at return | warm resumes | cold resumes | seconds | large results |
+  bash 12k-30k
 
 - agent: `orchestrator` or the subagent's id; role: `main`, or the subagent's type from its
   `.meta.json`; model: the last request's (and `!=MODEL`, above).
@@ -45,6 +47,9 @@ then no resume. Each line, with ` | ` between its fields:
   compaction (a `compact_boundary` record between the two) is not counted.
 - seconds: from the transcript's first record to its last (a reviewer's: how long the review
   took; a resumed agent's includes the waits between its rounds).
+- large results, bash 12k-30k (since plugin 0.9.57; a line written before has neither): the
+  tool results over 8,000 characters, all tools, and the Bash results of 12,000 to 30,000
+  characters, counted as for the `large` line (below; the same code).
 
 With `--streaks`, each `usage` line is followed by one more (off by default):
 
@@ -280,9 +285,9 @@ With `--after-green`, after them (off by default):
   '...'`, `find -exec sed -i`, `git checkout`, `git restore`, `rm`).
 
 Since plugin 0.9.56, with no AGENT named (the whole session) or with `--tools`, an agent with a
-tool result over 8,000 characters gets one more line (none otherwise, so the lines the manager's
-run record takes, which name their agents, stay as they were; with `--tools`, a transcript that
-can't be read gets the line with `unknown` values):
+tool result over 8,000 characters gets one more line (none otherwise: the run record's lines,
+which name their agents, carry only the counts, in the `usage` line's last two columns; with
+`--tools`, a transcript that can't be read gets the line with `unknown` values):
 
   large | agent | results | chars | tool:results:chars,... | bash 12000-30000
 
@@ -310,6 +315,29 @@ The order after each `usage` line: `streaks`, `errors`, the `tools` lines, the `
 `reads`, `map`, `waits`, `prefix`, `after green`, `large`, each only with its flag (`large` as
 above). `--since` bounds them all; each is `unknown` for a transcript that can't be read.
 
+With `--all` (since 0.9.57; no SESSION_ID or AGENT), only a summary over every main-session
+transcript (`projects/*/*.jsonl`, as above; its `isSidechain` records skipped) and every
+subagent transcript (`projects/*/*/subagents/agent-*.jsonl`) changed in the last N days
+(`--days`, default 30; by modification time). A file that can't be read, or a main one with no
+timed request, is skipped and counted. No session, path, name or content is printed (an MCP
+tool counts as `mcp`), so the lines can be pasted:
+
+  all sessions | days <N> | sessions <n> | subagents <n> | skipped <n>
+    [| gaps of MIN or more <n>]
+  large all | <group> | results <n> | chars <n> | tool:results:chars,... | bash 12000-30000 <n>
+  gaps over 3600 | under 40000 <n> | 40000-100000 <n> | 100000-200000 <n> | 200000 and over <n>
+  warm over 3600 | ... (the same bands)
+  cold over 3600 | ...
+  rewrite over 3600 | ...
+
+- large all: one line per group, `main` (the main conversations), then the subagents by type
+  (`.meta.json`; `manager-plugin:worker` is `worker`): `worker`, `implementer`, `researcher`,
+  `reviewer`, `other` (any other type, or none known); counted as the `large` line counts.
+- the `gaps` lines and the header's gap count only with `--gaps MIN`: the main conversations'
+  gaps as `--gaps` reads them. gaps over 3600: the gaps longer than an hour by context before;
+  warm, cold: the resumes after them, as for `gap` lines; rewrite: the resuming requests' cache
+  writes (1h and 5m) in tokens.
+
 A value that can't be read is `unknown`: every value of a missing transcript, the role without a
 `.meta.json`, the resumes and seconds of a transcript without timestamps.
 
@@ -322,7 +350,8 @@ skipped, and only the requests a transcript records are counted.
 Only the Python standard library is used (Python 3.8+). The files are only read; nothing is
 written but the lines on standard output, and nothing is sent anywhere. Exit status 0, whatever
 is missing (2 for a command line without a session id, with a `--since` that is neither, or
-with a `--gaps` that is no number of seconds).
+with a `--gaps` that is no number of seconds, an `--all` with a SESSION_ID, or a `--days` that
+is no number above 0).
 """
 import argparse
 import bisect
@@ -334,10 +363,11 @@ import posixpath
 import re
 import shlex
 import sys
+import time
 
 COLUMNS = ("agent", "role", "model", "requests", "input", "cache read", "cache write 5m",
            "cache write 1h", "output", "context at return", "warm resumes", "cold resumes",
-           "seconds")
+           "seconds", "large results", "bash 12k-30k")
 FIELDS = ("model", "requests", "input", "read", "write_5m", "write_1h", "output", "context",
           "warm", "cold", "seconds")
 GAP = 60  # seconds after the previous request's end from which the next one counts as a resume
@@ -381,14 +411,15 @@ def answer(record):
         isinstance(part, dict) and part.get("type") == "tool_result" for part in content)
 
 
-def read(paths, since=None, waits=True, gaps=None):
+def read(paths, since=None, waits=True, gaps=None, sidechains=True):
     """The totals of one conversation's transcript files: a dict with the keys of FIELDS and
     `start`, the time of the first record (None: unknown), or None when no file can be read.
     With `since`, a time in seconds, only the records stamped at or after it count. Without
     `waits`, a request that a tool result started is no resume. A `gaps` list gets one dict per
     request sent after an earlier one (`--gaps`): `start` (the earlier one's end), `seconds`,
     `context` (the earlier one's, as `context at return` counts it), `read`, `write_1h`,
-    `write_5m`, `cold` (as for resumes) and `compacted` (a compaction in between)."""
+    `write_5m`, `cold` (as for resumes) and `compacted` (a compaction in between). Without
+    `sidechains`, a record marked `isSidechain` (a subagent's, in an older main file) is skipped."""
     requests = {}  # message id -> [time of its first record, of its last, model, usage]
     models = set()  # every model a counted request ran on
     sent = []  # (time, whether a tool result) of the prompts and tool results
@@ -404,7 +435,8 @@ def read(paths, since=None, waits=True, gaps=None):
                         record = json.loads(line)
                     except (ValueError, RecursionError):
                         continue
-                    if not isinstance(record, dict):
+                    if not isinstance(record, dict) \
+                            or not sidechains and record.get("isSidechain") is True:
                         continue
                     at = when(record)
                     if since is not None and (at is None or at < since):
@@ -1747,9 +1779,10 @@ LARGE = 8000  # a tool result over this many characters is a large one (`large` 
 BAND = (12000, 30000)  # Bash results in this range: what an output-spilling hook would catch
 
 
-def large(paths, since=None):
+def large(paths, since=None, sidechains=True):
     """({tool: [large results, their chars]}, Bash results within BAND) of one conversation's
-    transcript files, or None when no file can be read. A result counts once, by its call's id."""
+    transcript files, or None when no file can be read. A result counts once, by its call's id.
+    `sidechains` as in `read`."""
     names, results, opened = {}, {}, False
     for path in paths:
         try:
@@ -1761,7 +1794,8 @@ def large(paths, since=None):
                     except (ValueError, RecursionError):
                         continue
                     if not isinstance(record, dict) \
-                            or since is not None and (when(record) or -1) < since:
+                            or since is not None and (when(record) or -1) < since \
+                            or not sidechains and record.get("isSidechain") is True:
                         continue
                     for use in blocks(record, "tool_use"):
                         if isinstance(use.get("id"), str):
@@ -1830,6 +1864,109 @@ def gap_lines(found, least):
                                    "compaction" if gap["compacted"] else "no compaction"]))
     out.append(" | ".join(["gaps over %d" % HOUR] + ["%s %d" % (label, bands[label])
                                                       for _, label in BANDS]))
+    return out
+
+
+GROUPS = ("main", "worker", "implementer", "researcher", "reviewer", "other")
+
+
+def group(kind):
+    """The `--all` group of a subagent's type (`manager-plugin:worker` → `worker`)."""
+    name = kind.rsplit(":", 1)[-1] if isinstance(kind, str) else None
+    return name if name in GROUPS[1:] else "other"
+
+
+def add_large(into, found):
+    """Adds what `large` found to a group's [{tool: [results, chars]}, band]; an MCP tool
+    counts as `mcp`, so no server's name is printed."""
+    for name, (results, chars) in found[0].items():
+        entry = into[0].setdefault("mcp" if name.startswith("mcp__") else name, [0, 0])
+        entry[0] += results
+        entry[1] += chars
+    into[1] += found[1]
+
+
+def every_session(days, since=None, now=None, gaps=True):
+    """What `--all` counts over every main-session transcript under the projects folder
+    (`projects/*/*.jsonl`, as `find` looks for one session) and every subagent transcript
+    (`projects/*/*/subagents/agent-*.jsonl`) changed in the last `days` days: a dict with
+    `sessions` (main transcripts with a timed request; `read`'s, sidechain records skipped),
+    `subagents`, `skipped` (files that can't be read, main ones without a timed request), with
+    `gaps` the main transcripts' gaps, and `large`: {group: [{tool: [results, chars]}, band]}."""
+    config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"),
+                                                                 ".claude")
+    oldest = (time.time() if now is None else now) - days * 86400
+    out = {"sessions": 0, "subagents": 0, "skipped": 0, "gaps": [],
+           "large": dict((name, [{}, 0]) for name in GROUPS)}
+    projects = os.path.join(glob.escape(config), "projects")
+
+    def recent(path):
+        try:
+            return os.path.getmtime(path) >= oldest
+        except OSError:
+            out["skipped"] += 1
+            return False
+
+    for path in sorted(glob.glob(os.path.join(projects, "*", "*.jsonl"))):
+        if not recent(path):
+            continue
+        found = []
+        total = read([path], since, gaps=found if gaps else None, sidechains=False)
+        big = large([path], since, sidechains=False) if total else None
+        if not total or not total["requests"] or total["start"] is None or big is None:
+            out["skipped"] += 1
+            continue
+        out["sessions"] += 1
+        out["gaps"] += found
+        add_large(out["large"]["main"], big)
+    for path in sorted(glob.glob(os.path.join(projects, "*", "*", "subagents",
+                                              "agent-*.jsonl"))):
+        if not recent(path):
+            continue
+        big = large([path], since)
+        if big is None:
+            out["skipped"] += 1
+            continue
+        out["subagents"] += 1
+        name = os.path.basename(path)[len("agent-"):-len(".jsonl")]
+        add_large(out["large"][group(role([os.path.dirname(path)], name))], big)
+    return out
+
+
+def all_lines(days, least, found):
+    """The `--all` summary: no session, path, name or content, only counts. The `large all`
+    lines by group; with `least` (`--gaps`), the gaps over an hour by context band: how many,
+    the warm and cold resumes after them, and the cache writes of those resuming requests (the
+    context written again)."""
+    gaps = found["gaps"]
+    head = ["all sessions", "days %g" % days, "sessions %d" % found["sessions"],
+            "subagents %d" % found["subagents"], "skipped %d" % found["skipped"]]
+    if least is not None:
+        head.append("gaps of %g or more %d" % (least, sum(g["seconds"] >= least for g in gaps)))
+    out = [" | ".join(head)]
+    for name in GROUPS:
+        by_tool, band = found["large"][name]
+        ranked = sorted(by_tool.items(), key=lambda item: (-item[1][1], item[0]))
+        out.append(" | ".join([
+            "large all", name, "results %d" % sum(v[0] for v in by_tool.values()),
+            "chars %d" % sum(v[1] for v in by_tool.values()),
+            ",".join("%s:%d:%d" % (tool, v[0], v[1]) for tool, v in ranked) or "none",
+            "bash 12000-30000 %d" % band]))
+    if least is None:
+        return out
+    labels = [label for _, label in BANDS]
+    over = dict((label, [0, 0, 0, 0]) for label in labels)  # gaps, warm, cold, written
+    for gap in gaps:
+        if gap["seconds"] > HOUR:
+            entry = over[next(label for top, label in BANDS
+                              if top is None or gap["context"] < top)]
+            entry[0] += 1
+            entry[2 if gap["cold"] else 1] += 1
+            entry[3] += gap["write_1h"] + gap["write_5m"]
+    for name, column in (("gaps over %d", 0), ("warm over %d", 1), ("cold over %d", 2),
+                         ("rewrite over %d", 3)):
+        out.append(" | ".join([name % HOUR] + ["%s %d" % (label, over[label][column])
+                                               for label in labels]))
     return out
 
 
@@ -1937,8 +2074,11 @@ def off(totals, expected):
         not any(matches(name, model) for name in expected) for model in totals["models"])
 
 
-def render(agent, kind, totals, expected=()):
+def render(agent, kind, totals, expected=(), big=None):
+    """A `usage` line; `big`: what `large` found for the agent (None: `unknown`), its last two
+    columns, the results over LARGE characters and the Bash results within BAND."""
     values = [totals[key] if totals else None for key in FIELDS]
+    values += [sum(v[0] for v in big[0].values()), big[1]] if big else [None, None]
     model = tag(values[0]) + ("!=" + ",".join(map(tag, expected)) if off(totals, expected) else "")
     return " | ".join(["usage", tag(agent), tag(kind), model]
                       + ["unknown" if value is None else str(value) for value in values[1:]])
@@ -1978,11 +2118,22 @@ def least_seconds(text):
     return value
 
 
+def positive_days(text):
+    """`--days`: a number of days, more than 0."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = 0
+    if not value > 0 or value == float("inf"):
+        raise argparse.ArgumentTypeError("%r is no number of days" % text)
+    return value
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="usage.py", description="What a session's orchestrator and subagents spent: one "
                                      "`usage` line each (" + " | ".join(COLUMNS) + ").")
-    ap.add_argument("session", metavar="SESSION_ID")
+    ap.add_argument("session", metavar="SESSION_ID", nargs="?")
     ap.add_argument("agents", metavar="AGENT", nargs="*", type=expect,
                     help="`orchestrator` or a subagent's id, with =MODEL the model it should "
                          "have run on (mismatch: `model` ends in !=MODEL); none: all of them")
@@ -2007,11 +2158,26 @@ def main(argv=None):
     ap.add_argument("--gaps", metavar="MIN", type=least_seconds,
                     help="at the end, one `gap` line per main-conversation gap of MIN seconds "
                          "or more, then the gaps over an hour by context band")
+    ap.add_argument("--all", action="store_true",
+                    help="no SESSION_ID: only a summary over every session's transcripts, the "
+                         "large results by agent group and, with --gaps, the gaps (counts only)")
+    ap.add_argument("--days", metavar="N", type=positive_days, default=30.0,
+                    help="with --all: the transcripts changed in the last N days (default 30)")
     args = ap.parse_intermixed_args(argv)
+    if args.all:
+        if args.session is not None:
+            ap.error("--all takes no SESSION_ID or AGENT")
+        for line in all_lines(args.days, args.gaps, every_session(
+                args.days, args.since, gaps=args.gaps is not None)):
+            print(line)
+        return 0
+    if args.session is None:
+        ap.error("the following arguments are required: SESSION_ID")
     expected = dict(args.agents)  # the last =MODEL given for an agent
     for row in rows(args.session, [name for name, _ in args.agents], args.since):
-        print(render(*row, expected=expected.get(row[0], ())))
         files = paths(args.session, row[0])
+        result = large(files, args.since)
+        print(render(*row, expected=expected.get(row[0], ()), big=result))
         events = timeline(files, args.since) \
             if args.streaks or args.tools or args.prefix or args.after_green else None
         if args.streaks:
@@ -2027,7 +2193,6 @@ def main(argv=None):
         if args.after_green:
             print(after_green_line(row[0], events))
         if args.tools or not args.agents:
-            result = large(files, args.since)
             line = large_line(row[0], result) if result is not None or args.tools else None
             if line:
                 print(line)

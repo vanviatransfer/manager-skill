@@ -3384,7 +3384,9 @@ Adopted:
   `subagentPromptCacheTtl`, idle compaction). No agent frontmatter change.
 
 Deferred or rejected:
-- Bash `updatedToolOutput` spill hook: deferred until the `large` line's data. Design if built:
+- Bash `updatedToolOutput` spill hook: deferred until the `large` line's data (since 0.9.57, ### 74:
+  the run record's `usage` columns `large results` and `bash 12k-30k`, summed by the retro, and
+  `usage.py --all`'s `large all` lines for sessions outside manager runs). Design if built:
   Bash only, about a 12,000-character threshold, stdout only, skip images and large stderr; for
   the orchestrator, implementer and worker, not the reviewer or researcher; a Desktop hand test.
 - PostToolBatch for the context-watch dedupe: rejected. No token gain; the event exists only in
@@ -3393,7 +3395,9 @@ Deferred or rejected:
   so facts cannot beat claims; no resume of the same implementer; a restart leaves dirty files;
   it halts on an owner decision; 5-minute cache. At most a later opt-in pilot that stops at
   "PASS at SHA X".
-- Keep-warm (cache keep-alive during long background jobs): only if the `--gaps` data shows real
+- Keep-warm (cache keep-alive during long background jobs; data source since 0.9.57, ### 74:
+  `usage.py --gaps 3600 --all`, run by the owner, since the sessions it targets have no run
+  record): only if the `--gaps` data shows real
   savings for contexts from 40,000 tokens to the idle-compaction threshold on 1-8 h waits. Then a
   small skill using Monitor (`while sleep 3000; do check || exit; done`; a bare background sleep
   is blocked by the poll hint): check-only, a one-word line, stop at the job's end, after 8 pings
@@ -3406,3 +3410,28 @@ line (step 3 holds it); the brakes' reset sentence and the landing check reworde
 the owner** grew (407 -> 518 characters) for the one-line-wait rule. Reviewer brief 1481 ->
 1438 words (its full answer form moved to `brief-review-format.md`); implementer brief 1560 ->
 1566 words; self-training and code-map SKILL.md unchanged.
+
+### 74. Large-output counts in run records, all-sessions gap scan (plugin 0.9.57)
+
+Why: the 0.9.56 `large` line was printed only without named agents, so the run record's `usage`
+lines (which name their agents) never carried it and the retro never saw it; `--gaps` covered one
+session, while keep-warm targets long sessions outside manager runs (renders, local model jobs)
+that have no run record. Most sessions dispatch workers, researchers and reviewers outside
+manager runs too.
+
+Adopted:
+- `usage.py`: two more `usage` columns, `large results` (tool results over 8,000 characters) and
+  `bash 12k-30k` (Bash results of 12,000-30,000 characters), from the same `large` code as the
+  `large` line, on every `usage` line. `run-record.md` column line and definitions updated;
+  `record_check.py` accepts the new 16-field lines and the old 14-field lines and column line
+  (a record started before stays valid). The retro sums both per role and run.
+- `usage.py --all [--gaps MIN] [--days N]`: one summary over every main-session transcript and
+  every subagent transcript changed in the last N days (default 30): `large all` lines for the
+  main conversations and per subagent type (worker, implementer, researcher, reviewer, other),
+  and with `--gaps` the gaps over an hour by context band with the warm and cold resumes after
+  them and the cache rewrite tokens. Counts only (MCP tools as `mcp`); unreadable or odd files
+  skipped and counted; `isSidechain` records of a main file skipped.
+- `reviewer-brief.md`: "read only what this brief names" → "read no review file this brief does
+  not name" (only earlier review files are off-limits; review depth unchanged).
+
+Deferred: the spill hook and keep-warm decisions above, until the owner has pasted the data.
