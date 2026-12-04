@@ -76,6 +76,12 @@ never a second round for availability found late.
 
 ## The verdict
 
+The return is the reviewer brief's short one: verdict, SHAs, blocker titles, validation, `Not
+checked`, `Checkout untouched` and the `Review file` path (a full review instead: its write failed;
+check that one the same way, and a fix round gets its blockers verbatim). From the file read only
+what a decision needs: the notes to carry forward, the blockers for an approach check or a blocker
+class.
+
 - `Validation`: a `when:` command reported `not required` with a reason from the diff counts as
   satisfied.
 - `Checkout untouched`: New untracked files are acceptable only if the reviewer listed them as

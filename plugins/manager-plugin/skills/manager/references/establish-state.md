@@ -24,10 +24,10 @@ ls "${CLAUDE_SKILL_DIR}/references"
   and the version differs, the loaded plugin changed during the run: append ` → <new>` to that
   line (`Plugin version: <old> → <new>`, then ` → <newer>`), never rewriting earlier values, and
   give that line in the final report.
-- The listing must hold both brief files, the twelve `brief-*.md` files and `github-backends.md`: a
-  missing one means an incomplete plugin copy (environment failure: report it). A listing that
-  fails as a whole (a sandboxed shell that can't read the plugin's folder) settles nothing: look
-  for those files with Glob instead.
+- The listing must hold both brief files, the thirteen `brief-*.md` files and
+  `github-backends.md`: a missing one means an incomplete plugin copy (environment failure:
+  report it). A listing that fails as a whole (a sandboxed shell that can't read the plugin's
+  folder) settles nothing: look for those files with Glob instead.
 
 ## Run start: the context check
 
@@ -147,9 +147,9 @@ phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a 
   the merged PRs newest first and skips those without a `review-ledger` line (a PR merged by hand
   or by a bot is never a stop). It stops at the first PR whose ledger holds a closing verdict (a
   landing review or a run-end audit line whose validation ran), or after the 50 most recent
-  merged PRs (a fixed bound). Reaching the bound without a closing verdict, tell the owner the
-  light-range check stopped at the bound. Within one session the working-notes `Light range:`
-  line wins over the scan.
+  merged PRs (a fixed bound). Reaching the bound without a closing verdict, say in the final
+  report that the light-range check stopped at the bound. Within one session the working-notes
+  `Light range:` line wins over the scan.
 
 ## Run marker
 

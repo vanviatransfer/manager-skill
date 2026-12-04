@@ -3321,8 +3321,8 @@ Adopted:
   reason on the `text:` line and a coverage line (`PATTERN_COVERAGE`); only for a name with no
   Python or C/C++ definition, whose results stay as before. Import-based callers stay
   open (Watching).
-- Silent manager runs: SKILL.md **Talking to the owner**: one report at the end (final report,
-  decision batch); no narration, progress or per-phase lines unless the owner asks; mid-run only a
+- Silent manager runs (replaced by one-line waits in 0.9.56, ### 73): SKILL.md **Talking to the
+  owner**: one report at the end (final report, decision batch); no narration, progress or per-phase lines unless the owner asks; mid-run only a
   blocker that needs the owner now, an approval a rule requires, the owner's question or the
   context-watch hook's `/compact` line; a message never ends the turn (**Stop conditions** stays the
   only reason). `final-report.md` accounts for every phase; `dispatch.md` (merge named in the final

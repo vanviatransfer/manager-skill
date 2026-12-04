@@ -321,11 +321,14 @@ against run records, not measurements):
   the manager asks those in one batch at the end of the wave or run (A = keep, B = the
   alternative, which becomes a follow-up phase). Irreversible, spending, credential, security and
   legal choices still stop the phase with `NEEDS_OWNER_DECISION`.
-- **Silent runs (0.9.55):** no per-phase or progress messages to the owner during a run; one
-  report at the end (the final report or the decision batch). The manager writes mid-run only for
-  a blocker that needs the owner now, an approval a rule requires (such as starting an
-  environment agents may not start) or a question the owner asked; the owner can ask for one line
-  per landed phase. A message never ends the turn: only the stop conditions do.
+- **One-line waits (0.9.56; 0.9.55's silent runs before):** no per-phase or progress reports to
+  the owner during a run; one report at the end (the final report or the decision batch). A turn
+  that ends while waiting on a subagent or job carries at most one short line (what finished,
+  what started), never an interim report, summary or repeat. The manager writes more before the
+  end only for a blocker that needs the owner now or an approval a rule requires (such as
+  starting an environment agents may not start), and answers the owner's questions (an
+  interrupted turn counts as one) at once; the owner can ask for one line per landed phase. A
+  message never ends the turn: only the stop conditions do.
 - **Shared-service safety (0.9.53):** implementers, reviewers and workers never write to, migrate,
   seed, reset or drop a database, cache or service they did not create (local development
   databases included), except through the project's documented validation and test commands
@@ -355,8 +358,8 @@ against run records, not measurements):
   open: the next full review or the next run's audit covers it. A new session restores an open
   range from the merged PRs' ledger lines, back to the last landing review or run-end audit
   whose validation ran (merged PRs without a ledger line are skipped; at most the 50 most recent
-  merged PRs are read), and tells the owner when the scan stops at that bound without a closing
-  verdict; within a session the working notes win.
+  merged PRs are read), and says in the final report when the scan stops at that bound without a
+  closing verdict; within a session the working notes win.
   In the run record a light row has rounds `0`, verdicts `PASS (light check)`, review context `0`
   and model rev `none`; the audit gets a `usage` line only, and its context counts in the review
   total. Since 0.9.53, light checks the owner orders for a set of phases or by a rule
@@ -732,6 +735,10 @@ the command only on a yes).
 **0.9.55** changes the code-map rules block (`v6`: a chain of delegated agents for one piece of
 work sends no interim messages, one report at the end): run `codemap.py rules-hint` once in each
 project and commit the change, as for `v5`.
+
+**0.9.56** changes the code-map rules block (`v7`: a turn that ends while waiting on a subagent or
+job carries at most one short line, no interim reports, summaries or repeats; it replaces `v6`'s
+no-interim-messages line): run `codemap.py rules-hint` once in each project and commit the change.
 
 <a id="restart-after-update"></a>
 

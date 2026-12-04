@@ -49,9 +49,9 @@ SHA; with the improvement pass on, its
 `İyileştirme önerileri` section or its one line; then the numbered batch of unresolved owner
 decisions (with any dispatch held by `references/dispatch.md` **Dispatch fit check**, and every
 `Assumed` working-notes line not yet answered, as `references/owner-decisions.md` **Owner
-questions batched** says). Unless the owner asked for per-phase lines, the run was silent until
-this report or the decision batch (SKILL.md **Talking to the owner**), so the report accounts for
-every phase.
+questions batched** says). Unless the owner asked for per-phase lines, the run sent at most one
+short line per waiting turn before this report or the decision batch (SKILL.md **Talking to the
+owner**), so the report accounts for every phase.
 Improvement pass on → read `references/improvement-pass.md` and run the pass before
 writing the report.
 

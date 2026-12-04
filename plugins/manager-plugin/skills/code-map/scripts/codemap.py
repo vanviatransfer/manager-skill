@@ -4271,7 +4271,7 @@ def claude_hook(stdin_text, python):
 # code-map-check.md with it). A block whose marker has no version (plugin 0.8.2 and earlier) is 1,
 # unless its lines equal this template's: then it counts as current. One with a higher version
 # comes from a newer plugin and is left alone.
-RULES_VERSION = 6
+RULES_VERSION = 7
 RULES_BEGIN_PREFIX = "<!-- manager-plugin:code-map:begin"
 RULES_BEGIN = "%s v%d (managed by the code-map skill) -->" % (RULES_BEGIN_PREFIX, RULES_VERSION)
 # The begin marker of a file rules-hint created: only such a file is deleted by --remove.
@@ -4297,9 +4297,9 @@ RULES_BLOCK = [
     "  `manager-plugin:reviewer` for a review.",
     "  For long or costly work, write the brief to a file and send its path; prefer a fresh agent",
     "  with that brief over resuming one whose context is large.",
-    "  Delegation chains (worker, review, fix round, merge for one piece of work): no interim",
-    "  messages between steps; one report when the chain ends, earlier only for a decision the",
-    "  owner must make. Answer the owner's own questions at once; per-step lines only if asked.",
+    "  A turn that ends while waiting on a subagent or job: at most one short line (what",
+    "  finished, what started); no interim reports, summaries or repeats. Full report when the",
+    "  chain ends or the owner must decide; answer the owner's own questions at once.",
     RULES_END,
 ]
 RULES_TITLES = {"AGENTS.md": "# Agent instructions", "CLAUDE.md": "# Project instructions"}

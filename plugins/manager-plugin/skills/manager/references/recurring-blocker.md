@@ -2,6 +2,8 @@
 
 Read by the manager skill when reviewers report the same class of defect (e.g. lock ordering,
 personal data exposed to the client) in two phases of a run.
+Judge the class from the blocker titles; read a blocker's entry in its review file only when
+the title does not settle it.
 
 Propose what would prevent it, as an
 ordinary owner decision (`D<n>`, asked in the batch, blocking no phase). If the class is mechanical

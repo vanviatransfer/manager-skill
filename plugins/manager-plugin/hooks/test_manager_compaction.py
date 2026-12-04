@@ -955,13 +955,14 @@ class LightReviewTierTest(unittest.TestCase):
     def test_the_owner_hears_when_the_scan_hits_its_bound(self):
         """0.9.45 (0.9.44 review N3): a scan that reaches the 50-PR bound without a closing
         verdict is reported, not silent."""
-        self.assertIn("Reaching the bound without a closing verdict, tell the owner the "
-                      "light-range check stopped at the bound.",
+        # 0.9.56: in the final report, not mid-run
+        self.assertIn("Reaching the bound without a closing verdict, say in the final report "
+                      "that the light-range check stopped at the bound.",
                       " ".join(self.texts["establish-state.md"].split()))
         root = os.path.join(MANAGER, "..", "..", "..", "..")
         readme = " ".join(read(os.path.join(root, "README.md")).split())
-        self.assertIn("tells the owner when the scan stops at that bound without a closing "
-                      "verdict", readme)
+        self.assertIn("says in the final report when the scan stops at that bound without a "
+                      "closing verdict", readme)
 
     def test_marketplace_mirrors_the_plugin_description(self):
         """0.9.44 fix round 1: marketplace.json carries plugin.json's new wording."""
@@ -1138,7 +1139,7 @@ class StepZeroCommandTest(unittest.TestCase):
                 self.assertLessEqual({"implementer-brief.md", "reviewer-brief.md",
                                       "github-backends.md", "establish-state.md"}, set(lines[2:]))
                 self.assertEqual(len([name for name in lines[2:]
-                                      if name.startswith("brief-")]), 12)
+                                      if name.startswith("brief-")]), 13)
                 self.assertEqual(snapshot(self.tmp), before)
 
     def plan_state(self, plan):

@@ -42,7 +42,8 @@ For a blocked phase, post its `blocked:` ledger comment first, then run the help
 plan-only PR's line has phase id `plan-<PR number>`. A blocked phase's verdicts end with `blocked`
 (`CHANGES REQUIRED, CHANGES REQUIRED, blocked`). Append a `summary:` line when the run stops,
 and a new one after any phase line written after it: the last `summary:` line is the current one.
-Tag each reported blocker with a generic class (below). Format:
+Tag each reported blocker with a generic class (below), from its title (its review file
+only when the title does not settle it). Format:
 
 ```
 # <repo> <run-id> · plugin <version> · model strategy: <strategy>

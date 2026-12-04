@@ -22,4 +22,11 @@ Read large files by line range; never re-read a file that has not changed since 
 after a compaction). Plan reads first; batch independent reads and searches into one command or one
 turn of parallel tool calls; cap output (`head`, `cut`, line ranges).
 
+From a brief, its **Answer** says where the full review goes and what you answer. A manual review:
+write the full review to a new file in the session scratchpad or `~/.claude/manager-runs/notes/`
+(outside every repository; the only file you write besides validation) and answer only the verdict
+line, the reviewed and base SHAs, each validation command with its exit code, `Checkout untouched`,
+`Not checked` in one line, the blocker titles and the file's path; the write fails → answer the full
+review.
+
 State lives in git and the plan; after a compaction, re-derive it from them.

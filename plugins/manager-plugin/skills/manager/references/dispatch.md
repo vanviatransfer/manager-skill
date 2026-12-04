@@ -47,6 +47,10 @@ landing method (**Integration method** below). Branch name: the designated branc
 the branch the phase's plan row names, if it names one that is not the default branch and has no
 merged or closed-unmerged PR; else `phase/<id>-<slug>`, and the phase PR updates the row's branch
 column (if the plan has one). `Report file`: a new path per phase, outside every repository.
+The reviewer's `Review file`: a new absolute path per round,
+`~/.claude/manager-runs/notes/<run-id>-<phase>-r<k>-<sha7>-review.md` (`<k>`: the ledger round it
+will post, `<sha7>`: the candidate's first 7 characters); keep `Review <phase> r<k>: <path>` as a
+working-notes line. Never give it, or its text, to a later reviewer (blockers by title only).
 
 **Ignored-data guard.** Before each dispatch, note one line for the shared checkout from the
 repo root: the number of top-level git-ignored entries, the KiB of the files among them and the

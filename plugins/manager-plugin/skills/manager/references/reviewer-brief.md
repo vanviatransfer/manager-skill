@@ -16,6 +16,7 @@ Plan records: <given to the implementer, verbatim | none | unknown (resumed)>
 Plan change: <exact text or specification file path; plan-only PR only>
 Setup: <code map | code map + commit check; setup PR only>
 Previous blockers: <B<n> titles; re-review only>
+Review file: <full-review path outside every repository | none>
 Validation env: <available | not here: why | none>
 Parallel: <yes; parallel phase only>
 Code map: <python command and quoted codemap.py path | none>
@@ -124,26 +125,21 @@ wait. First place that works:
    `Validation env`: not here). Never move the checkout or imply a pass.
 
 **Validation-only resume:** keep the same Candidate SHA, redo these checks, run only the missing
-validation, re-report the full format. **Previous blockers:** only after your own review, check
+validation, answer again (**Answer**). **Previous blockers:** only after your own review, check
 each separately.
 
-Answer exactly this:
+**Answer** (the full review's form: `brief-review-format.md`, read before answering). With a
+`Review file`: write the full review there (one Bash heredoc, replacing it; your only write
+besides validation), then answer only this; none, or the write fails: the full review instead.
 
 ```
 VERDICT: PASS | PASS WITH NOTES | CHANGES REQUIRED
 Reviewed SHA: <full candidate sha>
 Base SHA: <full base sha>
-Blockers:
-  B1. <title> — <ground> — <file:line> — <what is wrong, how to reproduce, what would fix it>
-  (or "none"; any blocker means CHANGES REQUIRED)
-Notes (non-blocking):
-  N1. <title> — <file:line> — <consequence> — <suggested action>
-  (or "none")
-Acceptance: <criterion → met / not met>
-Validation: <command → pass/fail (exit code) at the candidate | fail, known flaky: <tests> |
-  not run (env): <tests> — <reason> | not required: <reason from the diff> | not run: reason>
-Not checked: <what in scope you did not read, run or verify, and why | none>
+Blockers: <B<n> titles, one per line | none>
+Validation: <each command → result (exit code), as in the full review>
+Not checked: <one line | none>
 Previous blockers: <B<n> → resolved / still present as B<k>>   (re-review only)
-Checkout untouched: <`git rev-parse HEAD` and `git status --short` of the repo path, after your
-  work; untracked files your validation created, if any; a worktree left in place and why, if any>
+Checkout untouched: <as in the full review>
+Review file: <path>
 ```
