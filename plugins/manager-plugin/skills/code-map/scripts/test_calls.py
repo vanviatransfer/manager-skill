@@ -624,6 +624,16 @@ class LinePatternTest(Fixture):
                          "in files not parsed as Python; grep the rest")
         self.assertEqual(lines[-1], codemap.CALLS_COVERAGE)
 
+    def test_cpp_call_sites_of_a_typescript_name_keep_the_pattern_coverage(self):
+        self.write("src/cart.ts", "export function onlyTs(n: number) {\n  return n;\n}\n")
+        self.write("c.cpp", "int main() { return onlyTs(1); }\n")
+        self.git("add", "-A")
+        lines = self.calls("onlyTs")
+        self.assertIn("  src/cart.ts:1 function onlyTs", lines)
+        self.assertIn("  c.cpp:1 call", lines)
+        self.assertEqual(lines[-1], codemap.PATTERN_COVERAGE)
+        self.assertNotIn(codemap.CPP_COVERAGE, lines)
+
 
 if __name__ == "__main__":
     unittest.main()

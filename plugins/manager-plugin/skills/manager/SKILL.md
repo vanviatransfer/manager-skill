@@ -200,7 +200,7 @@ Land as the project's rules prescribe, after any pre-landing check they require 
 scan), always pinned to the reviewed SHA. Default, when the rules name no other way: `gh pr merge
 <n> --<squash|merge|rebase> --match-head-commit <reviewed-sha>` (MCP: `expectedHeadSha`; never omit
 the pin). A fast-forward-only project → `references/landing.md`. Then confirm MERGED, `git
-fetch`, and check `git diff --quiet <reviewed-sha> <merge-commit>`: a different tree → at once
+fetch`, check `git diff --quiet <reviewed-sha> <merge-commit>`: a different tree → at once
 `references/landing.md`.
 
 A landing refused or blocked → `references/refused-landing.md`.
@@ -219,8 +219,8 @@ only. At a round boundary: **Rotation**.
 - **Integration rounds** (step 2, 4a step 3): at most 5 per phase (limits as above), counted
   from the ledger's `INTEGRATE` lines; a 6th needed → the phase blocks: "default branch moving
   faster than the phase can land".
-  Nothing resets either count, except an owner decision that unblocks a braked phase: count only
-  the ledger lines after its `blocked:` line.
+  Only an owner decision unblocking a braked phase resets either count: count the ledger lines
+  after its `blocked:` line.
 - **Same blockers twice** in consecutive reviews → stop fixing that phase.
 - At the third fix round, and on the same-blockers brake with rounds left →
   `references/approach-check.md` (the **approach**, not the last attempt).
@@ -254,8 +254,9 @@ When a phase needs something only the owner can decide:
 In the owner's language (Turkish unless they say otherwise). One report at the end (final report,
 decision batch); before it only a blocker needing the owner now, a rule-required approval, the
 `/compact` hook line, answers to owner questions (an interrupted turn is one). A turn ending while
-waiting: at most one short line (what finished, what started), no summary or repeat; per-phase
-lines only if asked. Never withhold what an owner decision or safe execution needs.
+waiting: at most one short line (what finished, what started), no summary, repeat or
+working-notes block; per-phase lines only if asked. Never withhold what an owner decision or safe
+execution needs.
 
 ## Run record
 

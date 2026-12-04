@@ -77,6 +77,10 @@
     cost, review rounds, findings).
 - Not in scope: building an advisor pattern by hand (an implementer handing questions back to
   the coordinator loses the shared context that makes the advisor cheap).
+- Findings (0.9.56 research, no paid comparison): an Opus executor with an Opus advisor is a valid
+  pair; the advisor's read of the transcript is not cached; there is no per-subagent off switch;
+  `usage.py` ignores `usage.iterations`, so advisor tokens are not counted in its figures.
+  Recommendation: do not enable it for manager runs for now.
 
 ## Done
 
@@ -348,7 +352,8 @@ from those. The session was still running, so each count is as of its measuremen
   context has reached 200,000 tokens (`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`, at least 100000);
   the computer must stay awake (code.claude.com/docs/en/settings-reference). It doesn't cover
   cloud sessions, smaller contexts, or the 5-minute cache. No hook, skill or model can run
-  `/compact`, and nothing else runs while a session is idle; a `/compact` after the cache has
+  `/compact`, and an idle session does nothing on its own unless a background task's notification
+  wakes it (0.9.56 correction: such a notification starts a turn); a `/compact` after the cache has
   expired re-reads the history uncached (prompt-caching page). So the manager only adds a line
   when it stops to wait for the owner: answering after more than about 50 minutes → run
   `/compact` now, or answer in a new session. The gate also recommends a new session when the
@@ -3322,13 +3327,14 @@ Adopted:
   Python or C/C++ definition, whose results stay as before. Import-based callers stay
   open (Watching).
 - Silent manager runs (replaced by one-line waits in 0.9.56, ### 73): SKILL.md **Talking to the
-  owner**: one report at the end (final report, decision batch); no narration, progress or per-phase lines unless the owner asks; mid-run only a
-  blocker that needs the owner now, an approval a rule requires, the owner's question or the
-  context-watch hook's `/compact` line; a message never ends the turn (**Stop conditions** stays the
-  only reason). `final-report.md` accounts for every phase; `dispatch.md` (merge named in the final
-  report) and `plan-only-pr.md` (phases listed in the final report; asks mid-run only when the split
-  changes scope or approved design) no longer post per-phase lines. The context-watch hook's
-  one-line `/compact` offer stays: only the owner can compact, and it is no per-phase line.
+  owner**: one report at the end (final report, decision batch); no narration, progress or
+  per-phase lines unless the owner asks; mid-run only a blocker that needs the owner now, an
+  approval a rule requires, the owner's question or the context-watch hook's `/compact` line; a
+  message never ends the turn (**Stop conditions** stays the only reason). `final-report.md`
+  accounts for every phase; `dispatch.md` (merge named in the final report) and `plan-only-pr.md`
+  (phases listed in the final report; asks mid-run only when the split changes scope or approved
+  design) no longer post per-phase lines. The context-watch hook's one-line `/compact` offer
+  stays: only the owner can compact, and it is no per-phase line.
 - Delegation chains outside a manager run (owner-approved extension): the code-map rules block
   (`v6`, `codemap.py` `RULES_BLOCK` and `references/setup.md`) says a session that chains
   delegated agents for one piece of work (worker, review, fix round, merge) sends no interim
@@ -3345,3 +3351,54 @@ references already hold: "(an error, crash, stop or usage limit)" from step 2's 
 `github-backends.md`, its command table). self-training SKILL.md 12,927 -> 13,171 (+244);
 code-map SKILL.md 9,498 -> 9,615 (+117, its size test's limit 9,500 -> 9,615); the briefs are
 unchanged (reviewer 1481, implementer 1560 words).
+
+### 73. Short reviewer return, usage.py output and gap stats, one-line waits (plugin 0.9.56)
+
+Why: a reviewer's full answer sat in the orchestrator's context for the rest of the run; the
+owner asked for a short line while a run waits instead of silence; caching and spill-hook choices
+needed data `usage.py` did not print.
+
+Adopted:
+- Short reviewer return: a `Review file` dispatch field
+  (`~/.claude/manager-runs/notes/<run-id>-<phase>-r<k>-<sha7>-review.md`, kept as a working-notes
+  line). The reviewer writes the full review there (form: `brief-review-format.md`) and answers
+  only the verdict, both SHAs, each validation command with its exit code, `Checkout untouched`,
+  a one-line `Not checked`, the blocker titles and the path; the write fails or no field → the
+  full review (the reviewer-calibration eval sends none). Fix rounds read the blockers from the
+  file; later reviewers get titles only; `agents/reviewer.md`: manual reviews the same way.
+- `usage.py`: a `large` line (results over 8,000 characters per tool, Bash results of
+  12,000-30,000 characters) on the whole-session report or with `--tools` (not with named agents,
+  so the run record's `usage` lines are unchanged); `--gaps MIN` prints one `gap` line per pause
+  in the main conversation and a `gaps over 3600` line by context band.
+- One-line waits: SKILL.md **Talking to the owner** and the code-map rules block (`v7`): a turn
+  that ends while waiting carries at most one short line (what finished, what started); the
+  `/compact` hook line stays. `no-report.md` and `establish-state.md` follow SKILL.md's exceptions.
+- PR #113 follow-ups: `calls` keeps `PATTERN_COVERAGE` for a line-pattern name with C/C++ call
+  sites only; `scan_guard.start_line` takes the scan clock (the test no longer patches
+  `time.monotonic` process-wide).
+- README: cache lifetimes for owners (orchestrator one hour; `promptCacheTtl`, opt-in
+  `subagentPromptCacheTtl`, idle compaction). No agent frontmatter change.
+
+Deferred or rejected:
+- Bash `updatedToolOutput` spill hook: deferred until the `large` line's data. Design if built:
+  Bash only, about a 12,000-character threshold, stdout only, skip images and large stderr; for
+  the orchestrator, implementer and worker, not the reviewer or researcher; a Desktop hand test.
+- PostToolBatch for the context-watch dedupe: rejected. No token gain; the event exists only in
+  newer versions, so the old path would stay as a fallback (two paths). Reopen if the dedupe breaks.
+- A workflow chain for implement → review → fix: not now. The script has no shell or filesystem,
+  so facts cannot beat claims; no resume of the same implementer; a restart leaves dirty files;
+  it halts on an owner decision; 5-minute cache. At most a later opt-in pilot that stops at
+  "PASS at SHA X".
+- Keep-warm (cache keep-alive during long background jobs): only if the `--gaps` data shows real
+  savings for contexts from 40,000 tokens to the idle-compaction threshold on 1-8 h waits. Then a
+  small skill using Monitor (`while sleep 3000; do check || exit; done`; a bare background sleep
+  is blocked by the poll hint): check-only, a one-word line, stop at the job's end, after 8 pings
+  or at a usage limit; never in manager runs.
+
+Ceiling room: manager SKILL.md 17,588 -> 17,597 characters. Paid for by: the full-review blocker
+detail moved to `review-round.md` (**The verdict**); "(a plan or project limit on review attempts
+wins)" → "(limits as above)" (the fix-rounds bullet holds it); "independently" dropped from the CI
+line (step 3 holds it); the brakes' reset sentence and the landing check reworded. **Talking to
+the owner** grew (407 -> 518 characters) for the one-line-wait rule. Reviewer brief 1481 ->
+1438 words (its full answer form moved to `brief-review-format.md`); implementer brief 1560 ->
+1566 words; self-training and code-map SKILL.md unchanged.

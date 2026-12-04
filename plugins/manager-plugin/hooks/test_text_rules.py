@@ -535,7 +535,8 @@ class ReviewerShortReturnTest(unittest.TestCase):
                       "file: <path>`", self.texts["SKILL.md"])
         self.assertIn("previous blockers by title only", self.texts["SKILL.md"])
         self.assertIn("a fix round gets its blockers verbatim", self.texts["review-round.md"])
-        self.assertIn("From the file read only what a decision needs", self.texts["review-round.md"])
+        self.assertIn("From the file read only what a decision needs",
+                      self.texts["review-round.md"])
         self.assertIn("Judge the class from the blocker titles", self.texts["recurring-blocker.md"])
         self.assertIn("from its title (its review file only when the title does not settle it)",
                       self.texts["run-record.md"])
@@ -566,7 +567,8 @@ class SilentRunTest(unittest.TestCase):
                        "blocker needing the owner now, a rule-required approval, the `/compact` "
                        "hook line, answers to owner questions (an interrupted turn is one).",
                        "A turn ending while waiting: at most one short line (what finished, what "
-                       "started), no summary or repeat; per-phase lines only if asked."):
+                       "started), no summary, repeat or working-notes block; per-phase lines only "
+                       "if asked."):
             self.assertIn(needle, talk)
         self.assertNotIn("Mid-run only", talk)
         hook = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manager-context-watch.sh")

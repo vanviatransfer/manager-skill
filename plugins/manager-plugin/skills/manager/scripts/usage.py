@@ -3,7 +3,7 @@
 
 Usage:
   usage.py SESSION_ID [AGENT[=MODEL] ...] [--since WHEN] [--streaks] [--tools] [--prefix]
-          [--after-green]
+          [--after-green] [--gaps MIN]
 
 Prints one line for the session's main conversation (`orchestrator`) and one per subagent, oldest
 first; with AGENT names (`orchestrator`, or a subagent's id as the Agent tool returns it) only
@@ -279,9 +279,34 @@ With `--after-green`, after them (off by default):
   `$(mktemp -d)` too, judged as written) and under-counts (a script file that writes, `bash -c
   '...'`, `find -exec sed -i`, `git checkout`, `git restore`, `rm`).
 
+Since plugin 0.9.56, with no AGENT named (the whole session) or with `--tools`, an agent with a
+tool result over 8,000 characters gets one more line (none otherwise, so the lines the manager's
+run record takes, which name their agents, stay as they were):
+
+  large | agent | results | chars | tool:results:chars,... | bash 12000-30000
+
+- results, chars: the tool results over 8,000 characters and their characters (as `result
+  chars` counts them); then the same by tool, the most characters first; bash 12000-30000: the
+  Bash results of 12,000 to 30,000 characters, the band in which a hook that moves long output
+  to a file would save context (longer ones Claude Code already saves to a file itself).
+
+With `--gaps MIN` (seconds; new in 0.9.56), after all agents' lines, one line per gap of MIN
+seconds or more in the main conversation, oldest first, then one summary line:
+
+  gap | start | seconds | context before | cache read | cache write 1h | cache write 5m |
+    warm|cold | compaction|no compaction
+  gaps over 3600 | under 40000 <n> | 40000-100000 <n> | 100000-200000 <n> | 200000 and over <n>
+
+- a gap runs from a request's last record to the prompt or tool result that started the next
+  request, as for resumes (start: that last record's time, UTC); context before: the earlier
+  request's context, as `context at return` counts it; cache read and writes: the resuming
+  request's tokens; warm or cold as for resumes; compaction: a `compact_boundary` record falls
+  in the gap. The summary counts the gaps longer than an hour (whatever MIN) by context before.
+  `--since` bounds them too.
+
 The order after each `usage` line: `streaks`, `errors`, the `tools` lines, the `bash` lines,
-`reads`, `map`, `waits`, `prefix`, `after green`, each only with its flag. `--since` bounds them
-all; each is `unknown` for a transcript that can't be read.
+`reads`, `map`, `waits`, `prefix`, `after green`, `large`, each only with its flag (`large` as
+above). `--since` bounds them all; each is `unknown` for a transcript that can't be read.
 
 A value that can't be read is `unknown`: every value of a missing transcript, the role without a
 `.meta.json`, the resumes and seconds of a transcript without timestamps.
@@ -294,7 +319,8 @@ skipped, and only the requests a transcript records are counted.
 
 Only the Python standard library is used (Python 3.8+). The files are only read; nothing is
 written but the lines on standard output, and nothing is sent anywhere. Exit status 0, whatever
-is missing (2 for a command line without a session id, or with a `--since` that is neither).
+is missing (2 for a command line without a session id, with a `--since` that is neither, or
+with a `--gaps` that is no number of seconds).
 """
 import argparse
 import bisect
@@ -353,11 +379,14 @@ def answer(record):
         isinstance(part, dict) and part.get("type") == "tool_result" for part in content)
 
 
-def read(paths, since=None, waits=True):
+def read(paths, since=None, waits=True, gaps=None):
     """The totals of one conversation's transcript files: a dict with the keys of FIELDS and
     `start`, the time of the first record (None: unknown), or None when no file can be read.
     With `since`, a time in seconds, only the records stamped at or after it count. Without
-    `waits`, a request that a tool result started is no resume."""
+    `waits`, a request that a tool result started is no resume. A `gaps` list gets one dict per
+    request sent after an earlier one (`--gaps`): `start` (the earlier one's end), `seconds`,
+    `context` (the earlier one's, as `context at return` counts it), `read`, `write_1h`,
+    `write_5m`, `cold` (as for resumes) and `compacted` (a compaction in between)."""
     requests = {}  # message id -> [time of its first record, of its last, model, usage]
     models = set()  # every model a counted request ran on
     sent = []  # (time, whether a tool result) of the prompts and tool results
@@ -408,7 +437,7 @@ def read(paths, since=None, waits=True):
                  seconds=int(end - start) if timed else None,
                  warm=0 if timed else None, cold=0 if timed else None)
     sent.sort()
-    before = None  # the previous request: (time of its last record, its prompt's size)
+    before = None  # the previous request: (its last record's time, its prompt, its context)
     for first, ended, model, usage in sorted(requests.values(),
                                              key=lambda r: (r[0] is None, r[0] or 0)):
         fresh, cached, written = (count(usage, key) for key in PROMPT)
@@ -425,11 +454,16 @@ def read(paths, since=None, waits=True):
         total["model"] = model
         if before and None not in (first, before[0]):
             asked = bisect.bisect_right(sent, (first, True))  # what started it: the last before
-            if asked and sent[asked - 1][0] - before[0] >= GAP \
-                    and (waits or not sent[asked - 1][1]) \
-                    and not any(before[0] < at <= first for at in compacted):
+            gap = sent[asked - 1][0] - before[0] if asked else None
+            crossed = any(before[0] < at <= first for at in compacted)
+            if gap is not None and gap >= GAP and (waits or not sent[asked - 1][1]) \
+                    and not crossed:
                 total["cold" if cached * 2 < before[1] else "warm"] += 1
-        before = (ended, prompt)
+            if gaps is not None and gap is not None:
+                gaps.append({"start": before[0], "seconds": gap, "context": before[2],
+                             "read": cached, "write_1h": hour, "write_5m": written - hour,
+                             "cold": cached * 2 < before[1], "compacted": crossed})
+        before = (ended, prompt, prompt + output)
     return total
 
 
@@ -1707,6 +1741,89 @@ def error_line(agent, events):
                                                                   after)])
 
 
+LARGE = 8000  # a tool result over this many characters is a large one (`large` line)
+BAND = (12000, 30000)  # Bash results in this range: what an output-spilling hook would catch
+
+
+def large(paths, since=None):
+    """({tool: [large results, their chars]}, Bash results within BAND) of one conversation's
+    transcript files, or None when no file can be read. A result counts once, by its call's id."""
+    names, results, opened = {}, {}, False
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                opened = True
+                for line in fh:
+                    try:
+                        record = json.loads(line)
+                    except (ValueError, RecursionError):
+                        continue
+                    if not isinstance(record, dict) \
+                            or since is not None and (when(record) or -1) < since:
+                        continue
+                    for use in blocks(record, "tool_use"):
+                        if isinstance(use.get("id"), str):
+                            names.setdefault(use["id"], use.get("name"))
+                    for done in blocks(record, "tool_result"):
+                        if isinstance(done.get("tool_use_id"), str):
+                            results.setdefault(done["tool_use_id"], size(done.get("content")))
+        except OSError:
+            continue
+    if not opened:
+        return None
+    by_tool, band = {}, 0
+    for key, chars in results.items():
+        if key not in names:  # its call is not counted (before `--since`)
+            continue
+        band += names[key] == "Bash" and BAND[0] <= chars <= BAND[1]
+        if chars > LARGE:
+            entry = by_tool.setdefault(tag(names[key]), [0, 0])
+            entry[0] += 1
+            entry[1] += chars
+    return by_tool, band
+
+
+def large_line(agent, found):
+    """`large | agent | results | chars | tool:results:chars,... | bash 12000-30000`, or None
+    when the agent has no result over LARGE characters."""
+    if not found or not found[0]:
+        return None
+    by_tool, band = found
+    ranked = sorted(by_tool.items(), key=lambda item: (-item[1][1], item[0]))
+    return " | ".join(["large", tag(agent), str(sum(v[0] for v in by_tool.values())),
+                       str(sum(v[1] for v in by_tool.values())),
+                       ",".join("%s:%d:%d" % (name, v[0], v[1]) for name, v in ranked),
+                       str(band)])
+
+
+BANDS = ((40000, "under 40000"), (100000, "40000-100000"), (200000, "100000-200000"),
+         (None, "200000 and over"))
+HOUR = 3600  # the longest prompt-cache lifetime: a longer gap re-writes the context
+
+
+def utc(seconds):
+    return datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ")
+
+
+def gap_lines(found, least):
+    """The `gap` lines of the main conversation's gaps of `least` seconds or more, oldest
+    first, then one `gaps over 3600` line: the gaps longer than an hour by context band."""
+    out, bands = [], dict.fromkeys([label for _, label in BANDS], 0)
+    for gap in sorted(found, key=lambda g: g["start"]):
+        if gap["seconds"] > HOUR:
+            bands[next(label for top, label in BANDS
+                       if top is None or gap["context"] < top)] += 1
+        if gap["seconds"] >= least:
+            out.append(" | ".join(["gap", utc(gap["start"]), str(int(gap["seconds"])),
+                                   str(gap["context"]), str(gap["read"]), str(gap["write_1h"]),
+                                   str(gap["write_5m"]), "cold" if gap["cold"] else "warm",
+                                   "compaction" if gap["compacted"] else "no compaction"]))
+    out.append(" | ".join(["gaps over %d" % HOUR] + ["%s %d" % (label, bands[label])
+                                                      for _, label in BANDS]))
+    return out
+
+
 def last(path, tail=TAIL):
     """The context size at the last request in a transcript's last `tail` bytes (the figure
     `context at return` gives), or None: no request there, or no file that can be read (`back`
@@ -1841,6 +1958,17 @@ def moment(text):
     return at
 
 
+def least_seconds(text):
+    """`--gaps`: a number of seconds, 0 or more."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = -1
+    if not value >= 0 or value == float("inf"):
+        raise argparse.ArgumentTypeError("%r is no number of seconds" % text)
+    return value
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="usage.py", description="What a session's orchestrator and subagents spent: one "
@@ -1867,6 +1995,9 @@ def main(argv=None):
     ap.add_argument("--after-green", action="store_true",
                     help="after each agent's lines, an `after green` line: what it spent after "
                          "its last change passed a test command")
+    ap.add_argument("--gaps", metavar="MIN", type=least_seconds,
+                    help="at the end, one `gap` line per main-conversation gap of MIN seconds "
+                         "or more, then the gaps over an hour by context band")
     args = ap.parse_intermixed_args(argv)
     expected = dict(args.agents)  # the last =MODEL given for an agent
     for row in rows(args.session, [name for name, _ in args.agents], args.since):
@@ -1886,6 +2017,15 @@ def main(argv=None):
             print(prefix_line(row[0], events))
         if args.after_green:
             print(after_green_line(row[0], events))
+        if args.tools or not args.agents:
+            line = large_line(row[0], large(files, args.since))
+            if line:
+                print(line)
+    if args.gaps is not None:
+        found = []
+        read(find(args.session)[0], args.since, gaps=found)
+        for line in gap_lines(found, args.gaps):
+            print(line)
     return 0
 
 

@@ -798,8 +798,9 @@ def find_repo(cwd):
     return None
 
 
-def start_line(data):
-    """The start-context line for a SessionStart or SubagentStart input, or None."""
+def start_line(data, clock=None):
+    """The start-context line for a SessionStart or SubagentStart input, or None. `clock`: the
+    scan bound's clock (`repos_below`; tests inject one)."""
     cwd = data.get("cwd") if isinstance(data, dict) else None
     if not isinstance(cwd, str) or not cwd:
         cwd = os.getcwd()
@@ -808,7 +809,7 @@ def start_line(data):
         uses = [(top, repo_uses(top))] if has_marker(top) else []
     else:  # opened above the repository: look exactly one level down, within its bound;
         # a folder whose path can't be quoted on one line is skipped (no command without --root)
-        uses = [(t, repo_uses(t)) for t in sn.repos_below(cwd)
+        uses = [(t, repo_uses(t)) for t in sn.repos_below(cwd, clock=clock)
                 if sn.quote_path(t, os.name == "nt") and marked(t)]
     uses = [(t, u) for t, u in uses if u]
     if not uses:

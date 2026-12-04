@@ -3405,11 +3405,12 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
         named, extra = cpp_calls(found, target, cfiles) if cfiles else ((), [])
         implicit = getattr(found, "cpp_implicit", "")
         cpp_only = bool(extra) and not python_defs  # its definitions are C/C++ ones only
-        all_cpp = cpp_only if target == targets[0] else all_cpp and cpp_only
         # only for a name with no Python or C/C++ definition: their results stay as they were
         langs, group, more = pattern_calls(found, target, pfiles) \
             if pfiles and not found.definitions else (set(), (), [])
         pattern_only = bool(langs)
+        c_coverage = cpp_only and not pattern_only  # not for C/C++ call sites of a JS/TS name
+        all_cpp = c_coverage if target == targets[0] else all_cpp and c_coverage
         all_pattern = pattern_only if target == targets[0] else all_pattern and pattern_only
         extra = list(extra) + more
         listed, capped = set(named), False
