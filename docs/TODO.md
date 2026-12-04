@@ -36,14 +36,10 @@
   --prefix`), and any state lost after a compaction. Then decide `GROWTH_RUN` and the advice on
   the auto-compact window.
 
-### Code map `calls` for JavaScript and TypeScript — next version after the retro
+### Code map `calls` for JavaScript and TypeScript: import-based callers — after the retro
 
-- Observed in a Node project: `calls <name>` resolves Python only, and for a JavaScript or
-  TypeScript function it prints `definitions: none found` although the map lists the definition
-  (only the `text:` line hints at it). `explore` works there (source with an approximate end) but
-  prints `callers: not resolved for JavaScript`.
-- Small part (S): for JavaScript and TypeScript, `calls` lists the map's definitions and the text
-  occurrences, as it does for C and C++, so it no longer says `none found`.
+- The small part is done (item 72): `calls` lists the map's definitions and the text occurrences
+  tagged by kind, and says `callers: not resolved for JavaScript`.
 - Main part (M-L, standard library only, line patterns, no parser): resolve callers through
   `import { f } from './x'` (also `as`), default imports, `import * as m` then `m.f()`,
   `require`, same-file calls and re-exports (`export { f } from`, `export *`), using the map's
@@ -51,31 +47,13 @@
   objects, JSX, template strings) under `possible:`. `explore` then shows those callers.
 - Not in scope: tree-sitter, the TypeScript compiler or any Node dependency.
 
-### Self-training lessons migration on a mature table — next version after the retro
+### Self-training lessons that cite only a decision record — after the retro
 
-- Observed: `check --migrate` on three skills with 93 lessons turned their "no verifier outcome"
-  notes into 77 problems (`check` exit 1), as `references/lessons-format.md` says. A session told
-  to "migrate and keep `check` at exit 0" could not do both and rightly stopped.
-- Proposal: say plainly in SKILL.md and lessons-format.md to migrate a skill at its own next
-  training (where the cited rules' evidence is fixed by superseding rows), not as a bulk step;
-  `--migrate` prints how many notes become problems before writing, and refuses without
-  `--force` when any would.
-- Also observed: many lessons cite only a project decision record or a handoff section (no
-  record row, no verbatim owner quote), so migration cannot fix them without the owner
-  re-confirming each one. Decide whether a decision record that holds the owner's words counts
-  as evidence, and say in the skill how such lessons are re-confirmed (one lesson at a time,
-  the owner's answer as the quote; never a bulk "all valid").
-
-### Start-context line missing when the session opens above the repository — next version
-
-- Observed: the `agent-paths` SessionStart hook printed nothing; the session's working folder
-  was the parent of the repository (its scratchpad path named the home folder). `scan_guard.py
-  start` finds the repository only upward from the cwd, so it found none and stayed silent; the
-  session then listed folders to find the plugin scripts. Inferred from the code and the path,
-  not reproduced on that machine.
-- Proposal: when no repository is found upward, look one level down for repositories that use
-  the plugin (bounded, no recursion); one: print its line; several: name each, at most a few.
-  Test with a cwd above one and above two marked repositories.
+- The migration guard and the re-confirmation steps are done (item 72). Still open: whether a
+  decision record that holds the owner's verbatim, dated words should count as evidence without
+  the owner re-confirming; `references/lessons-format.md` now says it counts only with those
+  words quoted in the lesson's evidence. Decide after a retro shows how many lessons this leaves
+  for the owner to re-confirm.
 
 ### Advisor model (`/advisor`) in the manager's model strategy — research after the retro
 
@@ -3304,3 +3282,60 @@ entries); measure there before changing anything.
 
 Ceiling room: SKILL.md step 5's "Append the phase to the run record" became "Run-record row:
 `record_row.py`" (17,596 -> 17,593 characters); the briefs are unchanged.
+
+### 72. Start line above the repository, migration guard, JS/TS calls, silent runs (plugin 0.9.55)
+
+Why: a Desktop session opened in the folder above its repository got no start line (the hook
+looks only upward) and listed folders to find the plugin scripts. `skilltrain.py check --migrate`
+on three mature skills (93 lessons) turned 77 evidence notes into problems. In a Node repository
+`calls formatPrice` printed `definitions: none found` for a function the map lists. During a
+manager run the owner asked the coordinator to stop per-phase and progress messages.
+
+Adopted:
+- Start line above the repository: when no repository is found upward from the cwd,
+  `scan_guard.py start` (the `agent-paths` SessionStart and SubagentStart hook) looks exactly one
+  level down (`search_nudge.repos_below`: non-hidden folders holding `.git`, symlinks skipped, no
+  recursion, at most 200 folders and 3 s). One repository that uses the plugin: its usual line;
+  several: one line naming at most 3 with their commands, then `and <n> more`, and to cd into the
+  one in use. `codemap-rules-version.sh` (`codemap.py session-hook`, SessionStart) shares the same
+  upward-only lookup and now looks down the same way (one repository: its usual offer; several:
+  one line listing the `rules-hint` commands). The search nudge (PreToolUse) and the scan-guard
+  hint also look upward only but decide no SessionStart output; unchanged. Measured (Linux
+  container, `sh`, warm cache): the `agent-paths` hook above 200 marked folders about 0.045 s,
+  above 200 unmarked repositories 0.06 to 0.07 s, in an empty folder 0.04 s;
+  `codemap-rules-version.sh` above 200 repositories 0.112 s against 0.107 s in an empty folder.
+- Lessons migration guard: `check --migrate` checks the migrated table first and, when any
+  evidence note would become a problem, writes nothing and prints how many and which lessons
+  (exit 1); `--force` migrates anyway (`--force` without `--migrate` is a usage error). SKILL.md
+  and `lessons-format.md`: migrate at the skill's own next training, never as a bulk step; a
+  lesson only a decision record or handoff backs is re-confirmed one at a time, the owner's words
+  as `owner: "<words>", <YYYY-MM-DD>` in a superseding row; a decision record counts only with
+  the owner's verbatim, dated words. Open: the decision-record question (Watching).
+- `calls` for JavaScript, TypeScript and the other line-pattern languages (small part):
+  definitions from the map's line patterns as `path:line kind name`, `callers: not resolved for
+  <languages>; grep -n -w <name>`, the whole-word lines of the same pattern group under
+  `possible:` tagged `import`, `call`, `member call`, `reference` or `other definition`, the
+  reason on the `text:` line and a coverage line (`PATTERN_COVERAGE`). Import-based callers stay
+  open (Watching).
+- Silent manager runs: SKILL.md **Talking to the owner**: one report at the end (final report,
+  decision batch); no narration, progress or per-phase lines unless the owner asks; mid-run only
+  a blocker that needs the owner now, an approval a rule requires or the owner's question; a
+  message never ends the turn (**Stop conditions** stays the only reason). `final-report.md`
+  accounts for every phase; `dispatch.md` (merge named in the final report) and
+  `plan-only-pr.md` (phases listed in the final report; asks mid-run only when the split changes
+  scope or approved design) no longer post per-phase lines. The context-watch hook's one-line
+  `/compact` offer stays: only the owner can compact, and it is no per-phase line.
+- Delegation chains outside a manager run (owner-approved extension): the code-map rules block
+  (`v6`, `codemap.py` `RULES_BLOCK` and `references/setup.md`) says a session that chains
+  delegated agents for one piece of work (worker, review, fix round, merge) sends no interim
+  messages between steps, gives one report when the chain ends (earlier only for a decision the
+  owner must make), answers the owner's own questions at once and gives per-step lines only if
+  asked. Projects with a `v5` block get the `rules-hint` offer at the next session start.
+
+Ceiling room: manager SKILL.md 17,593 -> 17,588 characters. Paid for by moving out text the
+references already hold: "(an error, crash, stop or usage limit)" from step 2's no-report line
+(already in `no-report.md`), "fields, the fallback agent, the" from the `dispatch.md` read list
+(already in its header), "maps each `gh` command to MCP" from the GitHub backend line (already in
+`github-backends.md`, its command table). self-training SKILL.md 12,927 -> 13,171 (+244);
+code-map SKILL.md 9,498 -> 9,615 (+117, its size test's limit 9,500 -> 9,615); the briefs are
+unchanged (reviewer 1481, implementer 1560 words).

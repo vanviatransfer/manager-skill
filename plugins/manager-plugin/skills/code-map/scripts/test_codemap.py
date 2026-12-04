@@ -1215,8 +1215,9 @@ class HookTest(unittest.TestCase):
         unchanged file, a brief file for long work and a fresh agent over a large resume.
         0.9.31 (v4): the re-read rule holds again after a compaction; reads planned and batched,
         output capped, edits by Edit or small patches.
-        0.9.43 (v5): the worker also runs code to measure something (its description's scope)."""
-        self.assertEqual(codemap.RULES_VERSION, 5)
+        0.9.43 (v5): the worker also runs code to measure something (its description's scope).
+        0.9.55 (v6): delegation chains send no interim messages, one report at the end."""
+        self.assertEqual(codemap.RULES_VERSION, 6)
         block = " ".join(" ".join(codemap.RULES_BLOCK).split())
         for needle in ("Its `explore` gives a file's or symbol's structure, `calls` a function's "
                        "callers.", "Read files by line range; never re-read a file that has not "
@@ -1229,13 +1230,17 @@ class HookTest(unittest.TestCase):
                        "resuming one whose context is large.", "use `manager-plugin:worker` "
                        "for work that changes files or runs code to measure something, "
                        "`manager-plugin:researcher` for read-only research, "
-                       "`manager-plugin:reviewer` for a review."):
+                       "`manager-plugin:reviewer` for a review.",
+                       "Delegation chains (worker, review, fix round, merge for one piece of "
+                       "work): no interim messages between steps; one report when the chain "
+                       "ends, earlier only for a decision the owner must make. Answer the "
+                       "owner's own questions at once; per-step lines only if asked."):
             self.assertIn(needle, block)
-        self.assertEqual(len(codemap.RULES_BLOCK), 17)  # 9 in v2, 13 in v3, 16 in v4
+        self.assertEqual(len(codemap.RULES_BLOCK), 20)  # 9 in v2, 13 in v3, 16 in v4, 17 in v5
 
     def test_rules_hint_upgrades_a_v4_block(self):
         v4_begin = "<!-- manager-plugin:code-map:begin v4 (managed by the code-map skill) -->"
-        v4_body = list(codemap.RULES_BLOCK[1:])
+        v4_body = list(codemap.RULES_BLOCK[1:-4]) + [codemap.RULES_END]  # without v6's lines
         i = [n for n, line in enumerate(v4_body) if line.startswith("- Instead of")][0]
         v4_body[i:i + 3] = [
             "- Instead of `general-purpose`, use `manager-plugin:worker` for work that changes "
@@ -1252,7 +1257,7 @@ class HookTest(unittest.TestCase):
         self.assertIn("AGENTS.md: block written", out)
         self.assertEqual(self.read("AGENTS.md"),
                          "# Agents\n\n" + "\n".join(codemap.RULES_BLOCK) + "\n")
-        self.assertEqual(codemap.rules_block_version(self.read("AGENTS.md")), 5)
+        self.assertEqual(codemap.rules_block_version(self.read("AGENTS.md")), 6)
 
     def test_assume_unchanged_and_skip_worktree_never_hide_a_change(self):
         self.opt_in()

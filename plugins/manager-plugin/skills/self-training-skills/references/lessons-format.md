@@ -50,4 +50,14 @@ problem; a rule citing a lesson without a verifier outcome, or a cited row the r
 problems; the fix is a superseding `observed` row whose evidence cites the records. `<cmd> check
 <skill dir> --migrate` adds the two columns in place, filled from each row's evidence and the
 records, and leaves every other byte as it was; like any lessons edit, only with the owner's
-agreement.
+agreement. Migrate a skill at its own next training (Train step 3), where those notes are fixed by
+superseding rows, never as a bulk step over several skills. While any note would become a
+problem, `--migrate` prints their count and the lessons concerned, writes nothing and exits 1;
+`--force` migrates anyway (the notes are then problems until fixed).
+
+**Re-confirming a lesson the records can't back.** A lesson whose only support is a decision
+record or a handoff section (no records row, no quoted owner verdict) is put to the owner one
+lesson at a time, never as a bulk "all valid". The owner's answer, word for word, becomes the
+evidence of a superseding row as `owner: "<words>", <YYYY-MM-DD>`; a lesson the owner drops gets
+the status `retired`. A decision record counts only where it holds the owner's verbatim, dated
+words, cited in that same form; a summary of a decision is no verifier outcome.

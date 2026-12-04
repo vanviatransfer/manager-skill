@@ -515,8 +515,8 @@ class SizeCeilingTest(unittest.TestCase):
 
     def test_code_map_skill(self):
         """9,108 characters at 0.9.10, after its rare paths moved to `references/`; 9,347 at
-        0.9.11."""
-        self.assertLessEqual(len(read(os.path.join(SKILLS, "code-map", "SKILL.md"))), 9500)
+        0.9.11; 9,615 at 0.9.55 (the `calls` line names the other languages)."""
+        self.assertLessEqual(len(read(os.path.join(SKILLS, "code-map", "SKILL.md"))), 9615)
 
     def test_rare_path_pointers_resolve(self):
         """A rare-path block moved out of a SKILL.md leaves a pointer: every `references/<file>`
@@ -1045,7 +1045,7 @@ class LightReviewTierTest(unittest.TestCase):
                      "dependents' `Depends on` lines need no edit.",
                      "Unlike **Series mode** (one PR per phase), a batch is one PR for all its "
                      "phases.",
-                     "Name the merge in the phase report to the owner."):
+                     "Name the merge in the final report."):
             self.assertIn(rule, dispatch, rule)
         # Fix round 3 (N2): every merged phase is ready.
         self.assertIn("Each merged phase must be ready (**Phases and scheduling**: not blocked by "

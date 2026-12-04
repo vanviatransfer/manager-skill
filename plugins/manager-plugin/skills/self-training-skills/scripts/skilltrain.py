@@ -2,12 +2,14 @@
 """skilltrain: check and measure a project's self-training skills.
 
 Usage:
-  skilltrain.py check SKILL_DIR [--root DIR] [--triggers-from REF] [--migrate]
+  skilltrain.py check SKILL_DIR [--root DIR] [--triggers-from REF] [--migrate [--force]]
                                                exit 0 if the skill is well formed, 1 with one
                                                line per problem, 2 for a bad path (or a REF
                                                that isn't a commit, or no git); --migrate first
                                                adds lessons.md's confidence and last-confirmed
-                                               columns in place
+                                               columns in place, and refuses (exit 1, nothing
+                                               written) when an evidence note would become a
+                                               problem, unless --force
   skilltrain.py stats SKILL_DIR [--root DIR]   records, outcomes and tags since the last
                                                training, and whether training is due
   check and stats also take --stale-days N (90) and --stale-uses M (20): an active lesson
@@ -699,7 +701,11 @@ def check_worker(sk):
     changelog_problems = sk.problems[mark:]
     del sk.problems[mark:]
     # An old (five-column) table is no error: its evidence gaps are notes until it is migrated.
-    gap = sk.notes.append if sk.lessons_old else sk.problems.append
+    sk.gaps = []  # the lessons of the evidence-gap lines, one entry per line
+
+    def gap(lid, text):
+        sk.gaps.append(lid)
+        (sk.notes if sk.lessons_old else sk.problems).append(text)
     note = "note: " if sk.lessons_old else ""
     verified = {}
     reported = set()
@@ -719,7 +725,7 @@ def check_worker(sk):
             verified[lid] = bool(found or owner_dates)
             if missing:
                 reported.add(lid)  # one line for the lesson, not a second one for its rule
-                gap("%slessons: %s cites %s, which the records lack"
+                gap(lid, "%slessons: %s cites %s, which the records lack"
                     % (note, lid, "; ".join(missing)))
     rules, stray = bullets(section(sk.secs, "Rules") or [])
     for line in stray:
@@ -743,9 +749,9 @@ def check_worker(sk):
                 elif lid in verified and not verified[lid] and \
                         not (lessons[lid]["label"] == "sourced" and len(entries) <= 1):
                     reported.add(lid)
-                    gap("%srule cites %s, whose evidence cites no verifier outcome (a records "
-                        "row as <date> <context>: <outcome>, or owner: \"<words>\", <date>)"
-                        % (note, lid))
+                    gap(lid, "%srule cites %s, whose evidence cites no verifier outcome (a "
+                        "records row as <date> <context>: <outcome>, or owner: \"<words>\", "
+                        "<date>)" % (note, lid))
         elif not OWNER_CITE.search(b):
             sk.problems.append("rule cites no lesson or owner quote: %s" % b[:80])
     sk.problems.extend(changelog_problems)
@@ -765,9 +771,11 @@ def check_worker(sk):
     return rows, lessons
 
 
-def run_migrate(root, rel):
+def run_migrate(root, rel, force=False):
     """Adds the confidence and last-confirmed columns to an old lessons table in place, their
-    values from each row's evidence and the records; every other byte stays. (exit code, done)"""
+    values from each row's evidence and the records; every other byte stays. Without `force` it
+    refuses (writes nothing, exit 1) when any evidence note would become a problem.
+    (exit code, done)"""
     sk = load(root, rel)
     if sk.kind != "skill":
         return 0, False
@@ -823,6 +831,18 @@ def run_migrate(root, rel):
         found, _, owner_dates = support(r[3], rows)
         new[i] = add(i, " %s | %s |" % (confidence(found, owner_dates),
                                          last_confirmed(found, owner_dates)))
+    gsk = load(root, rel)
+    check_worker(gsk)
+    if gsk.gaps and not force:
+        ids = sorted(set(gsk.gaps), key=lambda x: [int(t) if t.isdigit() else t
+                                                    for t in re.split(r"(\d+)", x)])
+        one = len(gsk.gaps) == 1
+        print("%s: --migrate refused: %d evidence %s (lessons: %s). "
+              "Migrate this skill at its own next training, where superseding rows fix the "
+              "evidence, or pass --force; nothing written"
+              % (rel, len(gsk.gaps), "note would become a problem" if one
+                 else "notes would become problems", ", ".join(ids)))
+        return 1, False
     out = [new[i] + ln[len(body[i]):] if i in new else ln for i, ln in enumerate(lines)]
     with open(path, "wb") as fh:
         fh.write("\n".join(out).encode("utf-8"))
@@ -1372,6 +1392,8 @@ def main(argv=None):
     ap.add_argument("--remove", action="store_true", help="rules-hint: remove the line")
     ap.add_argument("--migrate", action="store_true",
                     help="check: first add lessons.md's confidence and last-confirmed columns")
+    ap.add_argument("--force", action="store_true",
+                    help="check --migrate: migrate even when evidence notes become problems")
     ap.add_argument("--stale-days", type=int, default=STALE_DAYS, metavar="N",
                     help="check/stats: an active lesson last confirmed more than N days ago is "
                     "stale (default %d)" % STALE_DAYS)
@@ -1387,6 +1409,8 @@ def main(argv=None):
         ap.error("--remove is for rules-hint")
     if args.migrate and args.action != "check":
         ap.error("--migrate is for check")
+    if args.force and not args.migrate:
+        ap.error("--force is for check --migrate")
     stale = (args.stale_days, args.stale_uses)
     if (stale != (STALE_DAYS, STALE_USES) and args.action not in ("check", "stats")) or \
             min(stale) < 0:
@@ -1412,7 +1436,7 @@ def main(argv=None):
         root, rel = resolve(args.path, args.root)
         if args.action == "check":
             if args.migrate:
-                code, _ = run_migrate(root, rel)
+                code, _ = run_migrate(root, rel, args.force)
                 if code:
                     return code
             return run_check(root, rel, args.triggers_from, stale)

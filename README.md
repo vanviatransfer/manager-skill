@@ -53,6 +53,10 @@ A Claude Code plugin with six skills:
     parsed as Python, files not parsed or not read), and always a
     coverage line naming what it cannot see. It parses with `ast` on each run and writes
     nothing. It never claims a complete list: the count line always ends "grep the rest".
+    Since 0.9.55, for JavaScript, TypeScript and the other line-pattern languages it lists the
+    map's definitions (`path:line kind name`) and each whole-word line of those files tagged
+    `import`, `call`, `member call`, `reference` or `other definition`, with
+    `callers: not resolved for <languages>`; import-based callers are not resolved yet.
   - **`explore <name>`.** A definition's line-numbered source (exact `ast` range for Python,
     brace-matched for C/C++; marked approximate for other languages and for Python files that
     fail to parse) and its callers, within a character budget; what is cut is listed with ranges
@@ -125,6 +129,9 @@ A Claude Code plugin with six skills:
   lessons for the next training, finds a term in every skill's files (`query`), writes one
   instruction line into `CLAUDE.md` (`rules-hint`), and tells
   the manager which skills are due for training and which fail their check.
+  Since 0.9.55, `check --migrate` (old five-column lessons table) writes nothing while any
+  evidence note would become a problem, unless `--force`: a skill is migrated at its own next
+  training, and a lesson only a decision record backs is re-confirmed by the owner, one at a time.
 
 ## Learning from runs
 
@@ -314,6 +321,11 @@ against run records, not measurements):
   the manager asks those in one batch at the end of the wave or run (A = keep, B = the
   alternative, which becomes a follow-up phase). Irreversible, spending, credential, security and
   legal choices still stop the phase with `NEEDS_OWNER_DECISION`.
+- **Silent runs (0.9.55):** no per-phase or progress messages to the owner during a run; one
+  report at the end (the final report or the decision batch). The manager writes mid-run only for
+  a blocker that needs the owner now, an approval a rule requires (such as starting an
+  environment agents may not start) or a question the owner asked; the owner can ask for one line
+  per landed phase. A message never ends the turn: only the stop conditions do.
 - **Shared-service safety (0.9.53):** implementers, reviewers and workers never write to, migrate,
   seed, reset or drop a database, cache or service they did not create (local development
   databases included), except through the project's documented validation and test commands
@@ -540,7 +552,13 @@ hook).
 `.codemap.json`, a manager-plugin rules marker in `AGENTS.md`/`CLAUDE.md` or a marked
 self-training skill, it adds one line to the session's and every subagent's context: the absolute
 `codemap.py query` and `skilltrain.py query` commands, and never to search the disk for them.
-Elsewhere it prints nothing. The line carries only paths, no instruction about the work, so it
+Since 0.9.55, a session opened above its repository (no repository upward from its folder) gets
+the same line when exactly one folder one level down is such a repository, and one line naming up
+to 3 of several (each with its commands, then `and <n> more`, and to cd into the one in use);
+non-hidden folders only, no recursion, symlinks skipped, at most 200 folders (about 0.06 s for
+200 measured on Linux). The rules-version hint (`codemap-rules-version.sh`) looks one level down
+the same way. Elsewhere it prints nothing. The line carries only paths, no instruction about the
+work, so it
 doesn't touch a reviewer's independence. The rules block in `AGENTS.md`/`CLAUDE.md` keeps naming
 the skill, never a path: a plugin path is machine- and version-specific.
 
@@ -707,6 +725,10 @@ output, small edits): after updating, restart open sessions and run `rules-hint`
 something): after updating, run `codemap.py rules-hint` once in each project and commit the
 change; until then a session started there asks once whether to do it (since 0.9.45; it runs
 the command only on a yes).
+
+**0.9.55** changes the code-map rules block (`v6`: a chain of delegated agents for one piece of
+work sends no interim messages, one report at the end): run `codemap.py rules-hint` once in each
+project and commit the change, as for `v5`.
 
 <a id="restart-after-update"></a>
 

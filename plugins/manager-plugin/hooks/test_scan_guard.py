@@ -435,6 +435,57 @@ class HookTest(unittest.TestCase):
         out = self.start(cwd=os.path.join(self.root, "src"))
         self.assertEqual(out["additionalContext"], self.start_line())
 
+    def mark(self, top):
+        os.makedirs(os.path.join(top, ".git"), exist_ok=True)
+        open(os.path.join(top, ".codemap.json"), "w", encoding="utf-8").close()
+
+    @needs_sh
+    def test_start_line_above_the_repository(self):
+        above = self.tmp  # holds `repo` (and `state`, no repository)
+        self.assertIsNone(self.start("SessionStart", cwd=above), "an unmarked repository below")
+        self.mark(self.root)
+        self.assertEqual(self.start("SessionStart", cwd=above)["additionalContext"],
+                         self.start_line(), "one marked repository below: its line")
+        if hasattr(os, "symlink"):
+            portability.symlink(self, self.root, os.path.join(above, "linked"))
+            self.assertEqual(self.start(cwd=above)["additionalContext"], self.start_line(),
+                             "a symlinked folder is skipped")
+        second = os.path.join(above, "second")
+        self.mark(second)
+        line = self.start(cwd=above)["additionalContext"]
+        one = self.start_line()
+        top = self.root.replace("\\", "/")
+        uses = one[one.index("code map"):-1]
+        self.assertTrue(line.startswith(
+            "manager-plugin: the plugin's scripts, runnable as given (never search the disk for "
+            "these), for the 2 repositories below this folder that use the plugin (cd into the "
+            "repository you work on): `repo`: %s; `second`: " % uses), line)
+        self.assertIn('--root "%s"' % second.replace("\\", "/"), line)
+        self.assertIn('--root "%s"' % top, line)
+        for name in ("third", "fourth", "fifth"):
+            self.mark(os.path.join(above, name))
+        line = self.start(cwd=above)["additionalContext"]
+        self.assertIn("for the 5 repositories below", line)
+        self.assertTrue(line.endswith(" and 2 more."), line[-80:])
+        self.assertEqual(line.count("code map `"), 3)
+        self.assertIsNone(self.start(cwd=self.state), "no repository at or below")
+        deeper = os.path.join(self.tmp, "a", "b")
+        os.makedirs(deeper)
+        self.mark(os.path.join(deeper, "repo"))
+        self.assertIsNone(self.start(cwd=os.path.join(self.tmp, "a")), "two levels down: no")
+
+    def test_repos_below_is_bounded(self):
+        import time
+        for i in range(210):
+            os.makedirs(os.path.join(self.tmp, "many", "d%03d" % i, ".git"))
+        os.makedirs(os.path.join(self.tmp, "many", ".hidden", ".git"))
+        start = time.monotonic()
+        found = search_nudge.repos_below(os.path.join(self.tmp, "many"))
+        took = time.monotonic() - start
+        self.assertEqual(len(found), 200, "at most 200 folders examined")
+        self.assertFalse(any(".hidden" in f for f in found))
+        self.assertLess(took, 3)
+
     def test_hook_entries(self):
         with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as fh:
             hooks = json.load(fh)["hooks"]

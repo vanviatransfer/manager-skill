@@ -5,7 +5,8 @@ the reviewer brief asks for it (plus a grep) only for a function whose signature
 changed, when a `Code map` command is given.
 
 **`<cmd> calls <name>...`** (`--all`: no cap). Who calls a Python function or method, before
-changing its signature or behaviour. A `<name>` is a function or class name (`scan`), or one
+changing its signature or behaviour (other languages: below). A `<name>` is a function or class name
+(`scan`), or one
 qualified by its module or class (`codemap.scan`, `Box.size`, `pkg.mod.Box.size`); the
 qualifier matches the end of the definition's dotted name (module path, then classes and
 enclosing functions).
@@ -97,6 +98,21 @@ pointers and delegates`; how many lines in `#if 0` blocks were not listed; `boun
 timer at <k> places (called through it)`; and, for a `UFUNCTION`, `may be called by reflection or
 from Blueprints (assets are not read)`. Engine code and other projects outside the repository are
 never seen; the `coverage:` line is unchanged.
+
+**JavaScript, TypeScript and the other line-pattern languages** (Go, Java, Kotlin, C#, Scala,
+Rust, PHP, Ruby, Swift; since 0.9.55). Nothing is resolved. `definitions:` adds each symbol the
+map's line patterns find for the name (the ones `explore` finds; in JavaScript and TypeScript the
+`export` declarations), as `path:line <kind> <name>` (`src/price.js:2 function formatPrice`), so
+`calls` never says `none found` for a definition the map lists. `callers:` (when no Python caller
+is found) is `callers: not resolved for <languages>; grep -n -w <name>`. `possible:` lists each
+line holding the whole word in the files of the same pattern group (JavaScript and TypeScript
+together), tagged by its text: `import` (an `import`, `export {`, `export *` or `require(` line),
+`call`, `member call` (after `.`), `reference`, `other definition`; comments and strings are not
+told apart. The `text:` line adds `<languages> not resolved: kinds come from the line's text
+(comments and strings included), imports, re-exports and methods not followed`, and counts the
+occurrences outside those files as `in other files`. When every name is defined only there, the
+`coverage:` line says those calls are not resolved. Import-based caller resolution for JavaScript
+and TypeScript is not built yet.
 
 **Cap.** Each section of a name shows at most 40 lines, then `… <k> more (rerun with --all)`.
 The `text:`, `not parsed:` and `coverage:` lines are never cut. `--budget` is `query` only.

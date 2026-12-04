@@ -353,6 +353,26 @@ def find_top(cwd):
         d = parent
 
 
+def repos_below(cwd, limit=200, seconds=3.0):
+    """Repository folders exactly one level below `cwd` (sorted): its non-hidden immediate
+    subfolders holding a `.git` folder or file. No recursion, symlinks skipped, at most `limit`
+    subfolders examined and none after `seconds` (a session-start hook has 10 s)."""
+    import time
+    end = time.monotonic() + seconds
+    d = os.path.abspath(cwd)
+    with os.scandir(d) as it:
+        names = sorted(e.name for e in it if not e.name.startswith(".") and
+                       not e.is_symlink() and e.is_dir(follow_symlinks=False))
+    out = []
+    for name in names[:limit]:
+        if time.monotonic() > end:
+            break
+        path = os.path.join(d, name)
+        if os.path.lexists(os.path.join(path, ".git")):
+            out.append(path)
+    return out
+
+
 def load_config(top):
     path = os.path.join(top, CONFIG)
     if os.path.islink(path) or not os.path.isfile(path) or os.path.getsize(path) > 65536:

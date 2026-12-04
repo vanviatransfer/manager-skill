@@ -58,7 +58,8 @@ through a symlink.
   the skill's `references/` needs its own `## Knowledge` bullet (`` `references/<file>` — read
   when ...``), every such bullet's path must exist (a command, URL, glob or placeholder in
   backticks is no routing), and every lesson a rule cites must be in `lessons.md` with a verifier
-  outcome (`--migrate` adds an old table's columns; `references/lessons-format.md`).
+  outcome (`--migrate` adds an old table's columns; it refuses, writing nothing, while a note
+  would become a problem, unless `--force`; `references/lessons-format.md`).
   `--triggers-from <ref>`: every quoted phrase (`"..."`, `“...”`) in the skill's description at
   that ref, and in the description of the retired `<name>-trainer` folder beside it, must still
   be in the current description; a dropped one is a problem naming the phrase and its source. A
@@ -138,7 +139,8 @@ branch as before), apart from the code map's own one-time block, and `"search_nu
       (the date of the use, not today; same context; the verdict as outcome; blocker classes as
       tags); it is appended in step 7.
    3. Read only the lessons and the vault pages the skill cites (the code-map skill's `query` can
-      find more).
+      find more). An old five-column lessons table is migrated here, at this skill's own
+      training, never as a bulk step (`references/lessons-format.md`, **Old tables**).
    4. Measure: outcome counts since the last training, recurring tags and blocker classes, owner
       verdicts, stale lessons.
    5. For each changelog entry since then, check whether its expected effect showed. A change that

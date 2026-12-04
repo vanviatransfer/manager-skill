@@ -342,12 +342,12 @@ class RulesVersionHookTest(unittest.TestCase):
                            capture_output=True, env=self.env)
         self.assertEqual(p.returncode, 0, p.stderr.decode())
 
-    def hook(self, cwd=None, raw=None, source="startup"):
+    def hook(self, cwd=None, raw=None, source="startup", run_in=None):
         data = raw if raw is not None else json.dumps(
             {"session_id": "s1", "transcript_path": "/t/s1.jsonl", "cwd": cwd or self.root,
              "hook_event_name": "SessionStart", "source": source})
         p = subprocess.run(["sh", RULES_HOOK], input=data.encode(), capture_output=True,
-                           env=self.env, cwd=self.tmp)  # input without a cwd: not a repository
+                           env=self.env, cwd=run_in or self.tmp)  # used when the input has no cwd
         return p.returncode, p.stdout.decode(), p.stderr.decode()
 
     def assert_silent(self, **kw):
@@ -441,12 +441,37 @@ class RulesVersionHookTest(unittest.TestCase):
         self.assert_silent()
 
     @needs_sh
+    def test_above_the_repository_it_looks_one_level_down(self):
+        self.write("AGENTS.md", self.old_block())
+        one = self.hook(cwd=self.tmp)[1]  # the folder holding "my repo"
+        self.assertEqual(one, self.hook()[1], "one repository below: today's line")
+        other = os.path.join(self.tmp, "b repo")
+        os.makedirs(os.path.join(other, ".git"))
+        with open(os.path.join(other, "CLAUDE.md"), "w", encoding="utf-8") as fh:
+            fh.write(self.old_block())
+        two = self.hook(cwd=self.tmp)[1]
+        self.assertEqual(len(two.splitlines()), 1, two)
+        self.assertIn("older than this plugin's template in 2 repositories below this folder",
+                      two)
+        self.assertIn("rules-hint --root \"%s\"` (CLAUDE.md)" % portability.slashed(other), two)
+        self.assertIn("run each only on a yes", two)
+        up = os.path.join(self.tmp, "up")
+        os.makedirs(up)
+        os.rename(self.root, os.path.join(up, "my repo"))
+        os.rename(other, os.path.join(up, "b repo"))
+        self.assert_silent(cwd=self.tmp)  # two levels up: never looked at
+
+    @needs_sh
     def test_errors_fail_open(self):
         self.write("AGENTS.md", self.old_block())
         self.assertEqual(self.hook()[1].count("\n"), 1, "the block is old")
+        empty = os.path.join(self.tmp, "empty")
+        os.makedirs(empty)
         for raw in ("not json", "", "[]", "{", '{"cwd": 7}', '{"cwd": null}'):
-            code, out, _ = self.hook(raw=raw)
+            code, out, _ = self.hook(raw=raw, run_in=empty)
             self.assertEqual((code, out), (0, ""), raw)
+        # no usable cwd: the hook's own folder, here the one above the repository
+        self.assertIn("rules block in AGENTS.md is older", self.hook(raw='{"cwd": 7}')[1])
         self.assert_silent(cwd=os.path.join(self.tmp, "nowhere"))
         os.remove(os.path.join(self.root, "AGENTS.md"))
         os.makedirs(os.path.join(self.root, "AGENTS.md"))  # a folder, not a file

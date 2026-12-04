@@ -2717,6 +2717,14 @@ CPP_COVERAGE = ("coverage: C/C++ calls are not resolved: definitions come from l
                 "before changing this function's signature or behaviour, also grep for the "
                 "name.")
 
+PATTERN_COVERAGE = ("coverage: calls in JavaScript, TypeScript and the other line-pattern "
+                    "languages are not resolved: definitions are the map's line-pattern symbols "
+                    "and possible lists every whole-word occurrence in the files of their "
+                    "languages; not seen: code outside the repository (packages, frameworks), "
+                    "untracked files, and tracked files it skips or can't read (counted on the "
+                    "text line); before changing this function's signature or behaviour, also "
+                    "grep for the name.")
+
 
 def module_name(path):
     """`pkg.mod` of `pkg/mod.py`, `pkg` of `pkg/__init__.py`."""
@@ -3316,6 +3324,55 @@ def cpp_calls(found, target, cfiles):
     return named, reasons
 
 
+def pattern_kind(line):
+    """`function`, `class`, ...: the kind word on a line-pattern definition's line."""
+    m = KIND_WORD.search(line)
+    kind = m.group(1) if m else "definition"
+    return "function" if kind in ("def", "fn", "func") else kind
+
+
+def pattern_calls(found, target, pfiles):
+    """Add the line-pattern definitions (JavaScript, TypeScript, Go, ...) of a name and the
+    text occurrences in the files of their pattern group to a `Calls` result; nothing is
+    resolved. `pfiles`: {path: (pattern key, lines, symbols)}. Returns (the languages of the
+    definitions, the files searched, the reasons for the `text:` line); empty when none."""
+    matches = [(path, line, name) for path in sorted(pfiles)
+               for name, line in pfiles[path][2] if qualifies(target, path, name)]
+    if not matches:
+        return set(), set(), []
+    langs = {LANG[posixpath.splitext(p)[1].lower()] for p, _, _ in matches}
+    keys = {pfiles[p][0] for p, _, _ in matches}
+    group = {p for p in pfiles if pfiles[p][0] in keys}
+    for path, line, name in matches:
+        found.definitions.add((path, line, "%s %s" % (pattern_kind(pfiles[path][1][line - 1]),
+                                                     name)))
+    defined = {(p, n) for p, n, _ in matches}
+    for path in sorted(group):
+        lines, symbols = pfiles[path][1], pfiles[path][2]
+        other = {n for name, n in symbols if name == found.name}
+        for n, raw in enumerate(lines, 1):
+            if (path, n) in defined:
+                continue
+            m = found.word.search(raw)
+            if not m:
+                continue
+            before, after = raw[:m.start()].rstrip(), raw[m.end():].lstrip()
+            if n in other:
+                kind = "other definition"
+            elif re.match(r"\s*(?:import\b|export\s*(?:\{|\*))", raw) or \
+                    re.search(r"\brequire\s*\(", raw):
+                kind = "import"
+            elif after.startswith("("):
+                kind = "member call" if before.endswith(".") else "call"
+            else:
+                kind = "reference"
+            found.possible.add((path, n, kind))
+    reasons = ["%s not resolved: kinds come from the line's text (comments and strings "
+               "included), imports, re-exports and methods not followed"
+               % ", ".join(sorted(langs))]
+    return langs, group, reasons
+
+
 def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
     """The lines `calls` prints; see `references/calls.md`. `tracked`: the tracked files (no
     symlinks; `links`: how many were left out)."""
@@ -3333,6 +3390,14 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
                 unread += 1
     out, deep, bad = [], set(), dict(failed)  # bad: Python files, counted on their own
     cfiles = cpp_parse(root, files)[0] if any(f.lower().endswith(C_EXT) for f in files) else {}
+    pfiles = {}  # path -> (pattern key, lines, symbols): JavaScript, TypeScript, Go, ...
+    for path in texts:
+        ext = posixpath.splitext(path)[1].lower()
+        if ext in PATTERN_KEY:
+            text = "\n".join(texts[path])
+            text = text[1:] if text.startswith("\ufeff") else text
+            pfiles[path] = (PATTERN_KEY[ext], text.split("\n"),
+                            pattern_info(text, PATTERN_KEY[ext])[0])
     for target in targets:
         found = Calls(parsed, known, target)
         deep |= found.failed
@@ -3341,6 +3406,11 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
         implicit = getattr(found, "cpp_implicit", "")
         cpp_only = bool(extra) and not python_defs  # its definitions are C/C++ ones only
         all_cpp = cpp_only if target == targets[0] else all_cpp and cpp_only
+        langs, group, more = pattern_calls(found, target, pfiles) if pfiles else (set(), (), [])
+        pattern_only = bool(langs) and not python_defs and \
+            not any(p in cfiles for p, _, _ in found.definitions)
+        all_pattern = pattern_only if target == targets[0] else all_pattern and pattern_only
+        extra = list(extra) + more
         listed, capped = set(named), False
         out.append("calls %s" % typed(target))
         code_first = sorted(found.possible, key=lambda i: (i[2] == "string", i))
@@ -3348,6 +3418,10 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
                 ("definitions", sorted(found.definitions), lambda i: "%s:%d %s" % i),
                 ("callers", sorted(found.callers), lambda i: "%s:%d in %s" % i),
                 ("possible", code_first, lambda i: "%s:%d %s" % i)):
+            if not items and head == "callers" and langs:
+                out.append("callers: not resolved for %s; %s"
+                           % (", ".join(sorted(langs)), grep_hint(found.name)))
+                continue
             if not items and head == "callers" and extra:
                 out.append("callers: not resolved for C/C++ (possible: lists its text "
                            "occurrences)")
@@ -3372,19 +3446,21 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
                 total += hits
                 if hits and (path, n) in listed:
                     shown += hits
-                if not python and not (cpp_only and path in cfiles):
+                if not python and not (cpp_only and path in cfiles) and \
+                        not (pattern_only and path in group):
                     other += hits
         out.append(text_line(found, total, shown, len(failed) + len(found.failed), capped,
                              unread, other, list(extra) + (
                                  [implicit] if implicit and implicit not in extra else []),
-                             cpp_only))
+                             cpp_only or pattern_only))
         stopped = cpp_stopped_note(cfiles, found.word)
         if stopped:
             out.append(stopped)
     failed = failed + [(path, "nested too deeply") for path in sorted(deep)]
     if failed:
         out.append("not parsed: " + ", ".join("%s (%s)" % item for item in sorted(failed)))
-    out.append(CPP_COVERAGE if targets and all_cpp else CALLS_COVERAGE)
+    out.append(CPP_COVERAGE if targets and all_cpp else
+               PATTERN_COVERAGE if targets and all_pattern else CALLS_COVERAGE)
     return out
 
 
@@ -3477,9 +3553,7 @@ def member_nodes(node):
 
 def pattern_entry(path, lang, lines, symbols, name, line, note=""):
     end, capped = approx_end(lines, symbols, line)
-    m = KIND_WORD.search(lines[line - 1]) if line - 1 < len(lines) else None
-    kind = m.group(1) if m else "definition"
-    kind = "function" if kind in ("def", "fn", "func") else kind
+    kind = pattern_kind(lines[line - 1]) if line - 1 < len(lines) else "definition"
     note = "end approximate%s%s" % (
         "; end not found within %d lines" % EXPLORE_APPROX if capped else "", note)
     return {"path": path, "start": line, "end": end, "kind": kind, "name": name,
@@ -4196,7 +4270,7 @@ def claude_hook(stdin_text, python):
 # code-map-check.md with it). A block whose marker has no version (plugin 0.8.2 and earlier) is 1,
 # unless its lines equal this template's: then it counts as current. One with a higher version
 # comes from a newer plugin and is left alone.
-RULES_VERSION = 5
+RULES_VERSION = 6
 RULES_BEGIN_PREFIX = "<!-- manager-plugin:code-map:begin"
 RULES_BEGIN = "%s v%d (managed by the code-map skill) -->" % (RULES_BEGIN_PREFIX, RULES_VERSION)
 # The begin marker of a file rules-hint created: only such a file is deleted by --remove.
@@ -4222,6 +4296,9 @@ RULES_BLOCK = [
     "  `manager-plugin:reviewer` for a review.",
     "  For long or costly work, write the brief to a file and send its path; prefer a fresh agent",
     "  with that brief over resuming one whose context is large.",
+    "  Delegation chains (worker, review, fix round, merge for one piece of work): no interim",
+    "  messages between steps; one report when the chain ends, earlier only for a decision the",
+    "  owner must make. Answer the owner's own questions at once; per-step lines only if asked.",
     RULES_END,
 ]
 RULES_TITLES = {"AGENTS.md": "# Agent instructions", "CLAUDE.md": "# Project instructions"}
@@ -4337,38 +4414,58 @@ def session_hook(python, stdin_text=None):
     it only on a yes. Reads those two files only, writes nothing, always returns 0: no
     repository, no block, a current block or any error prints nothing."""
     try:
-        from search_nudge import find_top, quote_path
+        from search_nudge import find_top, quote_path, repos_below
         if stdin_text is None:
             stdin_text = sys.stdin.buffer.read().decode("utf-8", "replace")
         data = json.loads(stdin_text)
         cwd = data.get("cwd") if isinstance(data, dict) else None
         if not isinstance(cwd, str) or not cwd:
             cwd = os.getcwd()
-        top = find_top(cwd)
-        if not top or python not in PYTHONS:
-            return 0
-        old = []
-        for name in ("AGENTS.md", "CLAUDE.md"):
-            path = os.path.join(top, name)
-            if is_link(path) or not os.path.isfile(path) or os.path.getsize(path) > MAX_BYTES:
-                continue
-            with open(path, "rb") as fh:
-                version = rules_block_version(fh.read().decode("utf-8", "replace"))
-            if version is not None and version < RULES_VERSION:
-                old.append(name)
         script = quote_path(os.path.abspath(__file__), os.name == "nt")
-        if not old or not script:
+        if python not in PYTHONS or not script:
             return 0
-        qtop = quote_path(top, os.name == "nt")
-        cmd = "%s %s rules-hint%s" % (python, script, " --root %s" % qtop if qtop else "")
-        print("manager-plugin: the code-map rules block in %s is older than this plugin's "
-              "template. Unless a manager run is starting (its setup PR does this), ask the user "
-              "once, in their language, whether to run `%s`%s and commit the change; run it only "
-              "on a yes." % (" and ".join(old), cmd,
-                             "" if qtop else " in the repository's top folder"))
+        top = find_top(cwd)
+        # Opened above the repository: the repositories exactly one level down.
+        found = [(t, old_rules_files(t)) for t in ([top] if top else repos_below(cwd))]
+        found = [(t, old) for t, old in found if old]
+        if len(found) == 1:
+            top, old = found[0]
+            qtop = quote_path(top, os.name == "nt")
+            cmd = "%s %s rules-hint%s" % (python, script, " --root %s" % qtop if qtop else "")
+            print("manager-plugin: the code-map rules block in %s is older than this plugin's "
+                  "template. Unless a manager run is starting (its setup PR does this), ask the "
+                  "user once, in their language, whether to run `%s`%s and commit the change; "
+                  "run it only on a yes." % (" and ".join(old), cmd,
+                                             "" if qtop else " in the repository's top folder"))
+        elif found:
+            cmds = ["`%s %s rules-hint --root %s` (%s)"
+                    % (python, script, quote_path(t, os.name == "nt"), " and ".join(old))
+                    for t, old in found if quote_path(t, os.name == "nt")]
+            more = " and %d more" % (len(cmds) - 3) if len(cmds) > 3 else ""
+            if cmds:
+                print("manager-plugin: the code-map rules block is older than this plugin's "
+                      "template in %d repositories below this folder. Unless a manager run is "
+                      "starting (its setup PR does this), ask the user once, in their language, "
+                      "whether to run %s%s and commit the changes; run each only on a yes."
+                      % (len(cmds), "; ".join(cmds[:3]), more))
     except Exception:  # fail open: a session never fails or gets noise from a hook error
         pass
     return 0
+
+
+def old_rules_files(top):
+    """The names of AGENTS.md and CLAUDE.md at `top` whose rules block is older than
+    RULES_VERSION."""
+    old = []
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        path = os.path.join(top, name)
+        if is_link(path) or not os.path.isfile(path) or os.path.getsize(path) > MAX_BYTES:
+            continue
+        with open(path, "rb") as fh:
+            version = rules_block_version(fh.read().decode("utf-8", "replace"))
+        if version is not None and version < RULES_VERSION:
+            old.append(name)
+    return old
 
 
 class PipeStdout:

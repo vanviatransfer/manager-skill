@@ -804,15 +804,36 @@ def start_line(data):
     if not isinstance(cwd, str) or not cwd:
         cwd = os.getcwd()
     top = find_repo(cwd)
-    if not top or not has_marker(top):
+    if top:
+        tops = [top] if has_marker(top) else []
+    else:  # opened above the repository: look exactly one level down
+        tops = [t for t in sn.repos_below(cwd) if marked(t)]
+    uses = [(t, u) for t, u in ((t, repo_uses(t)) for t in tops) if u]
+    if not uses:
         return None
+    head = ("manager-plugin: the plugin's scripts, runnable as given (never search the disk for "
+            "these)")
+    if len(uses) == 1:
+        return "%s: %s." % (head, uses[0][1])
+    named = ["`%s`: %s" % (clean(os.path.basename(t)), u) for t, u in uses]
+    more = " and %d more" % (len(named) - 3) if len(named) > 3 else ""
+    return ("%s, for the %d repositories below this folder that use the plugin (cd into the "
+            "repository you work on): %s%s." % (head, len(named), "; ".join(named[:3]), more))
+
+
+def marked(top):
+    try:
+        return has_marker(top)
+    except Exception:  # one unreadable repository below doesn't silence the others
+        return False
+
+
+def repo_uses(top):
+    """`code map ...; skill files ...` for one repository, or None."""
     code, skill = commands(top)
-    if not code and not skill:
-        return None
     uses = ["code map `%s`" % code] if code else []
     uses += ["skill files `%s`" % skill] if skill else []
-    return ("manager-plugin: the plugin's scripts, runnable as given (never search the disk for "
-            "these): %s." % "; ".join(uses))
+    return "; ".join(uses) or None
 
 
 def start(data, event):

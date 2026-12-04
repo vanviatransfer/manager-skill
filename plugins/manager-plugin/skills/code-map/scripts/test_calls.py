@@ -569,5 +569,47 @@ class ShadowTest(Fixture):
             self.assertIn(line, lines)
 
 
+class LinePatternTest(Fixture):
+    """JavaScript and TypeScript: the map's line-pattern definitions and the text occurrences,
+    never `definitions: none found` for a name the map lists; callers not resolved."""
+    files = {"src/price.js": "// prices\nexport function formatPrice(n) {\n  return n;\n}\n",
+             "src/cart.ts": "import { formatPrice } from './price';\n"
+                            "export const total = (x: number) => formatPrice(x);\n"
+                            "const f = formatPrice;\nobj.formatPrice(3);\n",
+             "README.md": "formatPrice\n"}
+
+    def calls(self, *args):
+        code, out = run("calls", *args, "--root", self.root)
+        self.assertEqual(code, 0)
+        return out.splitlines()
+
+    def test_definitions_possible_and_the_coverage(self):
+        lines = self.calls("formatPrice")
+        self.assertEqual(lines[:8], [
+            "calls formatPrice", "definitions:", "  src/price.js:2 function formatPrice",
+            "callers: not resolved for JavaScript; grep -n -w formatPrice", "possible:",
+            "  src/cart.ts:1 import", "  src/cart.ts:2 call", "  src/cart.ts:3 reference"])
+        self.assertEqual(lines[8], "  src/cart.ts:4 member call")
+        self.assertNotIn("definitions: none found", lines)
+        self.assertTrue(lines[-2].startswith("text: 6 occurrences of formatPrice, 5 on lines "
+                                             "listed above;"), lines[-2])
+        self.assertIn("JavaScript not resolved", lines[-2])
+        self.assertIn("1 in other files", lines[-2])
+        self.assertEqual(lines[-1], codemap.PATTERN_COVERAGE)
+
+    def test_a_typescript_definition(self):
+        lines = self.calls("total")
+        self.assertEqual(lines[1:4], ["definitions:", "  src/cart.ts:2 const total",
+                                      "callers: not resolved for TypeScript; grep -n -w total"])
+        self.assertEqual(lines[-1], codemap.PATTERN_COVERAGE)
+
+    def test_a_python_name_keeps_the_python_coverage(self):
+        self.write("core.py", "def helper():\n    pass\n")
+        self.git("add", "-A")
+        lines = self.calls("helper")
+        self.assertEqual(lines[1:3], ["definitions:", "  core.py:1 helper"])
+        self.assertEqual(lines[-1], codemap.CALLS_COVERAGE)
+
+
 if __name__ == "__main__":
     unittest.main()
