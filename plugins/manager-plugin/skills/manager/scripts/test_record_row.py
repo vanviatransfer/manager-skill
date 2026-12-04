@@ -57,6 +57,37 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual(self.lines(), [HEADER] + list(record_check.COLUMNS) + [row])
         self.clean()
 
+    def test_unknown_context_from_the_same_agents_usage_line(self):
+        usage = "usage | %s | %s | m | 3 | 1 | 1 | 1 | 0 | 1 | %s | 0 | 0 | 9 | 0 | 0"
+        with open(self.record, "w", encoding="utf-8") as fh:
+            fh.write("\n".join([HEADER] + list(record_check.COLUMNS) + [
+                usage % ("a1", "implementer", "150000"), usage % ("r1", "reviewer", "90000"),
+                usage % ("a2", "implementer", "unknown"),
+                usage % ("r2", "reviewer", "70000")]) + "\n")
+        one = "--line", L + "round 1: PASS at 0123abc; blockers: none"
+        code, out, _ = self.run_row("1", "--outcome", "landed", *one, "--impl-agent", "a1",
+                                    "--review-agent", "r1")
+        self.assertEqual((code, out.split(" | ")[4:6]), (0, ["150000", "90000"]))
+        # a mismatched id (or one whose line has no number) stays unknown; a given value stays
+        code, out, _ = self.run_row("2", "--outcome", "landed", *one, "--impl-agent", "zz",
+                                    "--review-agent", "a1x")
+        self.assertEqual((code, out.split(" | ")[4:6]), (0, ["unknown", "unknown"]))
+        code, out, _ = self.run_row("3", "--outcome", "landed", *one, "--impl-agent", "a2",
+                                    "--impl-context", "5", "--review-agent", "r2",
+                                    "--review-context", "6")
+        self.assertEqual(out.split(" | ")[4:6], ["5", "6"])
+        code, out, _ = self.run_row("4", "--outcome", "landed", *one, "--impl-agent", "a2")
+        self.assertEqual(out.split(" | ")[4], "unknown")
+        # two rounds: only a given last `unknown` is filled, never a missing list
+        two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
+               "--line", L + "round 2: PASS at 0456def; blockers: none")
+        code, out, _ = self.run_row("5", "--outcome", "landed", *two, "--review-agent", "r2")
+        self.assertEqual(out.split(" | ")[5], "unknown")
+        code, out, _ = self.run_row("6", "--outcome", "landed", *two, "--review-agent", "r2",
+                                    "--review-context", "80000, unknown")
+        self.assertEqual(out.split(" | ")[5], "80000, 70000")
+        self.clean()
+
     def test_light_check_and_plan_only_rows(self):
         self.run_row("plan-12", "--outcome", "landed", "--header", HEADER, "--line",
                      L + "round 1: PASS at 0123abc; blockers: none", "--models", "haiku/haiku")
