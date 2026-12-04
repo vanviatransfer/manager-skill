@@ -508,9 +508,14 @@ class ReviewerShortReturnTest(unittest.TestCase):
     def test_the_brief(self):
         brief = self.texts["reviewer-brief.md"]
         self.assertIn("Review file: <full-review path outside every repository | none>", brief)
-        self.assertIn("With a `Review file`: write the full review there (one Bash heredoc, "
-                      "replacing it; your only write besides validation), then answer only this; "
-                      "none, or the write fails: the full review instead.", brief)
+        self.assertIn("With a `Review file`: write the full review there (one Bash heredoc "
+                      "with a quoted delimiter, `<<'EOF'`, so nothing in it expands; replacing "
+                      "it; your only write besides validation), then answer only this; none, or "
+                      "the write fails: the full review instead.", brief)
+        self.assertIn("Never open another review file (in its folder or elsewhere): read only "
+                      "what this brief names.", brief)
+        self.assertIn("one Bash heredoc with a quoted delimiter, `<<'EOF'`",
+                      self.texts["brief-review-format.md"])
         short = brief[brief.index("**Answer**"):]
         for line in ("VERDICT: PASS | PASS WITH NOTES | CHANGES REQUIRED",
                      "Reviewed SHA: <full candidate sha>", "Base SHA: <full base sha>",
@@ -549,8 +554,16 @@ class ReviewerShortReturnTest(unittest.TestCase):
         for needle in ("From a brief, its **Answer** says where the full review goes",
                        "write the full review to a new file in the session scratchpad or "
                        "`~/.claude/manager-runs/notes/`", "the blocker titles and the file's "
-                       "path; the write fails → answer the full review."):
+                       "path; the write fails → answer the full review.",
+                       "A manual review whose dispatch says what to report (findings with "
+                       "file:line and a failure scenario, a format): answer exactly that. One "
+                       "that names no answer form:", "one Bash heredoc with a quoted delimiter, "
+                       "`<<'EOF'`, so nothing in it expands", "Never open another review file "
+                       "(in the notes folder or elsewhere) unless the dispatch names it."):
             self.assertIn(needle, text)
+        for name, body in (("reviewer.md", text), ("reviewer-brief.md",
+                                                    self.texts["reviewer-brief.md"])):
+            self.assertNotIn("(one Bash heredoc,", body, name)  # an unquoted one expands `$()`
 
 
 class SilentRunTest(unittest.TestCase):

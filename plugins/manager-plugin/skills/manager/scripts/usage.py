@@ -281,7 +281,8 @@ With `--after-green`, after them (off by default):
 
 Since plugin 0.9.56, with no AGENT named (the whole session) or with `--tools`, an agent with a
 tool result over 8,000 characters gets one more line (none otherwise, so the lines the manager's
-run record takes, which name their agents, stay as they were):
+run record takes, which name their agents, stay as they were; with `--tools`, a transcript that
+can't be read gets the line with `unknown` values):
 
   large | agent | results | chars | tool:results:chars,... | bash 12000-30000
 
@@ -302,7 +303,8 @@ seconds or more in the main conversation, oldest first, then one summary line:
   request's context, as `context at return` counts it; cache read and writes: the resuming
   request's tokens; warm or cold as for resumes; compaction: a `compact_boundary` record falls
   in the gap. The summary counts the gaps longer than an hour (whatever MIN) by context before.
-  `--since` bounds them too.
+  `--since` bounds them too. No main transcript that can be read, or none with timestamps: only
+  the summary line, each count `unknown`.
 
 The order after each `usage` line: `streaks`, `errors`, the `tools` lines, the `bash` lines,
 `reads`, `map`, `waits`, `prefix`, `after green`, `large`, each only with its flag (`large` as
@@ -1785,8 +1787,11 @@ def large(paths, since=None):
 
 def large_line(agent, found):
     """`large | agent | results | chars | tool:results:chars,... | bash 12000-30000`, or None
-    when the agent has no result over LARGE characters."""
-    if not found or not found[0]:
+    when the agent has no result over LARGE characters; `unknown` values (`found` None) for a
+    transcript that can't be read."""
+    if found is None:
+        return " | ".join(["large", tag(agent)] + ["unknown"] * 4)
+    if not found[0]:
         return None
     by_tool, band = found
     ranked = sorted(by_tool.items(), key=lambda item: (-item[1][1], item[0]))
@@ -1808,7 +1813,11 @@ def utc(seconds):
 
 def gap_lines(found, least):
     """The `gap` lines of the main conversation's gaps of `least` seconds or more, oldest
-    first, then one `gaps over 3600` line: the gaps longer than an hour by context band."""
+    first, then one `gaps over 3600` line: the gaps longer than an hour by context band. `found`
+    None (no transcript that can be read, or none with timestamps): only that line, `unknown`."""
+    if found is None:
+        return [" | ".join(["gaps over %d" % HOUR] + ["%s unknown" % label
+                                                      for _, label in BANDS])]
     out, bands = [], dict.fromkeys([label for _, label in BANDS], 0)
     for gap in sorted(found, key=lambda g: g["start"]):
         if gap["seconds"] > HOUR:
@@ -2018,13 +2027,15 @@ def main(argv=None):
         if args.after_green:
             print(after_green_line(row[0], events))
         if args.tools or not args.agents:
-            line = large_line(row[0], large(files, args.since))
+            result = large(files, args.since)
+            line = large_line(row[0], result) if result is not None or args.tools else None
             if line:
                 print(line)
     if args.gaps is not None:
         found = []
-        read(find(args.session)[0], args.since, gaps=found)
-        for line in gap_lines(found, args.gaps):
+        total = read(find(args.session)[0], args.since, gaps=found)
+        for line in gap_lines(found if total and total["start"] is not None else None,
+                              args.gaps):
             print(line)
     return 0
 

@@ -3365,7 +3365,11 @@ Adopted:
   only the verdict, both SHAs, each validation command with its exit code, `Checkout untouched`,
   a one-line `Not checked`, the blocker titles and the path; the write fails or no field → the
   full review (the reviewer-calibration eval sends none). Fix rounds read the blockers from the
-  file; later reviewers get titles only; `agents/reviewer.md`: manual reviews the same way.
+  file; later reviewers get titles only and open no other review file; `agents/reviewer.md`:
+  manual reviews the same way unless the dispatch names its own answer form. The file is written
+  by a quoted heredoc (`<<'EOF'`) so backticks and `$()` in the review never expand.
+- `usage.py`, a transcript that can't be read: `--gaps` prints only the summary line, each count
+  `unknown` (also for one without timestamps); `--tools` prints `large` with `unknown` values.
 - `usage.py`: a `large` line (results over 8,000 characters per tool, Bash results of
   12,000-30,000 characters) on the whole-session report or with `--tools` (not with named agents,
   so the run record's `usage` lines are unchanged); `--gaps MIN` prints one `gap` line per pause

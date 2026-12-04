@@ -1,7 +1,8 @@
 # Full review format
 
 Read by the reviewer before its answer (`reviewer-brief.md`, **Answer**): the full review, written
-to the `Review file` (or answered in full without one), in exactly this form:
+to the `Review file` (one Bash heredoc with a quoted delimiter, `<<'EOF'`; or answered in full
+without one), in exactly this form:
 
 ```
 VERDICT: PASS | PASS WITH NOTES | CHANGES REQUIRED

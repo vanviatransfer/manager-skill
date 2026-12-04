@@ -776,7 +776,8 @@ class ToolsTest(Fixture):
             "tools | zz | unknown | unknown | unknown | unknown | unknown",
             "bash | zz | unknown | unknown | unknown | unknown",
             "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
-            "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8])
+            "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8,
+            "large | zz | unknown | unknown | unknown | unknown"])
 
     def test_both_flags_streaks_first(self):
         self.agent(self.new, "t1", None, (failing(10, "x1"), failing(20, "x2"),
@@ -1246,7 +1247,8 @@ class MeasureTest(Fixture):
             "bash | zz | unknown | unknown | unknown | unknown",
             "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
             "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8,
-            "prefix | zz | unknown | unknown | unknown", "after green | zz | unknown"])
+            "prefix | zz | unknown | unknown | unknown", "after green | zz | unknown",
+            "large | zz | unknown | unknown | unknown | unknown"])
 
     def test_without_the_flags_the_lines_are_unchanged(self):
         self.agent(self.new, "m1", None, (other(0), ask(1, "q1", 100, 10, self.TEST),
@@ -2033,6 +2035,22 @@ class Release0956Test(Fixture):
         self.assertEqual(self.gaps(), [])
         # The same warm/cold and compaction logic as the resumes: the compaction's is no resume.
         self.assertTrue(lines("gap-session")[0].endswith(" | 2 | 1 | 20005"))
+
+    def test_what_cannot_be_read_is_unknown(self):
+        summary = ("gaps over 3600 | under 40000 unknown | 40000-100000 unknown | "
+                   "100000-200000 unknown | 200000 and over unknown")
+        found = lines("no-such-session", "--gaps", "60")
+        self.assertEqual([x for x in found if x.startswith("gap")], [summary])
+        self.assertNotIn("large", " ".join(found))  # the plain report: no line to claim
+        self.assertIn("large | orchestrator | unknown | unknown | unknown | unknown",
+                      lines("no-such-session", "--tools"))
+        self.assertIn("large | zz | unknown | unknown | unknown | unknown",
+                      lines(SESSION, "zz", "--tools"))
+        # a main transcript without timestamps: the gaps can't be known either
+        self.write(self.new, "untimed-gaps.jsonl", (request(None, "u1", 0, 0, 10, 1),
+                                                    request(None, "u2", 0, 10, 0, 1)))
+        self.assertEqual([x for x in lines("untimed-gaps", "--gaps", "60")
+                          if x.startswith("gap")], [summary])
 
     def test_bad_gaps(self):
         for bad in ("x", "-1", "nan", "inf"):

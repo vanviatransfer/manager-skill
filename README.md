@@ -238,7 +238,8 @@ characters. `usage.py <session> --gaps MIN` adds one `gap` line per pause of at 
 in the main conversation (UTC start, seconds, context before it, the next request's cache read,
 1h and 5m cache writes, warm or cold, and whether a compaction fell in it), then a `gaps over 3600`
 line counting the gaps over an hour by context band (under 40,000, to 100,000, to 200,000, above).
-Counts only, never inputs or paths.
+A transcript that can't be read gives `unknown` (the `large` line only with `--tools`). Counts
+only, never inputs or paths.
 
 Two things learn from the record:
 
@@ -286,8 +287,10 @@ against run records, not measurements):
   `~/.claude/manager-runs/notes/` named by run, phase, round and SHA (the manager keeps the path in
   its notes) and returns only the verdict, both SHAs, each validation command with its exit code,
   `Checkout untouched`, a one-line `Not checked`, the blocker titles and the path. A fix round
-  reads the full blockers from the file; a later reviewer gets the titles only. A manual review
-  answers the same way; when the write fails the reviewer returns the full review.
+  reads the full blockers from the file; a later reviewer gets the titles only and never opens
+  another review file. A manual review answers the same way unless its dispatch names its own
+  answer form; when the write fails the reviewer returns the full review. The file is written
+  with a quoted heredoc (`<<'EOF'`), so nothing in the review expands.
 - **Rotation:** `subagent_tokens`, the figure the Agent tool reports, is an agent's context size
   at its last request, not cumulative usage. A subagent's prompt cache lasts 5 minutes by default,
   so resuming an implementer later than that re-writes its whole context at 1.25 times the input
@@ -845,7 +848,8 @@ Three habits keep the main session's own cost down:
   cache at one hour. A subscription gives it; on usage credits or an API key set `"promptCacheTtl":
   "1h"` in `~/.claude/settings.json`. Subagents keep 5 minutes unless you opt in with
   `"subagentPromptCacheTtl": "1h"`; that pays only for a subagent idle 5 to 60 minutes and then
-  resumed, since a one-hour cache write costs twice the input price (a 5-minute one 1.25 times).
+  resumed, since a one-hour cache write costs twice the input price (a 5-minute one 1.25 times;
+  a cache read 0.1 times). No lifetime goes beyond one hour.
   Idle compaction (above: `idleCompaction`, `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`, default
   200,000 tokens) fires about 54 minutes after the main session's last request.
 - During a run, once the orchestrator's context has grown 100,000 tokens past its start (its
