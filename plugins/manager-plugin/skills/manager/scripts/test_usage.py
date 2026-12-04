@@ -2284,7 +2284,12 @@ class Release0958Test(Fixture):
     def everything(self, *args, **files):
         """`--all` over a config folder of its own holding `files`: {name: groups}, a main
         transcript in one project, or `sub_<type>_<id>` a subagent of the first session."""
-        config = os.path.join(self.tmp, "all-0958")
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": self.folder(files)}):
+            return lines("--all", *args)
+
+    def folder(self, files, name="all-0958"):
+        """A config folder of its own holding `files`, as `everything` takes them."""
+        config = os.path.join(self.tmp, name)
         project = os.path.join(config, "projects", "-home-someone-private")
         for name, groups in sorted(files.items()):
             if name.startswith("sub_"):
@@ -2295,8 +2300,7 @@ class Release0958Test(Fixture):
                     json.dump({"agentType": "manager-plugin:" + kind}, fh)
             else:
                 self.write(project, name + ".jsonl", main_side(*groups))
-        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": config}):
-            return lines("--all", *args)
+        return config
 
     def test_gap_breakdowns(self):
         first = other(0) + request(5, "a1", 0, 0, 250000, 0, hour=250000)
@@ -2396,8 +2400,86 @@ class Release0958Test(Fixture):
             used(13, "r6", "Read", b, "missing", error=True),  # failed: not counted
             used(15, "e2", "Write", b, "ok"), used(17, "r7", "Read", b, "x" * 50)))
         self.assertIn("large read | worker | whole over 8000 1:9000 | re-read unchanged 2:400 | "
-                      "re-read after edit 2:250", found)
+                      "re-read after edit 2:250 | ranged parts 0:0", found)
         self.assertNotIn("private", " ".join(found))
+
+    def test_ranged_reads(self):
+        c = {"file_path": "/src/c.py"}
+        found = self.everything(sub_worker_w1=(
+            other(0), used(1, "r1", "Read", dict(c, offset=1, limit=100), "x" * 10),
+            used(3, "r2", "Read", dict(c, offset=101, limit=100), "x" * 20),
+            used(5, "r3", "Read", dict(c, offset=201), "x" * 40),  # three parts: no re-read
+            used(7, "r4", "Read", dict(c, offset=50, limit=10), "x" * 3),  # within r1
+            used(9, "e1", "Edit", c, "ok"),
+            used(11, "r5", "Read", dict(c, offset=150, limit=5), "x" * 5),  # within r2, edited
+            used(13, "r6", "Read", dict(c, offset=500), "x" * 7)))  # within r3 (to the end)
+        self.assertIn("large read | worker | whole over 8000 0:0 | re-read unchanged 1:3 | "
+                      "re-read after edit 2:12 | ranged parts 2:60", found)
+        self.assertEqual([usage.span(g) for g in ({}, {"offset": 5}, {"limit": 3},
+                                                  {"offset": 5, "limit": 3},
+                                                  {"offset": "x", "limit": True})],
+                         [None, (5, float("inf")), (1, 3), (5, 7), (1, float("inf"))])
+        self.assertEqual([usage.overlap(a, b) for a, b in (
+            (None, (1, 2)), ((1, 2), None), ((1, 2), (3, 4)), ((1, 3), (3, 4)),
+            ((5, 9), (1, 4)), ((5, 9), (1, 5)))], [True, True, False, True, False, True])
+
+    def test_idle_needs_over_an_hour(self):
+        config = self.folder({"s1": (other(0) + request(5, "a1", 0, 0, 10, 0),)}, "idle-0958")
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": config}):
+            self.assertEqual([usage.every_session(30, now=epoch(5 + usage.HOUR + extra))["idle"]
+                              for extra in (0, 1)], [0, 1])
+
+    def test_warm_check_counts_only_another_sessions_requests(self):
+        gap = {"seconds": 4000, "compacted": False, "cold": False, "read": 90000,
+               "start": 100, "file": 0, "write_1h": 0, "write_5m": 0, "context": 90000}
+        for requests, active in (([(50, 0), (2000, 0)], 0), ([(2000, 1)], 1),
+                                 ([(99, 1), (4100, 1)], 0), ([(100, 1)], 0), ([(4099, 1)], 1)):
+            self.assertIn("another session active %d |" % active,
+                          usage.warm_check({"gaps": [gap], "requests": requests}), requests)
+
+    def test_subagent_gap_bounds(self):
+        found = self.everything("--gaps", "3600", sub_researcher_x1=(
+            other(0), request(5, "x1", 0, 0, 1000, 0),
+            said(3605), request(3606, "x2", 0, 1000, 0, 0),  # exactly an hour: 5-60m
+            said(3906), request(3907, "x3", 0, 1000, 0, 0),  # exactly 300 s: 5-60m
+            said(4206), request(4207, "x4", 0, 1000, 0, 0),  # 299 s: none
+            said(7808), request(7809, "x5", 0, 1000, 0, 0)))  # 3601 s: over 1h
+        self.assertEqual([x for x in found if x.startswith("subagent gaps")], [
+            "subagent gaps | researcher | 5-60m | message | gaps 2 | warm 2 | cold 0 | "
+            "rewrite 0",
+            "subagent gaps | researcher | over 1h | message | gaps 1 | warm 1 | cold 0 | "
+            "rewrite 0"])
+
+    def test_manager_detection(self):
+        def call(skill):
+            return {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "id": "t", "name": "Skill", "input": {"skill": skill}}]}}
+
+        def user(said, meta=False):
+            return {"type": "user", "isMeta": meta, "message": {"content": [
+                {"type": "text", "text": said}]}}
+        load = "Base directory for this skill: /x/cache/m/manager-plugin/0.9.58/skills/%s\n\n#"
+        for record, started in (
+                (call("manager"), True), (call("manager-plugin:manager"), True),
+                (call("/manager"), True), (call("manager-retro"), False),
+                (call("manager-plugin:manager-retro"), False), (call("managers"), False),
+                (call("other-plugin:task-manager"), False),
+                (user("<command-name>/manager-plugin:manager</command-name>"), True),
+                (user("<command-name>/manager</command-name>"), True),
+                (user("<command-name>/manager-retro</command-name>"), False),
+                (user(load % "manager", True), True), (user(load % "manager-retro", True), False),
+                (user(load.replace("/", "\\") % "manager", True), True),
+                (dict(user(load % "manager"), type="assistant"), False)):
+            self.assertEqual(usage.starts_manager(record), started, record)
+        gap = (other(0) + request(5, "a1", 0, 0, 50000, 0),
+               said(5000, "human"), request(5005, "a2", 0, 0, 50000, 0))
+        found = self.everything("--gaps", "3600",
+                                s1=([call("manager-plugin:manager-retro")],) + gap,
+                                s2=([user(load % "manager", True)],) + gap,
+                                s3=([user("<command-name>/manager</command-name>")],) + gap)
+        self.assertEqual([x for x in found if x.startswith("gap cell")], [
+            "gap cell | 1-2h | human | manager yes | gaps 2 | warm 0 | cold 2 | rewrite 100000",
+            "gap cell | 1-2h | human | manager no | gaps 1 | warm 0 | cold 1 | rewrite 50000"])
 
     def test_old_layout_skipped_split_and_ignored_flags(self):
         config = os.path.join(self.tmp, "old-0958")

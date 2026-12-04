@@ -255,11 +255,17 @@ compact summary no longer ends or starts one. Each `gap` line says what ended it
 with a compaction are counted apart (`compactions over 3600`), never as cold rewrites. `--all`
 splits skipped files into unreadable and out of range, counts the old `projects/<p>/agent-*.jsonl`
 layout as subagents, warns on standard error about flags it ignores, and adds large Bash results
-by command kind (from an allowlist; anything else is `other`), whole-file and repeated Reads, and
-token totals; with `--gaps`, the gaps by length, ender and manager run, by context band and Claude
-Code version, a check of the warm resumes over an hour, idle sessions never resumed, and the
-subagents' gaps of 5-60 minutes and over an hour. The run record's helper fills an `unknown`
-context from the same agent id's `usage` line (`--impl-agent`, `--review-agent`).
+by command kind (from an allowlist; anything else is `other`), whole-file Reads, re-reads of the
+same lines (unchanged or after an edit) and files read in non-overlapping parts, and token
+totals; with `--gaps`, the gaps by length, ender and manager run (a Skill call, `/manager` command
+or skill load of `manager`, never `manager-retro`), by context band and Claude Code version, a
+check of the warm resumes over an hour, idle sessions never resumed, and the subagents' gaps of
+5-60 minutes and over an hour. `idle never resumed` counts every session whose last request ended
+over an hour before the scan with nothing sent after it, so over a window of old sessions it is
+near the session count; it does not tell a session left waiting on a background task apart. The
+run record's helper fills an `unknown` context from the same agent id's `usage` line
+(`--impl-agent`, `--review-agent`); `--review-agent` fills only the last review round's context,
+so earlier rounds still need `--review-context`.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

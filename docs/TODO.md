@@ -3469,6 +3469,11 @@ Adopted:
   `tokens` lines; with `--gaps`: `gap cell` (length × ender × manager run), `gap band`, `gap
   version` (before 2.1.332, later, unknown), `warm over 3600 check`, `idle never resumed` and
   `subagent gaps` (5-60 minutes and over an hour, tool result or message, per type).
+  Review fixes: a re-read counts only when the read lines overlap an earlier Read's (or either
+  is whole); a file read in disjoint ranges is `ranged parts`. A manager run is a Skill call of
+  `manager` or `<plugin>:manager`, the `/manager` command or the skill's load record, never
+  `manager-retro`. `idle never resumed` counts every session left alone over an hour (not only
+  those waiting on a background task: not detectable cheaply), as the README says.
 - The eight warm gaps over an hour: no counting bug in the warm rule. Warm means the resume
   read at least half the previous prompt from the cache, so a partial hit (much read, much
   written again) counts as warm; on this machine the one such gap read about half its context

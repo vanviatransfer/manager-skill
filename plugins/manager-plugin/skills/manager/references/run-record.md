@@ -34,7 +34,8 @@ both lines). Write a phase line in the same turn as its ledger comment, through
 `--review-context <v>, <v>`, `--blockers`, `--skipped` and `--fallback` for what the ledger lacks,
 and `--impl-agent <id>` and `--review-agent <id>` (the implementer and the last round's reviewer):
 a context still `unknown` takes `context at return` from the record's `usage` line of that same
-agent id (so write the `usage` lines first, in the same command), never another agent's;
+agent id (so write the `usage` lines first, in the same command), never another agent's
+(`--review-agent` fills only the last round: earlier rounds need `--review-context`);
 it takes `rounds` and `verdicts` from this run's ledger lines (not the run-end audit's: a round
 line holding `Run-end audit of`, or followed by a line starting with it), refuses (exit 1, writes
 nothing) a row `scripts/record_check.py` would flag, and appends atomically. It first skips a

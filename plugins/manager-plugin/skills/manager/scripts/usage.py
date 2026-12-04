@@ -339,7 +339,7 @@ ignored, with a warning on standard error. No session, path, name, command or co
   large all | <group> | results <n> | chars <n> | tool:results:chars,... | bash 12000-30000 <n>
   large bash | <group> | kind:results:chars:in-band,... (or none)
   large read | <group> | whole over 8000 <n>:<chars> | re-read unchanged <n>:<chars> |
-    re-read after edit <n>:<chars>
+    re-read after edit <n>:<chars> | ranged parts <n>:<chars>
   tokens | main|subagents | input <n> | output <n> | cache read <n> | cache write 5m <n> |
     cache write 1h <n>
   gaps over 3600 | under 40000 <n> | 40000-100000 <n> | 100000-200000 <n> | 200000 and over <n>
@@ -367,9 +367,11 @@ ignored, with a warning on standard error. No session, path, name, command or co
   `head`, `tail`, `grep`, `rg`, `find`, `ls` (the program as the `bash` lines find it); any
   other command (a script, another program or git command) is `other`.
 - large read (since 0.9.58): Read calls without `offset` or `limit` whose result is over 8,000
-  characters; re-reads: Reads (that did not fail) of a path an earlier one read, unchanged when
-  no Edit, MultiEdit, Write or NotebookEdit call of the path came between, else after an edit.
-  Paths are compared as hashes in memory, never printed.
+  characters; re-reads: Reads (that did not fail) of lines an earlier one of the path read too
+  (either read whole, or their `offset`/`limit` ranges overlap), unchanged when no Edit,
+  MultiEdit, Write or NotebookEdit call of the path came between, else after an edit; ranged
+  parts: later Reads of the path that overlap no earlier one (a file read in parts). Paths are
+  compared as hashes in memory, never printed.
 - tokens (since 0.9.58): the window's token sums, main conversations and subagents apart.
 - the lines after `tokens` and the header's gap count only with `--gaps MIN`: the main
   conversations' gaps as `--gaps` reads them. gaps over 3600: the gaps longer than an hour
@@ -382,12 +384,14 @@ ignored, with a warning on standard error. No session, path, name, command or co
   before (a partial hit, warm only by the half rule), and those with none of these.
 - gap cell, gap band, gap version (since 0.9.58): the gaps of MIN or more with no compaction,
   by length (`under 1h`, `1-2h`, `2-4h`, `4-8h`, `over 8h`; up to and including the top), ender
-  (as on `gap` lines) and whether the session called the `manager` skill (a Skill call naming
-  it, or the `/manager` command), each non-empty cell with its warm and cold resumes and
+  (as on `gap` lines) and whether the session started the `manager` skill (a Skill call of
+  `manager` or `<plugin>:manager`, the `/manager` or `/<plugin>:manager` command, or the record
+  loading the skill; never `manager-retro`), each non-empty cell with its warm and cold resumes and
   rewrite tokens; then per ender, by context band and by the Claude Code version of the record
   that ended the gap (`version`; 2.1.332 fixed idle compaction for subscribers).
 - idle never resumed: main sessions whose last request ended over an hour before the scan with
-  no prompt or tool result after it.
+  no prompt or tool result after it: every session left alone, so in a window of old sessions
+  near the session count (not only those left waiting on a background task or subagent).
 - subagent gaps: the subagents' gaps (as `--gaps` reads a main one; no compaction in them) of
   5-60 minutes (from 300 seconds, the subagent cache's lifetime, to 3,600) and over an hour,
   by type and by ender: `tool-result` (a long tool call returned) or `message` (a resume or
@@ -1878,14 +1882,32 @@ LARGE = 8000  # a tool result over this many characters is a large one (`large` 
 BAND = (12000, 30000)  # Bash results in this range: what an output-spilling hook would catch
 
 
-COMMAND = re.compile(r"<command-name>/(?:[\w.-]+:)?manager</command-name>")  # `/manager`
+COMMAND = re.compile(r"<command-name>/?(?:[\w.-]+:)?manager</command-name>")  # `/manager`
+LOADED = re.compile(r"Base directory for this skill: \S*[/\\]skills[/\\]manager[/\\]?(?:\s|$)")
+
+
+def starts_manager(record):
+    """Whether a record starts the `manager` skill (never `manager-retro` or another one): a
+    Skill call of `manager` or `<plugin>:manager`, the `/manager` or `/<plugin>:manager` command,
+    or the record that loads the skill ("Base directory for this skill: .../skills/manager")."""
+    for use in blocks(record, "tool_use"):
+        given = use.get("input")
+        skill = given.get("skill") if isinstance(given, dict) else None
+        if use.get("name") == "Skill" and isinstance(skill, str) \
+                and skill.lstrip("/").rsplit(":", 1)[-1] == "manager":
+            return True
+    message = record.get("message")
+    if record.get("type") != "user" or not isinstance(message, dict):
+        return False
+    said = text(message.get("content"))
+    return bool(COMMAND.search(said) or LOADED.search(said))
 
 
 def scan(paths, since=None, sidechains=True):
     """(calls, results, manager) of one conversation's transcript files, or None when no file
     can be read. calls: {call id: its `tool_use` block}, in file order; results: {call id:
     (chars, is_error)}, each once, by its call's id; manager: whether the conversation invoked
-    the `manager` skill (a Skill call naming it, or the `/manager` command). `sidechains` as in
+    the `manager` skill (`starts_manager`). `sidechains` as in
     `read`."""
     uses, results, manager, opened = {}, {}, False, False
     for path in paths:
@@ -1904,18 +1926,11 @@ def scan(paths, since=None, sidechains=True):
                     for use in blocks(record, "tool_use"):
                         if isinstance(use.get("id"), str):
                             uses.setdefault(use["id"], use)
-                        given = use.get("input")
-                        skill = given.get("skill") if isinstance(given, dict) else None
-                        manager = manager or use.get("name") == "Skill" \
-                            and isinstance(skill, str) and skill.rsplit(":", 1)[-1] == "manager"
                     for done in blocks(record, "tool_result"):
                         if isinstance(done.get("tool_use_id"), str):
                             results.setdefault(done["tool_use_id"], (
                                 size(done.get("content")), done.get("is_error") is True))
-                    message = record.get("message")
-                    if not manager and record.get("type") == "user" \
-                            and isinstance(message, dict):
-                        manager = bool(COMMAND.search(text(message.get("content"))))
+                    manager = manager or starts_manager(record)
         except OSError:
             continue
     return (uses, results, manager) if opened else None
@@ -1973,19 +1988,22 @@ def command_kind(command):
 def outputs(found):
     """({kind: [results, chars, of them within BAND]} of the Bash results over LARGE characters
     by `command_kind`, [whole reads, chars, re-reads unchanged, chars, re-reads after a change,
-    chars]) from what `scan` found. A whole read: a Read call without `offset` or `limit` whose
-    result is over LARGE characters; a re-read: a Read of a path an earlier Read call (that did not
-    fail) read, unchanged when no Edit, MultiEdit, Write or NotebookEdit call of the path came
-    between them, else after a change. Paths are compared as hashes and never kept."""
+    chars, ranged parts, chars]) from what `scan` found. A whole read: a Read call without
+    `offset` or `limit` whose result is over LARGE characters; a re-read: a Read of lines an
+    earlier Read call (that did not fail) of the path read too (either one whole, or their
+    ranges overlap), unchanged when no Edit, MultiEdit, Write or NotebookEdit call of the path
+    came between them, else after a change; a ranged part: a later Read of the path that
+    overlaps none before. Paths are compared as hashes and never kept."""
     uses, results, _ = found
-    kinds, reads, seen, edited = {}, [0] * 6, set(), set()
+    kinds, reads, seen = {}, [0] * 8, {}  # seen: {path hash: [[span, edited since], ...]}
     for key, use in uses.items():
         given = use.get("input") if isinstance(use.get("input"), dict) else {}
         path = given.get("file_path", given.get("notebook_path"))
         mark = hashlib.sha256(path.encode("utf-8", "replace")).digest() \
             if isinstance(path, str) else None
         if use.get("name") in EDITS:
-            edited.add(mark)
+            for before in seen.get(mark, ()):
+                before[1] = True
             continue
         if key not in results:
             continue
@@ -1999,13 +2017,32 @@ def outputs(found):
             if "offset" not in given and "limit" not in given and chars > LARGE:
                 reads[0] += 1
                 reads[1] += chars
+            lines = span(given)
             if mark in seen:
-                at = 4 if mark in edited else 2
+                shared = [changed for before, changed in seen[mark] if overlap(lines, before)]
+                at = (4 if shared[-1] else 2) if shared else 6  # the latest one that overlaps
                 reads[at] += 1
                 reads[at + 1] += chars
-            seen.add(mark)
-            edited.discard(mark)
+            seen.setdefault(mark, []).append([lines, False])
     return kinds, reads
+
+
+def span(given):
+    """The lines a Read call asks for: (first, last), None for whole (no `offset` or `limit`);
+    without a `limit` (or one that is no number) to the end, without an `offset` from line 1."""
+    if "offset" not in given and "limit" not in given:
+        return None
+    first = given.get("offset")
+    first = first if isinstance(first, int) and not isinstance(first, bool) else 1
+    count = given.get("limit")
+    if isinstance(count, int) and not isinstance(count, bool) and count > 0:
+        return first, first + count - 1
+    return first, float("inf")
+
+
+def overlap(one, two):
+    """Whether two `span`s share a line (a whole read shares every line)."""
+    return one is None or two is None or one[0] <= two[1] and two[0] <= one[1]
 
 
 def large_line(agent, found):
@@ -2153,7 +2190,7 @@ def every_session(days, since=None, now=None, gaps=True):
     out = {"sessions": 0, "subagents": 0, "unreadable": 0, "range": 0, "idle": 0, "gaps": [],
            "requests": [], "subgaps": {}, "large": dict((name, [{}, 0]) for name in GROUPS),
            "bash": dict((name, {}) for name in GROUPS),
-           "reads": dict((name, [0] * 6) for name in GROUPS),
+           "reads": dict((name, [0] * 8) for name in GROUPS),
            "tokens": {"main": [0] * len(TOKENS), "subagents": [0] * len(TOKENS)}}
     projects = os.path.join(glob.escape(config), "projects")
 
@@ -2307,7 +2344,8 @@ def all_lines(days, least, found):
         out.append(" | ".join(["large read", name] + ["%s %d:%d" % (label, reads[at],
                                                                      reads[at + 1])
                                                        for at, label in (
-            (0, "whole over 8000"), (2, "re-read unchanged"), (4, "re-read after edit"))]))
+            (0, "whole over 8000"), (2, "re-read unchanged"), (4, "re-read after edit"),
+            (6, "ranged parts"))]))
     for side in ("main", "subagents"):
         out.append(" | ".join(["tokens", side] + ["%s %d" % (label, value) for (_, label), value
                                                   in zip(TOKENS, found["tokens"][side])]))
