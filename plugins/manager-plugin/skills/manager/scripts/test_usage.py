@@ -22,26 +22,26 @@ import usage  # noqa: E402
 
 SCRIPT = os.path.join(HERE, "usage.py")
 SESSION = "0f3c9a1e-5b7d-4c2a-9e1f-0123456789ab"
-UNKNOWN = " | unknown" * 11
+UNKNOWN = " | unknown" * 13
 QUIET = " | 0" * 8  # a `waits` line with nothing to count
 
 # What the fixture below adds up to, by hand.
 ORCHESTRATOR = "usage | orchestrator | main | model-c | 4 | 10 | 47000 | 400 | 35500 | 650 | " \
-               "21352 | 1 | 1 | 5020"
+               "21352 | 1 | 1 | 5020 | 0 | 0"
 REVIEWER = "usage | b2 | manager-plugin:reviewer | model-b | 2 | 5 | 7000 | 7500 | 0 | 1100 | " \
-           "8402 | 0 | 0 | 92"
+           "8402 | 0 | 0 | 92 | 0 | 0"
 IMPLEMENTER = "usage | a1 | manager-plugin:implementer | model-a | 7 | 17 | 29250 | 24600 | 0 | " \
-              "5680 | 3092 | 1 | 1 | 900"
+              "5680 | 3092 | 1 | 1 | 900 | 0 | 0"
 UNTIMED = "usage | c3 | unknown | model-a | 1 | 5 | 0 | 800 | 0 | 20 | 825 | unknown | unknown | " \
-          "unknown"
+          "unknown | 0 | 0"
 
 
 # The bounded lines (`--since`) of the same fixture, from the fixture's second 400 and 1700.
 RUN = "usage | orchestrator | main | model-c | 3 | 6 | 47000 | 400 | 15500 | 350 | 21352 | 0 | " \
-      "1 | 4620"
+      "1 | 4620 | 0 | 0"
 ROUND = "usage | a1 | manager-plugin:implementer | model-a | 4 | 10 | 10950 | 15100 | 0 | 5130 | " \
-        "3092 | 0 | 0 | 200"
-NOTHING = " | unknown | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | unknown | unknown"
+        "3092 | 0 | 0 | 200 | 0 | 0"
+NOTHING = " | unknown | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | unknown | unknown | 0 | 0"
 
 
 def stamp(seconds):
@@ -250,11 +250,11 @@ class UsageTest(Fixture):
             fh.write(b"\xff\xfe not utf-8 \x00\n")
         self.assertEqual(lines(SESSION, "e5"), [
             "usage | e5 | unknown | model_a_b | 2 | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | "
-            "unknown"])
+            "unknown | 0 | 0"])
         self.agent(self.new, "f6", ["not a type"], ())
         self.assertEqual(lines(SESSION, "f6"), [
             "usage | f6 | unknown | unknown | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | unknown"
-            " | unknown"])
+            " | unknown | 0 | 0"])
 
     def test_the_default_config_folder_is_dot_claude_at_home(self):
         home = os.path.join(self.tmp, "home")
@@ -319,7 +319,7 @@ class SinceTest(Fixture):
             self.assertEqual(lines(*args), [ROUND], args)
         self.assertEqual(lines(SESSION, "--since", marker), [
             "usage | orchestrator | main | model-c | 2 | 4 | 27000 | 300 | 15000 | 250 | 21352 | "
-            "0 | 0 | 20", ROUND, "usage | b2 | manager-plugin:reviewer" + NOTHING,
+            "0 | 0 | 20 | 0 | 0", ROUND, "usage | b2 | manager-plugin:reviewer" + NOTHING,
             "usage | c3 | unknown" + NOTHING])
 
     def test_a_record_without_a_time_is_not_counted(self):
@@ -455,9 +455,9 @@ class ResumeTest(Fixture):
         self.write(self.new, "tool-waits.jsonl", groups)
         counted = " | model-a | 4 | 0 | 20010 | 20050 | 0 | 40 | 10040 | "
         self.assertEqual(lines(SESSION, "g7"), [
-            "usage | g7 | manager-plugin:implementer" + counted + "1 | 0 | 2005"])
+            "usage | g7 | manager-plugin:implementer" + counted + "1 | 0 | 2005 | 0 | 0"])
         self.assertEqual(lines("tool-waits", "orchestrator"), [
-            "usage | orchestrator | main" + counted + "2 | 1 | 2005"])
+            "usage | orchestrator | main" + counted + "2 | 1 | 2005 | 0 | 0"])
 
     def test_the_gap_runs_from_the_previous_requests_last_record_to_what_started_this_one(self):
         first = other(0) + request(5, "p1", 0, 0, 10000, 10, blocks=3)  # its last record: at 7 s
@@ -1255,7 +1255,7 @@ class MeasureTest(Fixture):
                                           reply(2, "t1", "OK")))
         self.assertEqual(lines(SESSION), [ORCHESTRATOR,
                                           "usage | m1 | unknown | model-a | 1 | 100 | 0 | 0 | "
-                                          "0 | 10 | 110 | 0 | 0 | 2", REVIEWER, IMPLEMENTER,
+                                          "0 | 10 | 110 | 0 | 0 | 2 | 0 | 0", REVIEWER, IMPLEMENTER,
                                           UNTIMED])
         env = dict(os.environ, CLAUDE_CONFIG_DIR=self.config)
         p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, SESSION, "a1", "--prefix",
@@ -2034,7 +2034,7 @@ class Release0956Test(Fixture):
         self.assertEqual(self.gaps("--gaps", "99999"), [summary])
         self.assertEqual(self.gaps(), [])
         # The same warm/cold and compaction logic as the resumes: the compaction's is no resume.
-        self.assertTrue(lines("gap-session")[0].endswith(" | 2 | 1 | 20005"))
+        self.assertTrue(lines("gap-session")[0].endswith(" | 2 | 1 | 20005 | 0 | 0"))
 
     def test_what_cannot_be_read_is_unknown(self):
         summary = ("gaps over 3600 | under 40000 unknown | 40000-100000 unknown | "
@@ -2058,6 +2058,145 @@ class Release0956Test(Fixture):
                     contextlib.redirect_stderr(io.StringIO()):
                 usage.main([SESSION, "--gaps", bad])
             self.assertEqual(raised.exception.code, 2, bad)
+
+
+def main_side(*groups):
+    """Records of a main conversation as Claude Code writes them: `isSidechain` false."""
+    for group in groups:
+        for record in group:
+            record["isSidechain"] = False
+    return groups
+
+
+class Release0957Test(Fixture):
+    """Plugin 0.9.57: the `large` counts in the `usage` line (the run record's), and the
+    all-sessions gap summary (`--gaps MIN --all`)."""
+
+    def test_the_usage_line_ends_with_the_large_counts_in_order(self):
+        self.agent(self.new, "k1", "manager-plugin:worker", (
+            other(0),
+            ask(1, "q1", 100, 10, ("b1", "Bash", {"command": "make"}),
+                ("b2", "Bash", {"command": "make"}), ("b3", "Bash", {"command": "make"}),
+                ("r1", "Read", {"file_path": "/a.py"}), ("g1", "Grep", {"pattern": "x"})),
+            reply(2, "b1", "x" * 9000), reply(2, "b2", "x" * 15000), reply(2, "b3", "x" * 40000),
+            reply(2, "r1", [{"type": "text", "text": "y" * 8001}]), reply(2, "g1", "z" * 8000),
+            ask(3, "q2", 100, 10)))
+        self.agent(self.new, "k3", None, (
+            bash(10, "b1", "a", "x" * 12000), bash(20, "b2", "b", "x" * 30000),
+            bash(30, "b3", "c", "x" * 30001), bash(40, "b4", "d", "x" * 11999),
+            bash(50, "b5", "e", "x" * 20000)))
+        found = lines(SESSION, "k1", "k3=model-a")
+        self.assertEqual([line.split(" | ")[-3:] for line in found],
+                         [["3", "4", "1"], ["41", "5", "3"]])
+        self.assertEqual(usage.COLUMNS[-2:], ("large results", "bash 12k-30k"))
+        # the orchestrator's line too, bounded by --since like the rest
+        self.write(self.old, SESSION + ".jsonl", main_side(
+            other(0), ask(10, "o1", 100, 10, ("ob", "Bash", {"command": "make"})),
+            reply(20, "ob", "x" * 13000), ask(30, "o2", 100, 10),
+            ask(40, "o3", 100, 10, ("oc", "Bash", {"command": "make"})),
+            reply(50, "oc", "x" * 8500), ask(60, "o4", 100, 10)))
+        self.assertTrue(lines(SESSION, "orchestrator")[0].endswith(" | 2 | 1"))
+        self.assertTrue(lines(SESSION, "orchestrator", "--since", stamp(35))[0]
+                        .endswith(" | 1 | 0"))
+
+    def test_the_same_count_as_the_large_line(self):
+        with mock.patch.object(usage, "large", return_value=({"X": [7, 99], "Y": [2, 9]}, 3)):
+            self.assertTrue(lines(SESSION, "a1")[0].endswith(" | 900 | 9 | 3"))
+            self.assertIn("large | a1 | 9 | 108 | X:7:99,Y:2:9 | 3",
+                          lines(SESSION, "a1", "--tools"))
+        with mock.patch.object(usage, "large", return_value=None):
+            self.assertTrue(lines(SESSION, "a1")[0].endswith(" | 900 | unknown | unknown"))
+
+    def all_sessions(self, *args):
+        config = os.path.join(self.tmp, "all")
+        one = os.path.join(config, "projects", "-home-someone-secret-shop")
+        two = os.path.join(config, "projects", "-home-someone-other")
+        self.write(one, "aaaa1111-session.jsonl", main_side(
+            other(0), request(5, "a1", 0, 0, 30000, 100, hour=30000),
+            other(4000), request(4005, "a2", 0, 30000, 500, 100, hour=500),  # warm, 3995 s
+            other(4100), request(4105, "a3", 0, 0, 60000, 10),  # 95 s
+            other(10000), request(10005, "a4", 0, 0, 60020, 10)))  # cold, 5895 s
+        self.write(two, "bbbb2222-session.jsonl", main_side(
+            request(0, "b1", 0, 0, 250000, 0),
+            other(4000), request(4005, "b2", 0, 250000, 100, 0)))  # warm, 4000 s
+        self.write(two, "cccc3333-sidechain.jsonl", (  # only a subagent's records
+            request(0, "c1", 0, 0, 90000, 0), other(9000), request(9005, "c2", 0, 0, 90000, 0)))
+        with open(os.path.join(one, "dddd4444-broken.jsonl"), "wb") as fh:
+            fh.write(b"\xff\x00 not json\n{\n")
+        old = self.write(one, "eeee5555-old.jsonl", main_side(
+            request(0, "e1", 0, 0, 150000, 0), other(8000), request(8005, "e2", 0, 0, 150000, 0)))
+        os.utime(old, (time.time() - 40 * 86400,) * 2)
+        self.write(os.path.join(one, "aaaa1111-session", "subagents"), "agent-x1.jsonl", main_side(
+            request(0, "x1", 0, 0, 150000, 0), other(8000), request(8005, "x2", 0, 0, 1, 0)))
+        # large results: the main conversations' (a sidechain record in a main file aside) and
+        # each subagent's by its type
+        self.write(two, "ffff6666-large.jsonl", main_side(
+            other(0), ask(1, "q1", 100, 10, ("b1", "Bash", {"command": "make"}),
+                          ("m1", "mcp__private-server__lookup", {})),
+            reply(2, "b1", "x" * 13000), reply(2, "m1", "x" * 9000), ask(3, "q2", 100, 10)))
+        with open(os.path.join(two, "ffff6666-large.jsonl"), "a", encoding="utf-8") as fh:
+            side = bash(4, "s1", "make", "x" * 20000)
+            for record in side:
+                record["isSidechain"] = True
+                fh.write(json.dumps(record) + "\n")
+        folder = os.path.join(two, "ffff6666-large", "subagents")
+        for name, kind, chars in (("w1", "manager-plugin:worker", 9000),
+                                  ("w2", "worker", 25000), ("r1", "manager-plugin:reviewer", 100),
+                                  ("u1", None, 8001), ("g1", "general-purpose", 40000)):
+            self.write(folder, "agent-%s.jsonl" % name, (bash(1, "t" + name, "make", "x" * chars),))
+            if kind:
+                with open(os.path.join(folder, "agent-%s.meta.json" % name), "w") as fh:
+                    json.dump({"agentType": kind}, fh)
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": config}):
+            return lines("--all", *args)
+
+    LARGE_ALL = [
+        "large all | main | results 2 | chars 22000 | Bash:1:13000,mcp:1:9000 | "
+        "bash 12000-30000 1",
+        "large all | worker | results 2 | chars 34000 | Bash:2:34000 | bash 12000-30000 1",
+        "large all | implementer | results 0 | chars 0 | none | bash 12000-30000 0",
+        "large all | researcher | results 0 | chars 0 | none | bash 12000-30000 0",
+        "large all | reviewer | results 0 | chars 0 | none | bash 12000-30000 0",
+        "large all | other | results 2 | chars 48001 | Bash:2:48001 | bash 12000-30000 0"]
+
+    def test_all_sessions_large_results_without_gaps(self):
+        found = self.all_sessions()
+        self.assertEqual(found, ["all sessions | days 30 | sessions 3 | subagents 6 | "
+                                 "skipped 2"] + self.LARGE_ALL)
+        for private in ("private", "server", "someone", "ffff6666", self.tmp):
+            self.assertNotIn(private, " ".join(found))
+
+    def test_all_sessions_counts_only(self):
+        bands = "under 40000 %s | 40000-100000 %s | 100000-200000 %s | 200000 and over %s"
+        found = self.all_sessions("--gaps", "3600")
+        self.assertEqual(found, [
+            "all sessions | days 30 | sessions 3 | subagents 6 | skipped 2 | "
+            "gaps of 3600 or more 3"] + self.LARGE_ALL + [
+            "gaps over 3600 | " + bands % (1, 1, 0, 1),
+            "warm over 3600 | " + bands % (1, 0, 0, 1),
+            "cold over 3600 | " + bands % (0, 1, 0, 0),
+            "rewrite over 3600 | " + bands % (500, 60020, 0, 100)])
+        text = " ".join(found)
+        for private in ("someone", "secret", "shop", "aaaa1111", "session.jsonl", self.tmp):
+            self.assertNotIn(private, text)
+        self.assertTrue(self.all_sessions("--gaps", "60")[0].endswith(" | gaps of 60 or more 4"))
+        wider = self.all_sessions("--days", "50", "--gaps", "3600")
+        self.assertEqual(wider[0], "all sessions | days 50 | sessions 4 | subagents 6 | "
+                                   "skipped 2 | gaps of 3600 or more 4")
+        self.assertEqual(wider[7], "gaps over 3600 | " + bands % (1, 1, 1, 1))
+
+    def test_all_sessions_command_line(self):
+        for bad in (["--all", SESSION], ["--all", "--gaps", "60", SESSION],
+                    ["--all", "--gaps", "60", "--days", "0"], ["--all", "--days", "x"],
+                    ["--gaps", "60"]):
+            with self.assertRaises(SystemExit) as raised, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                usage.main(bad)
+            self.assertEqual(raised.exception.code, 2, bad)
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": os.path.join(self.tmp, "none")}):
+            self.assertEqual(lines("--gaps", "60", "--all")[0],
+                             "all sessions | days 30 | sessions 0 | subagents 0 | skipped 0 | "
+                             "gaps of 60 or more 0")
 
 
 if __name__ == "__main__":
