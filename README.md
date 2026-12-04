@@ -249,12 +249,29 @@ the main conversations and by subagent type, and with `--gaps MIN` the gaps over
 context band, their warm and cold resumes and the cache tokens written again. It prints counts
 only, no session ids, paths or names, so the output can be pasted:
 
+Since 0.9.58 a gap is one the conversation itself left: a Stop hook's feedback, a reminder or a
+compact summary no longer ends or starts one. Each `gap` line says what ended it (`tool-result`,
+`human`, `peer`, `task-notification`, `other`) and which trigger a compaction in it had; gaps
+with a compaction are counted apart (`compactions over 3600`), never as cold rewrites. `--all`
+splits skipped files into unreadable and out of range, counts the old `projects/<p>/agent-*.jsonl`
+layout as subagents, warns on standard error about flags it ignores, and adds large Bash results
+by command kind (from an allowlist; anything else is `other`), whole-file and repeated Reads, and
+token totals; with `--gaps`, the gaps by length, ender and manager run, by context band and Claude
+Code version, a check of the warm resumes over an hour, idle sessions never resumed, and the
+subagents' gaps of 5-60 minutes and over an hour. The run record's helper fills an `unknown`
+context from the same agent id's `usage` line (`--impl-agent`, `--review-agent`).
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
-all sessions | days 30 | sessions 12 | subagents 85 | skipped 1 | gaps of 3600 or more 9
-large all | main | results 30 | chars 371825 | Bash:30:371825 | bash 12000-30000 13
+all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
+  | gaps of 3600 or more <n>
+large all | main | results <n> | chars <n> | Bash:<n>:<chars> | bash 12000-30000 <n>
+large bash | main | test:<n>:<chars>:<n>,git-diff:<n>:<chars>:<n>,other:<n>:<chars>:<n>
 ...
-gaps over 3600 | under 40000 0 | 40000-100000 2 | 100000-200000 5 | 200000 and over 2
+gaps over 3600 | under 40000 <n> | 40000-100000 <n> | 100000-200000 <n> | 200000 and over <n>
+compactions over 3600 | auto <n> | manual <n> | idle <n> | other <n>
+gap cell | 1-2h | task-notification | manager yes | gaps <n> | warm <n> | cold <n> | rewrite <n>
+subagent gaps | worker | 5-60m | tool-result | gaps <n> | warm <n> | cold <n> | rewrite <n>
 ```
 
 Two things learn from the record:

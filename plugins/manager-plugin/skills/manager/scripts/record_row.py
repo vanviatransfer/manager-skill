@@ -5,6 +5,7 @@ Usage:
   record_row.py RECORD PHASE --outcome landed|blocked (--ledger FILE | --line TEXT ...)
                 [--risk R] [--models IMPL/REV] [--impl-context N] [--review-context N,...]
                 [--blockers TAGS] [--skipped TEXT] [--fallback TEXT] [--header LINE]
+                [--impl-agent ID] [--review-agent ID]
 
 The row is `references/run-record.md`'s phase line. From the ledger (`--ledger`: the phase PR's
 comment bodies, pasted, `-` for stdin; `--line`: one ledger line, repeatable) come `rounds` and
@@ -18,6 +19,11 @@ between the previous `blocked:` line (or the start) and its last one. A light-ch
 reviewer verdict) gets rounds `0`, review context `0` and model rev `none` (`--models` without
 a rev, or not given: impl `unknown`). A blocked row's verdicts end with `blocked`. The other
 fields come from the options; models and contexts default to `unknown`, the rest to `none`.
+Since plugin 0.9.58, an `impl context` still `unknown` with `--impl-agent ID`, or a last review
+round's context still `unknown` with `--review-agent ID` (one round given, or none given and one
+round), takes `context at return` from the record's last `usage` line of that agent id (written
+before the row, as `references/run-record.md` orders); no such line, or no number in it: it stays
+`unknown`.
 
 Before writing, the row is checked with `record_check.py`'s own rules; a row it would flag, a
 ledger line not in the ledger's form, a landed outcome whose last verdict is not a pass, or a
@@ -101,6 +107,30 @@ def verdicts_from(lines, run_id, outcome):
     if outcome == "blocked":
         verdicts.append("blocked")
     return sum(1 for v in verdicts if v.split(" (validation")[0] in REVIEWS), verdicts
+
+
+def returned(lines, agent):
+    """`context at return` of the last `usage` line of `agent` in the record's lines, as text,
+    or None: no such line, or no number there."""
+    found = None
+    for line in lines:
+        parts = record_check.fields(line)
+        if parts[0] == "usage" and len(parts) in record_check.USAGE_FIELDS \
+                and parts[1] == agent:
+            found = parts[10] if parts[10].isdigit() else None
+    return found
+
+
+def fill(args, lines, rounds):
+    """Fills an `unknown` impl context, and a last round's `unknown` review context, from the
+    usage lines of `--impl-agent` and `--review-agent` (see the docstring)."""
+    if args.impl_agent and args.impl_context == "unknown":
+        args.impl_context = returned(lines, args.impl_agent) or "unknown"
+    if args.review_agent and rounds and (args.review_context is not None or rounds == 1):
+        parts = (args.review_context or "unknown").split(", ")
+        if parts[-1] == "unknown":
+            parts[-1] = returned(lines, args.review_agent) or "unknown"
+            args.review_context = ", ".join(parts)
 
 
 def build_row(args, rounds, verdicts):
@@ -274,6 +304,10 @@ def main(argv=None):
     ap.add_argument("--skipped", default="none")
     ap.add_argument("--fallback", default="none")
     ap.add_argument("--header", metavar="LINE", help="the record's header, if it has none yet")
+    ap.add_argument("--impl-agent", metavar="ID", help="an unknown impl context: this agent's "
+                    "`context at return` from its usage line in the record")
+    ap.add_argument("--review-agent", metavar="ID", help="the same for the last round's "
+                    "unknown review context")
     args = ap.parse_args(argv)
     try:
         if args.ledger == "-":
@@ -284,11 +318,13 @@ def main(argv=None):
         else:
             pasted = []
         header, run_id = run_id_of(args.record, args.header)
-        old = same_phase(read_record(args.record).splitlines(), args.phase, args.outcome)
+        recorded = read_record(args.record).splitlines()
+        old = same_phase(recorded, args.phase, args.outcome)
         if old:
             print("already recorded: %s" % old)
             return 0
         rounds, verdicts = verdicts_from(ledger_lines(pasted + args.line), run_id, args.outcome)
+        fill(args, recorded, rounds)
         row = build_row(args, rounds, verdicts)
         validate(row, header)
         status, line, late = append(args.record, row, header, args.phase, args.outcome)

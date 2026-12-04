@@ -2328,7 +2328,7 @@ class Release0958Test(Fixture):
                       "unknown 0", found)
         self.assertIn("idle never resumed | sessions 2", found)
         self.assertIn("warm over 3600 check | warm 1 | read under 40000 0 | "
-                      "another session active 0 | neither 1", found)
+                      "another session active 0 | wrote over a tenth 0 | none of these 1", found)
         self.assertIn("tokens | main | input 0 | output 1 | cache read 500010 | "
                       "cache write 5m 359020 | cache write 1h 250000", found)
 
@@ -2339,10 +2339,13 @@ class Release0958Test(Fixture):
             s2=(other(0) + request(5, "b1", 0, 0, 90000, 0),
                 said(5000, "human"), request(5005, "b2", 0, 90000, 10, 0),  # warm, s3 between
                 said(5100, "human")),  # sent after its last request: resumed, not idle
-            s3=(other(2000) + request(2005, "c1", 0, 0, 10, 0),))
-        self.assertIn("warm over 3600 check | warm 2 | read under 40000 1 | "
-                      "another session active 2 | neither 0", found)
-        self.assertIn("idle never resumed | sessions 2", found)
+            s3=(other(2000) + request(2005, "c1", 0, 0, 10, 0),),
+            s4=(other(0) + request(5, "d1", 0, 0, 120000, 0, hour=120000),
+                said(9000, "human"),
+                request(9005, "d2", 0, 62000, 58000, 0, hour=58000)))  # a partial hit
+        self.assertIn("warm over 3600 check | warm 3 | read under 40000 1 | "
+                      "another session active 3 | wrote over a tenth 1 | none of these 0", found)
+        self.assertIn("idle never resumed | sessions 3", found)
 
     def test_subagent_gaps(self):
         found = self.everything("--gaps", "3600", sub_implementer_i1=(
@@ -2375,7 +2378,8 @@ class Release0958Test(Fixture):
                               (None, "other")):
             self.assertEqual(usage.command_kind(command), kind, command)
         found = self.everything(s1=(
-            other(0), request(0, "q1", 0, 0, 10, 0), bash(1, "b1", "./acme-secret-deploy.sh --prod", "x" * 13000),
+            other(0), request(0, "q1", 0, 0, 10, 0),
+            bash(1, "b1", "./acme-secret-deploy.sh --prod", "x" * 13000),
             bash(3, "b2", "git diff", "x" * 9000), bash(5, "b3", "git diff", "x" * 100),
             bash(7, "b4", "acme-tool", "x" * 40000)))
         self.assertIn("large bash | main | other:2:53000:1,git-diff:1:9000:0", found)

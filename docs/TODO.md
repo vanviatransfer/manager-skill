@@ -3389,6 +3389,11 @@ Deferred or rejected:
   `usage.py --all`'s `large all` lines for sessions outside manager runs). Design if built:
   Bash only, about a 12,000-character threshold, stdout only, skip images and large stderr; for
   the orchestrator, implementer and worker, not the reviewer or researcher; a Desktop hand test.
+  Deciding numbers (since 0.9.58, ### 75): `usage.py --all`'s `large bash` lines (the command
+  kinds of the Bash results over 8,000 characters and how many fall in 12,000-30,000, per
+  group): build only if allowlisted kinds a hook can shorten safely (`test`, `git-diff`,
+  `git-log`, `cat`, `grep`) hold most in-band characters for the orchestrator, implementer or
+  worker; `other` or reads (`large read`) holding most → no Bash hook.
 - PostToolBatch for the context-watch dedupe: rejected. No token gain; the event exists only in
   newer versions, so the old path would stay as a fallback (two paths). Reopen if the dedupe breaks.
 - A workflow chain for implement → review → fix: not now. The script has no shell or filesystem,
@@ -3402,6 +3407,12 @@ Deferred or rejected:
   small skill using Monitor (`while sleep 3000; do check || exit; done`; a bare background sleep
   is blocked by the poll hint): check-only, a one-word line, stop at the job's end, after 8 pings
   or at a usage limit; never in manager runs.
+  Deciding numbers (since 0.9.58, ### 75): `gap cell` lines with ender `task-notification` (a
+  background job's end, the case keep-warm targets) and no compaction, by length, with their
+  cold resumes and rewrite tokens; the same gaps by `gap band` (40,000 tokens up) and by `gap
+  version` (idle compaction before 2.1.332 vs after); and the `subagent gaps` lines of 5-60
+  minutes (a subagent's 5-minute cache: a keep-warm for subagents only if those are many and
+  cold). Gaps with a compaction (`compactions over 3600`) are not savings.
 
 Ceiling room: manager SKILL.md 17,588 -> 17,597 characters. Paid for by: the full-review blocker
 detail moved to `review-round.md` (**The verdict**); "(a plan or project limit on review attempts
@@ -3435,3 +3446,38 @@ Adopted:
   not name" (only earlier review files are off-limits; review depth unchanged).
 
 Deferred: the spill hook and keep-warm decisions above, until the owner has pasted the data.
+
+### 75. Gap semantics and breakdowns, context fill from usage lines (plugin 0.9.58)
+
+Why: the owner's `--all --gaps 3600` paste counted Stop-hook feedback and compact summaries as
+ends of gaps, and gaps with a compaction in them as cold rewrites; eight warm gaps over an hour
+were not explained; the keep-warm and spill-hook decisions need numbers per ender, band, version
+and command kind; a run record's context stayed `unknown` while the same agent's `usage` line
+had it.
+
+Adopted:
+- `usage.py`: an `isMeta` record without an `origin.kind` (hook feedback, reminders) and a
+  compact summary start no request (a subagent's hand-back and a message to a subagent are
+  `isMeta` with one, and do). Each `gap` line names its ender (`tool-result`, `human`, `peer`,
+  `task-notification`, `other`) and the compaction trigger; gaps with a compaction leave the
+  band lines for `compactions over 3600` (auto, manual, idle, other). `--gaps` and `--all
+  --gaps` share one tally.
+- `usage.py --all`: `unreadable` and `out of range` instead of `skipped`; old-layout
+  `projects/<p>/agent-*.jsonl` counted as subagents; a warning on standard error for ignored
+  flags; `large bash` (command kinds from an allowlist, else `other`), `large read` (whole-file
+  reads over 8,000 characters; re-reads unchanged or after an edit, paths hashed in memory) and
+  `tokens` lines; with `--gaps`: `gap cell` (length × ender × manager run), `gap band`, `gap
+  version` (before 2.1.332, later, unknown), `warm over 3600 check`, `idle never resumed` and
+  `subagent gaps` (5-60 minutes and over an hour, tool result or message, per type).
+- The eight warm gaps over an hour: no counting bug in the warm rule. Warm means the resume
+  read at least half the previous prompt from the cache, so a partial hit (much read, much
+  written again) counts as warm; on this machine the one such gap read about half its context
+  and wrote the rest again. Other causes: a shared system/tools prefix kept cached by another
+  session (a read under 40,000), or a request outside the transcript. The `warm over 3600
+  check` line sorts them.
+- `record_row.py --impl-agent ID --review-agent ID` (retro proposal 3): an `unknown` impl or
+  last-round review context takes `context at return` from the record's `usage` line of the
+  same agent id; another id's line never fills it. `run-record.md` says so.
+
+Deferred: the spill hook and keep-warm decisions (### 73), until the owner pastes the 0.9.58
+breakdowns.

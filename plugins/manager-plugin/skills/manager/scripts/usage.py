@@ -44,7 +44,10 @@ then no resume. Each line, with ` | ` between its fields:
   last `user` record before its first record), and its own time, thinking included, is no gap.
   Cold: it read less than half of the previous request's prompt from the cache, so the cache
   had expired and the context was written again; warm otherwise. The first request after a
-  compaction (a `compact_boundary` record between the two) is not counted.
+  compaction (a `compact_boundary` record between the two) is not counted. Since plugin 0.9.58
+  a compact summary (`isCompactSummary`) and an `isMeta` record without an `origin.kind` (a Stop
+  hook's feedback, a reminder) start no request: the one before them does. A subagent's
+  hand-back (`peer`) and a message to a subagent (`coordinator`) are `isMeta` with one: they do.
 - seconds: from the transcript's first record to its last (a reviewer's: how long the review
   took; a resumed agent's includes the waits between its rounds).
 - large results, bash 12k-30k (since plugin 0.9.57; a line written before has neither): the
@@ -297,19 +300,25 @@ which name their agents, carry only the counts, in the `usage` line's last two c
   to a file would save context (longer ones Claude Code already saves to a file itself).
 
 With `--gaps MIN` (seconds; new in 0.9.56), after all agents' lines, one line per gap of MIN
-seconds or more in the main conversation, oldest first, then one summary line:
+seconds or more in the main conversation, oldest first, then two summary lines:
 
   gap | start | seconds | context before | cache read | cache write 1h | cache write 5m |
-    warm|cold | compaction|no compaction
+    warm|cold | compaction <trigger>|no compaction | ender
   gaps over 3600 | under 40000 <n> | 40000-100000 <n> | 100000-200000 <n> | 200000 and over <n>
+  compactions over 3600 | auto <n> | manual <n> | idle <n> | other <n>
 
 - a gap runs from a request's last record to the prompt or tool result that started the next
   request, as for resumes (start: that last record's time, UTC); context before: the earlier
   request's context, as `context at return` counts it; cache read and writes: the resuming
   request's tokens; warm or cold as for resumes; compaction: a `compact_boundary` record falls
-  in the gap. The summary counts the gaps longer than an hour (whatever MIN) by context before.
-  `--since` bounds them too. No main transcript that can be read, or none with timestamps: only
-  the summary line, each count `unknown`.
+  in the gap, with its `compactMetadata.trigger` (`auto`, `manual`, `idle`, else `other`; since
+  0.9.58). ender (since 0.9.58): what ended the gap, `tool-result` (a foreground tool call, an
+  Agent or Bash wait, returned), else the starting record's `origin.kind`: `human`, `peer` (a
+  subagent's hand-back), `task-notification`, or `other` (another kind, none). The `gaps over
+  3600` line counts the gaps longer than an hour (whatever MIN) by context before; since 0.9.58
+  without those with a compaction in them (the context was replaced, not cached or rewritten),
+  which the `compactions over 3600` line counts by trigger. `--since` bounds them too. No main
+  transcript that can be read, or none with timestamps: only the summary lines, `unknown`.
 
 The order after each `usage` line: `streaks`, `errors`, the `tools` lines, the `bash` lines,
 `reads`, `map`, `waits`, `prefix`, `after green`, `large`, each only with its flag (`large` as
@@ -317,26 +326,72 @@ above). `--since` bounds them all; each is `unknown` for a transcript that can't
 
 With `--all` (since 0.9.57; no SESSION_ID or AGENT), only a summary over every main-session
 transcript (`projects/*/*.jsonl`, as above; its `isSidechain` records skipped) and every
-subagent transcript (`projects/*/*/subagents/agent-*.jsonl`) changed in the last N days
-(`--days`, default 30; by modification time). A file that can't be read, or a main one with no
-timed request, is skipped and counted. No session, path, name or content is printed (an MCP
-tool counts as `mcp`), so the lines can be pasted:
+subagent transcript (`projects/*/*/subagents/agent-*.jsonl`, and since 0.9.58 an older layout's
+`projects/*/agent-*.jsonl`) changed in the last N days (`--days`, default 30; by modification
+time). Since 0.9.58 the header splits the skipped files: unreadable (it can't be opened, or no
+line of it can be read) and out of range (a main one with no timed request after `--since`:
+empty, or only sidechain records); `--streaks`, `--tools`, `--prefix` and `--after-green` are
+ignored, with a warning on standard error. No session, path, name, command or content is printed
+(an MCP tool counts as `mcp`), so the lines can be pasted:
 
-  all sessions | days <N> | sessions <n> | subagents <n> | skipped <n>
+  all sessions | days <N> | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
     [| gaps of MIN or more <n>]
   large all | <group> | results <n> | chars <n> | tool:results:chars,... | bash 12000-30000 <n>
+  large bash | <group> | kind:results:chars:in-band,... (or none)
+  large read | <group> | whole over 8000 <n>:<chars> | re-read unchanged <n>:<chars> |
+    re-read after edit <n>:<chars>
+  tokens | main|subagents | input <n> | output <n> | cache read <n> | cache write 5m <n> |
+    cache write 1h <n>
   gaps over 3600 | under 40000 <n> | 40000-100000 <n> | 100000-200000 <n> | 200000 and over <n>
   warm over 3600 | ... (the same bands)
   cold over 3600 | ...
   rewrite over 3600 | ...
+  compactions over 3600 | auto <n> | manual <n> | idle <n> | other <n>
+  warm over 3600 check | warm <n> | read under 40000 <n> | another session active <n> |
+    wrote over a tenth <n> | none of these <n>
+  gap cell | <length> | <ender> | manager yes|no | gaps <n> | warm <n> | cold <n> | rewrite <n>
+  gap band | <ender> | under 40000 <n> | ... (the same bands)
+  gap version | <ender> | before 2.1.332 <n> | 2.1.332 and later <n> | unknown <n>
+  idle never resumed | sessions <n>
+  subagent gaps | <group> | 5-60m|over 1h | tool-result|message | gaps <n> | warm <n> |
+    cold <n> | rewrite <n>
 
 - large all: one line per group, `main` (the main conversations), then the subagents by type
   (`.meta.json`; `manager-plugin:worker` is `worker`): `worker`, `implementer`, `researcher`,
   `reviewer`, `other` (any other type, or none known); counted as the `large` line counts.
-- the `gaps` lines and the header's gap count only with `--gaps MIN`: the main conversations'
-  gaps as `--gaps` reads them. gaps over 3600: the gaps longer than an hour by context before;
-  warm, cold: the resumes after them, as for `gap` lines; rewrite: the resuming requests' cache
-  writes (1h and 5m) in tokens.
+- large bash (since 0.9.58): the Bash results over 8,000 characters by command kind, the most
+  characters first; in-band: those of 12,000-30,000 characters. The kind comes from an
+  allowlist, never from the command's own words: `test` (a test run as `--after-green` finds
+  one, or `pytest`, `ctest`, `jest`, `vitest`, `mocha`, `phpunit`, `rspec`, `tox`, `nox`),
+  `git-diff`, `git-log`, `git-show`, `git-status`, `git-grep`, `git-blame`, `cat`, `sed`,
+  `head`, `tail`, `grep`, `rg`, `find`, `ls` (the program as the `bash` lines find it); any
+  other command (a script, another program or git command) is `other`.
+- large read (since 0.9.58): Read calls without `offset` or `limit` whose result is over 8,000
+  characters; re-reads: Reads (that did not fail) of a path an earlier one read, unchanged when
+  no Edit, MultiEdit, Write or NotebookEdit call of the path came between, else after an edit.
+  Paths are compared as hashes in memory, never printed.
+- tokens (since 0.9.58): the window's token sums, main conversations and subagents apart.
+- the lines after `tokens` and the header's gap count only with `--gaps MIN`: the main
+  conversations' gaps as `--gaps` reads them. gaps over 3600: the gaps longer than an hour
+  with no compaction in them, by context before; warm, cold: the resumes after them, as for
+  `gap` lines; rewrite: the resuming requests' cache writes (1h and 5m) in tokens; compactions
+  over 3600: the others, by trigger (since 0.9.58; before, they counted as cold rewrites).
+  warm over 3600 check: of those warm resumes, the ones that read under 40,000 tokens (a prefix
+  other sessions share, system prompt and tools, can stay cached), those with a request of
+  another main transcript inside the gap, those that still wrote over a tenth of the context
+  before (a partial hit, warm only by the half rule), and those with none of these.
+- gap cell, gap band, gap version (since 0.9.58): the gaps of MIN or more with no compaction,
+  by length (`under 1h`, `1-2h`, `2-4h`, `4-8h`, `over 8h`; up to and including the top), ender
+  (as on `gap` lines) and whether the session called the `manager` skill (a Skill call naming
+  it, or the `/manager` command), each non-empty cell with its warm and cold resumes and
+  rewrite tokens; then per ender, by context band and by the Claude Code version of the record
+  that ended the gap (`version`; 2.1.332 fixed idle compaction for subscribers).
+- idle never resumed: main sessions whose last request ended over an hour before the scan with
+  no prompt or tool result after it.
+- subagent gaps: the subagents' gaps (as `--gaps` reads a main one; no compaction in them) of
+  5-60 minutes (from 300 seconds, the subagent cache's lifetime, to 3,600) and over an hour,
+  by type and by ender: `tool-result` (a long tool call returned) or `message` (a resume or
+  another message); only non-empty lines.
 
 A value that can't be read is `unknown`: every value of a missing transcript, the role without a
 `.meta.json`, the resumes and seconds of a transcript without timestamps.
@@ -2195,9 +2250,10 @@ def warm_check(found):
     """`warm over 3600 check`: the warm resumes after main gaps longer than an hour with no
     compaction, and of them those that read under 40,000 tokens (a prefix that other sessions
     share, the system prompt and tools, can stay cached), those with a request of another main
-    transcript inside the gap (it may have kept that shared prefix cached), and those with
-    neither."""
-    warm = small = other = neither = 0
+    transcript inside the gap (it may have kept that shared prefix cached), those that still
+    wrote over a tenth of the earlier context (a partial hit: warm only by the half rule), and
+    those with none of these."""
+    warm = small = other = partial = neither = 0
     starts = [at for at, _ in found["requests"]]
     for gap in found["gaps"]:
         if gap["seconds"] <= HOUR or gap["compacted"] or gap["cold"]:
@@ -2211,11 +2267,14 @@ def warm_check(found):
                 busy = True
                 break
             at += 1
+        part = (gap["write_1h"] + gap["write_5m"]) * 10 > gap["context"]
         small += low
         other += busy
-        neither += not low and not busy
+        partial += part
+        neither += not (low or busy or part)
     return " | ".join(["warm over %d check" % HOUR, "warm %d" % warm, "read under 40000 %d"
-                       % small, "another session active %d" % other, "neither %d" % neither])
+                       % small, "another session active %d" % other, "wrote over a tenth %d"
+                       % partial, "none of these %d" % neither])
 
 
 def all_lines(days, least, found):
