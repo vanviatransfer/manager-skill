@@ -552,15 +552,18 @@ hook).
 `.codemap.json`, a manager-plugin rules marker in `AGENTS.md`/`CLAUDE.md` or a marked
 self-training skill, it adds one line to the session's and every subagent's context: the absolute
 `codemap.py query` and `skilltrain.py query` commands, and never to search the disk for them.
-Since 0.9.55, a session opened above its repository (no repository upward from its folder) gets
-the same line when exactly one folder one level down is such a repository, and one line naming up
-to 3 of several (each with its commands, then `and <n> more`, and to cd into the one in use);
-non-hidden folders only, no recursion, symlinks skipped, at most 200 folders (about 0.06 s for
-200 measured on Linux). The rules-version hint (`codemap-rules-version.sh`) looks one level down
-the same way. Elsewhere it prints nothing. The line carries only paths, no instruction about the
-work, so it
-doesn't touch a reviewer's independence. The rules block in `AGENTS.md`/`CLAUDE.md` keeps naming
-the skill, never a path: a plugin path is machine- and version-specific.
+Since 0.9.55, a session opened above its repository (no repository upward from its folder) gets the
+same line when exactly one folder one level down is such a repository, and one line naming up to 3
+of several (each with its commands, then `and <n> more`, and to cd into the one in use); non-hidden
+folders only, no recursion, symlinks and folders whose path can't be quoted on one line skipped. The
+scan is bounded as a whole: at most 2,000 directory entries listed, 200 folders examined, and
+nothing after 3 s, each folder's marker check and commands included (checked between folders; one
+folder's own check is not cut short); about 0.06 s for 200 measured on Linux. The rules-version hint
+(`codemap-rules-version.sh`) looks one level down the same way; an unreadable `AGENTS.md` or
+`CLAUDE.md` in one of those repositories is skipped, never silencing the others. Elsewhere it prints
+nothing. The line carries only paths, no instruction about the work, so it doesn't touch a
+reviewer's independence. The rules block in `AGENTS.md`/`CLAUDE.md` keeps naming the skill, never a
+path: a plugin path is machine- and version-specific.
 
 **Resume nudge** (`PreToolUse` on SendMessage; `hooks/manager-resume-nudge.sh` with
 `skills/manager/scripts/resume_nudge.py`; every session, not only manager runs). A subagent writes

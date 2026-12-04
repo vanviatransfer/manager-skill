@@ -805,10 +805,12 @@ def start_line(data):
         cwd = os.getcwd()
     top = find_repo(cwd)
     if top:
-        tops = [top] if has_marker(top) else []
-    else:  # opened above the repository: look exactly one level down
-        tops = [t for t in sn.repos_below(cwd) if marked(t)]
-    uses = [(t, u) for t, u in ((t, repo_uses(t)) for t in tops) if u]
+        uses = [(top, repo_uses(top))] if has_marker(top) else []
+    else:  # opened above the repository: look exactly one level down, within its bound;
+        # a folder whose path can't be quoted on one line is skipped (no command without --root)
+        uses = [(t, repo_uses(t)) for t in sn.repos_below(cwd)
+                if sn.quote_path(t, os.name == "nt") and marked(t)]
+    uses = [(t, u) for t, u in uses if u]
     if not uses:
         return None
     head = ("manager-plugin: the plugin's scripts, runnable as given (never search the disk for "

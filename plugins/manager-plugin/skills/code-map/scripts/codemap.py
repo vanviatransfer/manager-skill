@@ -3406,9 +3406,10 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
         implicit = getattr(found, "cpp_implicit", "")
         cpp_only = bool(extra) and not python_defs  # its definitions are C/C++ ones only
         all_cpp = cpp_only if target == targets[0] else all_cpp and cpp_only
-        langs, group, more = pattern_calls(found, target, pfiles) if pfiles else (set(), (), [])
-        pattern_only = bool(langs) and not python_defs and \
-            not any(p in cfiles for p, _, _ in found.definitions)
+        # only for a name with no Python or C/C++ definition: their results stay as they were
+        langs, group, more = pattern_calls(found, target, pfiles) \
+            if pfiles and not found.definitions else (set(), (), [])
+        pattern_only = bool(langs)
         all_pattern = pattern_only if target == targets[0] else all_pattern and pattern_only
         extra = list(extra) + more
         listed, capped = set(named), False
@@ -4425,8 +4426,12 @@ def session_hook(python, stdin_text=None):
         if python not in PYTHONS or not script:
             return 0
         top = find_top(cwd)
-        # Opened above the repository: the repositories exactly one level down.
-        found = [(t, old_rules_files(t)) for t in ([top] if top else repos_below(cwd))]
+        if top:
+            found = [(top, old_rules_files(top))]
+        else:  # opened above the repository: exactly one level down, within its bound; each
+            # repository fails open on its own, one whose path can't be quoted is skipped
+            found = [(t, old_rules_files(t, fail_open=True)) for t in repos_below(cwd)
+                     if quote_path(t, os.name == "nt")]
         found = [(t, old) for t, old in found if old]
         if len(found) == 1:
             top, old = found[0]
@@ -4453,16 +4458,22 @@ def session_hook(python, stdin_text=None):
     return 0
 
 
-def old_rules_files(top):
+def old_rules_files(top, fail_open=False):
     """The names of AGENTS.md and CLAUDE.md at `top` whose rules block is older than
-    RULES_VERSION."""
+    RULES_VERSION. `fail_open`: a file that can't be read counts as no block (one repository
+    below the session's folder doesn't silence the others)."""
     old = []
     for name in ("AGENTS.md", "CLAUDE.md"):
         path = os.path.join(top, name)
-        if is_link(path) or not os.path.isfile(path) or os.path.getsize(path) > MAX_BYTES:
+        try:
+            if is_link(path) or not os.path.isfile(path) or os.path.getsize(path) > MAX_BYTES:
+                continue
+            with open(path, "rb") as fh:
+                version = rules_block_version(fh.read().decode("utf-8", "replace"))
+        except Exception:
+            if not fail_open:
+                raise
             continue
-        with open(path, "rb") as fh:
-            version = rules_block_version(fh.read().decode("utf-8", "replace"))
         if version is not None and version < RULES_VERSION:
             old.append(name)
     return old

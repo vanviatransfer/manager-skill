@@ -476,15 +476,56 @@ class HookTest(unittest.TestCase):
 
     def test_repos_below_is_bounded(self):
         import time
+        many = os.path.join(self.tmp, "many")
         for i in range(210):
-            os.makedirs(os.path.join(self.tmp, "many", "d%03d" % i, ".git"))
-        os.makedirs(os.path.join(self.tmp, "many", ".hidden", ".git"))
+            os.makedirs(os.path.join(many, "d%03d" % i, ".git"))
+        os.makedirs(os.path.join(many, ".hidden", ".git"))
         start = time.monotonic()
-        found = search_nudge.repos_below(os.path.join(self.tmp, "many"))
+        found = list(search_nudge.repos_below(many))
         took = time.monotonic() - start
         self.assertEqual(len(found), 200, "at most 200 folders examined")
         self.assertFalse(any(".hidden" in f for f in found))
         self.assertLess(took, 3)
+        self.assertLessEqual(len(list(search_nudge.repos_below(many, entries=50))), 50,
+                             "at most `entries` directory entries listed")
+        now = [0.0]
+        seen = []
+        for top in search_nudge.repos_below(many, clock=lambda: now[0]):
+            seen.append(top)
+            now[0] += 1.1  # the caller's work on each folder counts against the bound
+        self.assertEqual(len(seen), 3, "nothing yielded after 3 s, the caller's time included")
+
+    def paths_env(self):
+        return mock.patch.dict(os.environ, {"CODEMAP_NUDGE_PYTHON": "python3",
+                                            "CODEMAP_NUDGE_ROOT": PLUGIN})
+
+    def test_start_line_bound_covers_the_marker_work(self):
+        many = os.path.join(self.tmp, "many")
+        for i in range(5):
+            self.mark(os.path.join(many, "d%d" % i))
+        now = [0.0]
+        real = scan_guard.marked
+
+        def slow(top):  # each folder's marker check takes 1.1 s of the 3 s bound
+            now[0] += 1.1
+            return real(top)
+
+        with mock.patch.object(scan_guard, "marked", slow), self.paths_env(), \
+                mock.patch("time.monotonic", lambda: now[0]):
+            line = scan_guard.start_line({"cwd": many})
+        self.assertIn("for the 3 repositories below", line)
+
+    @unittest.skipIf(os.name == "nt", "Windows folder names hold no control characters")
+    def test_start_line_skips_a_repository_below_it_cant_quote(self):
+        above = os.path.join(self.tmp, "above")
+        self.mark(os.path.join(above, "bad\x01name"))
+        with self.paths_env():
+            self.assertIsNone(scan_guard.start_line({"cwd": above}))
+            self.mark(os.path.join(above, "good"))
+            line = scan_guard.start_line({"cwd": above})
+        self.assertTrue(line.startswith("manager-plugin: the plugin's scripts, runnable as given "
+                                        "(never search the disk for these): "), line)
+        self.assertNotIn("bad", line)
 
     def test_hook_entries(self):
         with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as fh:

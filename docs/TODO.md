@@ -3292,39 +3292,43 @@ on three mature skills (93 lessons) turned 77 evidence notes into problems. In a
 manager run the owner asked the coordinator to stop per-phase and progress messages.
 
 Adopted:
-- Start line above the repository: when no repository is found upward from the cwd,
-  `scan_guard.py start` (the `agent-paths` SessionStart and SubagentStart hook) looks exactly one
-  level down (`search_nudge.repos_below`: non-hidden folders holding `.git`, symlinks skipped, no
-  recursion, at most 200 folders and 3 s). One repository that uses the plugin: its usual line;
-  several: one line naming at most 3 with their commands, then `and <n> more`, and to cd into the
-  one in use. `codemap-rules-version.sh` (`codemap.py session-hook`, SessionStart) shares the same
-  upward-only lookup and now looks down the same way (one repository: its usual offer; several:
-  one line listing the `rules-hint` commands). The search nudge (PreToolUse) and the scan-guard
-  hint also look upward only but decide no SessionStart output; unchanged. Measured (Linux
-  container, `sh`, warm cache): the `agent-paths` hook above 200 marked folders about 0.045 s,
-  above 200 unmarked repositories 0.06 to 0.07 s, in an empty folder 0.04 s;
-  `codemap-rules-version.sh` above 200 repositories 0.112 s against 0.107 s in an empty folder.
-- Lessons migration guard: `check --migrate` checks the migrated table first and, when any
-  evidence note would become a problem, writes nothing and prints how many and which lessons
-  (exit 1); `--force` migrates anyway (`--force` without `--migrate` is a usage error). SKILL.md
-  and `lessons-format.md`: migrate at the skill's own next training, never as a bulk step; a
-  lesson only a decision record or handoff backs is re-confirmed one at a time, the owner's words
-  as `owner: "<words>", <YYYY-MM-DD>` in a superseding row; a decision record counts only with
-  the owner's verbatim, dated words. Open: the decision-record question (Watching).
+- Start line above the repository: when no repository is found upward from the cwd, `scan_guard.py
+  start` (the `agent-paths` SessionStart and SubagentStart hook) looks exactly one level down
+  (`search_nudge.repos_below`: non-hidden folders holding `.git`, symlinks and folders whose path
+  can't be quoted on one line skipped, no recursion; the whole scan is bounded: at most 2,000
+  entries listed, 200 folders examined, nothing after 3 s, each folder's marker check and commands
+  included). One repository that uses the plugin: its usual line; several: one line naming at most 3
+  with their commands, then `and <n> more`, and to cd into the one in use.
+  `codemap-rules-version.sh` (`codemap.py session-hook`, SessionStart) shares the same upward-only
+  lookup and now looks down the same way (one repository: its usual offer; several: one line listing
+  the `rules-hint` commands; an unreadable `AGENTS.md` or `CLAUDE.md` in one repository below is
+  skipped, never silencing the others). The search nudge (PreToolUse) and the scan-guard hint also
+  look upward only but decide no SessionStart output; unchanged. Measured (Linux container, `sh`,
+  warm cache): the `agent-paths` hook above 200 marked folders about 0.045 s, above 200 unmarked
+  repositories 0.06 to 0.07 s, in an empty folder 0.04 s; `codemap-rules-version.sh` above 200
+  repositories 0.112 s against 0.107 s in an empty folder.
+- Lessons migration guard: `check --migrate` first checks the old table as it is and, when any of
+  its evidence notes would become a problem after migrating, writes nothing and prints how many and
+  which lessons (exit 1); `--force` migrates anyway (`--force` without `--migrate` is a usage
+  error). SKILL.md and `lessons-format.md`: migrate at the skill's own next training, never as a
+  bulk step; a lesson only a decision record or handoff backs is re-confirmed one at a time, the
+  owner's words as `owner: "<words>", <YYYY-MM-DD>` in a superseding row; a decision record counts
+  only with the owner's verbatim, dated words. Open: the decision-record question (Watching).
 - `calls` for JavaScript, TypeScript and the other line-pattern languages (small part):
   definitions from the map's line patterns as `path:line kind name`, `callers: not resolved for
   <languages>; grep -n -w <name>`, the whole-word lines of the same pattern group under
   `possible:` tagged `import`, `call`, `member call`, `reference` or `other definition`, the
-  reason on the `text:` line and a coverage line (`PATTERN_COVERAGE`). Import-based callers stay
+  reason on the `text:` line and a coverage line (`PATTERN_COVERAGE`); only for a name with no
+  Python or C/C++ definition, whose results stay as before. Import-based callers stay
   open (Watching).
 - Silent manager runs: SKILL.md **Talking to the owner**: one report at the end (final report,
-  decision batch); no narration, progress or per-phase lines unless the owner asks; mid-run only
-  a blocker that needs the owner now, an approval a rule requires or the owner's question; a
-  message never ends the turn (**Stop conditions** stays the only reason). `final-report.md`
-  accounts for every phase; `dispatch.md` (merge named in the final report) and
-  `plan-only-pr.md` (phases listed in the final report; asks mid-run only when the split changes
-  scope or approved design) no longer post per-phase lines. The context-watch hook's one-line
-  `/compact` offer stays: only the owner can compact, and it is no per-phase line.
+  decision batch); no narration, progress or per-phase lines unless the owner asks; mid-run only a
+  blocker that needs the owner now, an approval a rule requires, the owner's question or the
+  context-watch hook's `/compact` line; a message never ends the turn (**Stop conditions** stays the
+  only reason). `final-report.md` accounts for every phase; `dispatch.md` (merge named in the final
+  report) and `plan-only-pr.md` (phases listed in the final report; asks mid-run only when the split
+  changes scope or approved design) no longer post per-phase lines. The context-watch hook's
+  one-line `/compact` offer stays: only the owner can compact, and it is no per-phase line.
 - Delegation chains outside a manager run (owner-approved extension): the code-map rules block
   (`v6`, `codemap.py` `RULES_BLOCK` and `references/setup.md`) says a session that chains
   delegated agents for one piece of work (worker, review, fix round, merge) sends no interim
@@ -3332,7 +3336,9 @@ Adopted:
   owner must make), answers the owner's own questions at once and gives per-step lines only if
   asked. Projects with a `v5` block get the `rules-hint` offer at the next session start.
 
-Ceiling room: manager SKILL.md 17,593 -> 17,588 characters. Paid for by moving out text the
+Ceiling room: manager SKILL.md 17,593 -> 17,588 characters (the `/compact` hook line in
+**Talking to the owner** paid for in the same paragraph: "Turkish unless they say otherwise",
+"Mid-run only:" with a list). Paid for by moving out text the
 references already hold: "(an error, crash, stop or usage limit)" from step 2's no-report line
 (already in `no-report.md`), "fields, the fallback agent, the" from the `dispatch.md` read list
 (already in its header), "maps each `gh` command to MCP" from the GitHub backend line (already in

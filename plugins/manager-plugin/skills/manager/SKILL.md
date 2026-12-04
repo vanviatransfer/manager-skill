@@ -251,10 +251,10 @@ When a phase needs something only the owner can decide:
 
 ## Talking to the owner
 
-In the owner's language — Turkish unless the owner writes otherwise. One report at the end (final
-report, decision batch); no narration, progress or per-phase lines (unless asked), no
-working-notes block. Mid-run, write only for a blocker that needs the owner now, an approval a rule
-requires or the owner's question. Never withhold what an owner decision or safe execution needs.
+In the owner's language (Turkish unless they say otherwise). One report at the end (final report,
+decision batch); no narration, progress or per-phase lines (unless asked), no working-notes block.
+Mid-run only: a blocker needing the owner now, a rule-required approval, the owner's question, the
+`/compact` hook line. Never withhold what an owner decision or safe execution needs.
 
 ## Run record
 

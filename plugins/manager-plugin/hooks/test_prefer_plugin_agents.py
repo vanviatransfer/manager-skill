@@ -461,6 +461,33 @@ class RulesVersionHookTest(unittest.TestCase):
         os.rename(other, os.path.join(up, "b repo"))
         self.assert_silent(cwd=self.tmp)  # two levels up: never looked at
 
+    def test_one_unreadable_repository_below_doesnt_silence_the_others(self):
+        import contextlib
+        import io
+        from unittest import mock
+        sys.path.insert(0, os.path.dirname(os.path.abspath(CODEMAP)))
+        import codemap
+        self.write("AGENTS.md", self.old_block())
+        other = os.path.join(self.tmp, "b repo")
+        os.makedirs(os.path.join(other, ".git"))
+        with open(os.path.join(other, "AGENTS.md"), "w", encoding="utf-8") as fh:
+            fh.write(self.old_block())
+        real = open
+
+        def unreadable(path, *args, **kwargs):  # tests may run as root: no chmod
+            if os.path.abspath(str(path)) == os.path.join(other, "AGENTS.md"):
+                raise PermissionError(13, "Permission denied", path)
+            return real(path, *args, **kwargs)
+
+        out = io.StringIO()
+        with mock.patch.object(codemap, "open", unreadable, create=True), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(codemap.session_hook("python3", json.dumps({"cwd": self.tmp})), 0)
+        line = out.getvalue()
+        self.assertIn("the code-map rules block in AGENTS.md is older", line)
+        self.assertIn('--root "%s"' % portability.slashed(self.root), line)
+        self.assertNotIn("b repo", line)
+
     @needs_sh
     def test_errors_fail_open(self):
         self.write("AGENTS.md", self.old_block())

@@ -507,9 +507,12 @@ class SilentRunTest(unittest.TestCase):
         talk = skill[skill.index("## Talking to the owner"):skill.index("## Run record")]
         for needle in ("One report at the end (final report, decision batch)",
                        "no narration, progress or per-phase lines (unless asked)",
-                       "Mid-run, write only for a blocker that needs the owner now, an approval a "
-                       "rule requires or the owner's question"):
+                       "Mid-run only: a blocker needing the owner now, a rule-required approval, "
+                       "the owner's question, the `/compact` hook line"):
             self.assertIn(needle, talk)
+        hook = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manager-context-watch.sh")
+        with open(hook, encoding="utf-8") as fh:  # the `/compact` hook line SKILL.md allows
+            self.assertIn("run `/compact` and say continue", " ".join(fh.read().split()))
         self.assertNotIn("one line per landed phase", skill)
         self.assertIn("End the turn only as **Stop conditions** says; a message never ends it.",
                       skill)

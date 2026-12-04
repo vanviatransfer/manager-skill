@@ -610,6 +610,20 @@ class LinePatternTest(Fixture):
         self.assertEqual(lines[1:3], ["definitions:", "  core.py:1 helper"])
         self.assertEqual(lines[-1], codemap.CALLS_COVERAGE)
 
+    def test_a_python_name_also_defined_in_javascript_keeps_its_python_result(self):
+        self.write("b.py", "def unused():\n    pass\n")
+        self.git("add", "-A")
+        before = self.calls("unused")
+        self.write("c.js", "export function unused() {}\n")
+        self.git("add", "-A")
+        lines = self.calls("unused")
+        self.assertEqual(lines[:4], ["calls unused", "definitions:", "  b.py:1 unused",
+                                     "callers: none found"])
+        self.assertEqual(lines[:-2], before[:-2])
+        self.assertEqual(lines[-2], "text: 2 occurrences of unused, 1 on lines listed above; 1 "
+                         "in files not parsed as Python; grep the rest")
+        self.assertEqual(lines[-1], codemap.CALLS_COVERAGE)
+
 
 if __name__ == "__main__":
     unittest.main()
