@@ -9,8 +9,9 @@ that ends `completed` with no hand-back or report and an empty output file. Neit
 counted as done. Any replacement below gets the same brief file.
 
 After an interrupted orchestrator turn, before acting: check which in-flight agents are still
-alive (ListAgents, or one resume each), tell the owner which stopped and what each relaunch will
-be, then follow this file for each stopped one.
+alive (ListAgents, or one resume each); in the reply to the owner (an interrupted turn is the
+owner's question, SKILL.md **Talking to the owner**), say which stopped and what each relaunch
+will be, then follow this file for each stopped one.
 
 Resume it once (skip this when the harness says it won't be resumed). If that
 fails, judge from facts, not its last words. Fetch `<branch>` (`github-backends.md`, **Fetching a

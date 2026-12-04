@@ -231,6 +231,16 @@ system reminder dropped), and missing-file and too-large Read errors and `ls: ca
 the file name, so two missing files are two signatures. `record_check.py --usage` skips a pasted
 column line instead of calling it a missing agent.
 
+Since 0.9.56 (by hand, measuring before building more): the whole-session report (or one with
+`--tools`) adds a `large` line per agent with tool results over 8,000 characters: how many, their
+characters, per tool `name:count:chars`, and how many Bash results fell in 12,000-30,000
+characters. `usage.py <session> --gaps MIN` adds one `gap` line per pause of at least `MIN` seconds
+in the main conversation (UTC start, seconds, context before it, the next request's cache read,
+1h and 5m cache writes, warm or cold, and whether a compaction fell in it), then a `gaps over 3600`
+line counting the gaps over an hour by context band (under 40,000, to 100,000, to 200,000, above).
+A transcript that can't be read gives `unknown` (the `large` line only with `--tools`). Counts
+only, never inputs or paths.
+
 Two things learn from the record:
 
 - **Within a project:** when reviewers find the same class of defect in two phases, the manager
@@ -273,6 +283,14 @@ against run records, not measurements):
   phase, counted separately (a plan's or project's limit on review attempts wins); a 6th needed
   blocks the phase as "default branch moving faster than the phase can land". The review-ledger
   marks these rounds `INTEGRATE`, so the two counts stay apart.
+- **Short reviewer return (0.9.56):** the reviewer writes its full review to a file under
+  `~/.claude/manager-runs/notes/` named by run, phase, round and SHA (the manager keeps the path in
+  its notes) and returns only the verdict, both SHAs, each validation command with its exit code,
+  `Checkout untouched`, a one-line `Not checked`, the blocker titles and the path. A fix round
+  reads the full blockers from the file; a later reviewer gets the titles only and never opens
+  another review file. A manual review answers the same way unless its dispatch names its own
+  answer form; when the write fails the reviewer returns the full review. The file is written
+  with a quoted heredoc (`<<'EOF'`), so nothing in the review expands.
 - **Rotation:** `subagent_tokens`, the figure the Agent tool reports, is an agent's context size
   at its last request, not cumulative usage. A subagent's prompt cache lasts 5 minutes by default,
   so resuming an implementer later than that re-writes its whole context at 1.25 times the input
@@ -321,11 +339,14 @@ against run records, not measurements):
   the manager asks those in one batch at the end of the wave or run (A = keep, B = the
   alternative, which becomes a follow-up phase). Irreversible, spending, credential, security and
   legal choices still stop the phase with `NEEDS_OWNER_DECISION`.
-- **Silent runs (0.9.55):** no per-phase or progress messages to the owner during a run; one
-  report at the end (the final report or the decision batch). The manager writes mid-run only for
-  a blocker that needs the owner now, an approval a rule requires (such as starting an
-  environment agents may not start) or a question the owner asked; the owner can ask for one line
-  per landed phase. A message never ends the turn: only the stop conditions do.
+- **One-line waits (0.9.56; 0.9.55's silent runs before):** no per-phase or progress reports to
+  the owner during a run; one report at the end (the final report or the decision batch). A turn
+  that ends while waiting on a subagent or job carries at most one short line (what finished,
+  what started), never an interim report, summary or repeat. The manager writes more before the
+  end only for a blocker that needs the owner now or an approval a rule requires (such as
+  starting an environment agents may not start), and answers the owner's questions (an
+  interrupted turn counts as one) at once; the owner can ask for one line per landed phase. A
+  message never ends the turn: only the stop conditions do.
 - **Shared-service safety (0.9.53):** implementers, reviewers and workers never write to, migrate,
   seed, reset or drop a database, cache or service they did not create (local development
   databases included), except through the project's documented validation and test commands
@@ -355,8 +376,8 @@ against run records, not measurements):
   open: the next full review or the next run's audit covers it. A new session restores an open
   range from the merged PRs' ledger lines, back to the last landing review or run-end audit
   whose validation ran (merged PRs without a ledger line are skipped; at most the 50 most recent
-  merged PRs are read), and tells the owner when the scan stops at that bound without a closing
-  verdict; within a session the working notes win.
+  merged PRs are read), and says in the final report when the scan stops at that bound without a
+  closing verdict; within a session the working notes win.
   In the run record a light row has rounds `0`, verdicts `PASS (light check)`, review context `0`
   and model rev `none`; the audit gets a `usage` line only, and its context counts in the review
   total. Since 0.9.53, light checks the owner orders for a set of phases or by a rule
@@ -733,6 +754,10 @@ the command only on a yes).
 work sends no interim messages, one report at the end): run `codemap.py rules-hint` once in each
 project and commit the change, as for `v5`.
 
+**0.9.56** changes the code-map rules block (`v7`: a turn that ends while waiting on a subagent or
+job carries at most one short line, no interim reports, summaries or repeats; it replaces `v6`'s
+no-interim-messages line): run `codemap.py rules-hint` once in each project and commit the change.
+
 <a id="restart-after-update"></a>
 
 **After an update, restart open sessions.** A session loads the plugin's hooks and agents when it
@@ -819,6 +844,14 @@ Three habits keep the main session's own cost down:
   and the desktop app (on your machine or over SSH), not for cloud sessions: where it doesn't
   run, the `/compact` line above is still the way. What is documented, read in the source or
   only inferred here: `docs/TODO.md`, item 13.
+- Cache lifetimes, your choice (0.9.56; the plugin's agents set none): keep the orchestrator's
+  cache at one hour. A subscription gives it; on usage credits or an API key set `"promptCacheTtl":
+  "1h"` in `~/.claude/settings.json`. Subagents keep 5 minutes unless you opt in with
+  `"subagentPromptCacheTtl": "1h"`; that pays only for a subagent idle 5 to 60 minutes and then
+  resumed, since a one-hour cache write costs twice the input price (a 5-minute one 1.25 times;
+  a cache read 0.1 times). No lifetime goes beyond one hour.
+  Idle compaction (above: `idleCompaction`, `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`, default
+  200,000 tokens) fires about 54 minutes after the main session's last request.
 - During a run, once the orchestrator's context has grown 100,000 tokens past its start (its
   first dispatch since the last compaction or the run's start; the context hook, above) the
   manager tells you so in one line at the next phase boundary and goes on. To compact, interrupt

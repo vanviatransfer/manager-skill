@@ -510,9 +510,8 @@ class HookTest(unittest.TestCase):
             now[0] += 1.1
             return real(top)
 
-        with mock.patch.object(scan_guard, "marked", slow), self.paths_env(), \
-                mock.patch("time.monotonic", lambda: now[0]):
-            line = scan_guard.start_line({"cwd": many})
+        with mock.patch.object(scan_guard, "marked", slow), self.paths_env():
+            line = scan_guard.start_line({"cwd": many}, clock=lambda: now[0])
         self.assertIn("for the 3 repositories below", line)
 
     @unittest.skipIf(os.name == "nt", "Windows folder names hold no control characters")

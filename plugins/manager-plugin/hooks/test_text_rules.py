@@ -37,7 +37,8 @@ class NoReportTest(unittest.TestCase):
     def test_interrupted_orchestrator_turn(self):
         for needle in ("After an interrupted orchestrator turn, before acting",
                        "ListAgents, or one resume each",
-                       "tell the owner which stopped and what each relaunch will be"):
+                       "in the reply to the owner (an interrupted turn is the owner's question",
+                       "say which stopped and what each relaunch will be"):
             self.assertIn(needle, self.no_report)
 
 
@@ -69,9 +70,10 @@ class TextAccuracyTest(unittest.TestCase):
                       self.texts["owner-decisions.md"])
 
     def test_fix_round_carries_earlier_rounds(self):
-        self.assertIn("Fix round: <PR #<n> at <sha>; blockers verbatim; earlier: <round k: "
-                      "blocker title → fix commit | none>; replacement implementer only>",
-                      self.brief)
+        text = " ".join(self.brief.split())
+        self.assertIn("Fix round: <PR #<n> at <sha>; review file (or blockers); earlier: <round "
+                      "k: blocker title → fix commit | none>; replacement implementer only>", text)
+        self.assertIn("Message: `Fix round: …`; blockers in full: the review file it names.", text)
         self.assertIn("never a transcript; its `earlier:` part: this phase's earlier rounds, "
                       "from the review ledger and the PR's commits.", self.texts["dispatch.md"])
 
@@ -427,8 +429,8 @@ class Release0953Test(unittest.TestCase):
 
     def test_brief_file_count(self):
         briefs = [name for name in self.texts if name.startswith("brief-")]
-        self.assertEqual(len(briefs), 12)
-        self.assertIn("the twelve `brief-*.md` files", self.texts["establish-state.md"])
+        self.assertEqual(len(briefs), 13)
+        self.assertIn("the thirteen `brief-*.md` files", self.texts["establish-state.md"])
 
     def test_thin_coordinator(self):
         dispatch = self.texts["dispatch.md"]
@@ -496,8 +498,77 @@ class Release0953Test(unittest.TestCase):
 
 
 
+class ReviewerShortReturnTest(unittest.TestCase):
+    """0.9.56: the reviewer writes its full review to a file and returns a short answer; fix
+    rounds read the blockers there; later reviewers get blocker titles only."""
+
+    def setUp(self):
+        self.texts = {k: " ".join(v.split()) for k, v in manager_texts().items()}
+
+    def test_the_brief(self):
+        brief = self.texts["reviewer-brief.md"]
+        self.assertIn("Review file: <full-review path outside every repository | none>", brief)
+        self.assertIn("With a `Review file`: write the full review there (one Bash heredoc "
+                      "with a quoted delimiter, `<<'EOF'`, so nothing in it expands; replacing "
+                      "it; your only write besides validation), then answer only this; none, or "
+                      "the write fails: the full review instead.", brief)
+        self.assertIn("Never open another review file (in its folder or elsewhere): read only "
+                      "what this brief names.", brief)
+        self.assertIn("one Bash heredoc with a quoted delimiter, `<<'EOF'`",
+                      self.texts["brief-review-format.md"])
+        short = brief[brief.index("**Answer**"):]
+        for line in ("VERDICT: PASS | PASS WITH NOTES | CHANGES REQUIRED",
+                     "Reviewed SHA: <full candidate sha>", "Base SHA: <full base sha>",
+                     "Blockers: <B<n> titles, one per line | none>",
+                     "Validation: <each command → result (exit code)",
+                     "Not checked: <one line | none>", "Previous blockers: <B<n> → resolved",
+                     "Checkout untouched:", "Review file: <path>"):
+            self.assertIn(line, short)
+        self.assertNotIn("Acceptance:", short)
+        full = self.texts["brief-review-format.md"]
+        for line in ("B1. <title> — <ground> — <file:line>", "N1. <title> — <file:line>",
+                     "Acceptance: <criterion → met / not met>", "Checkout untouched:"):
+            self.assertIn(line, full)
+
+    def test_the_orchestrator_side(self):
+        dispatch = self.texts["dispatch.md"]
+        self.assertIn("`~/.claude/manager-runs/notes/<run-id>-<phase>-r<k>-<sha7>-review.md`",
+                      dispatch)
+        self.assertIn("keep `Review <phase> r<k>: <path>` as a working-notes line. Never give "
+                      "it, or its text, to a later reviewer (blockers by title only).", dispatch)
+        self.assertIn("`Fix round: PR #<n> at <sha>, CHANGES REQUIRED. Blockers: <titles>; review "
+                      "file: <path>`", self.texts["SKILL.md"])
+        self.assertIn("previous blockers by title only", self.texts["SKILL.md"])
+        self.assertIn("a fix round gets its blockers verbatim", self.texts["review-round.md"])
+        self.assertIn("From the file read only what a decision needs",
+                      self.texts["review-round.md"])
+        self.assertIn("Judge the class from the blocker titles", self.texts["recurring-blocker.md"])
+        self.assertIn("from its title (its review file only when the title does not settle it)",
+                      self.texts["run-record.md"])
+
+    def test_manual_reviews(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agents",
+                            "reviewer.md")
+        with open(path, encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        for needle in ("From a brief, its **Answer** says where the full review goes",
+                       "write the full review to a new file in the session scratchpad or "
+                       "`~/.claude/manager-runs/notes/`", "the blocker titles and the file's "
+                       "path; the write fails → answer the full review.",
+                       "A manual review whose dispatch says what to report (findings with "
+                       "file:line and a failure scenario, a format): answer exactly that. One "
+                       "that names no answer form:", "one Bash heredoc with a quoted delimiter, "
+                       "`<<'EOF'`, so nothing in it expands", "Never open another review file "
+                       "(in the notes folder or elsewhere) unless the dispatch names it."):
+            self.assertIn(needle, text)
+        for name, body in (("reviewer.md", text), ("reviewer-brief.md",
+                                                    self.texts["reviewer-brief.md"])):
+            self.assertNotIn("(one Bash heredoc,", body, name)  # an unquoted one expands `$()`
+
+
 class SilentRunTest(unittest.TestCase):
-    """0.9.55: no per-phase or progress messages during a run; one report at the end."""
+    """0.9.55: no per-phase or progress messages during a run; one report at the end.
+    0.9.56: a turn that ends while waiting carries at most one short line (one-line waits)."""
 
     def setUp(self):
         self.texts = {k: " ".join(v.split()) for k, v in manager_texts().items()}
@@ -505,11 +576,14 @@ class SilentRunTest(unittest.TestCase):
     def test_talking_to_the_owner(self):
         skill = self.texts["SKILL.md"]
         talk = skill[skill.index("## Talking to the owner"):skill.index("## Run record")]
-        for needle in ("One report at the end (final report, decision batch)",
-                       "no narration, progress or per-phase lines (unless asked)",
-                       "Mid-run only: a blocker needing the owner now, a rule-required approval, "
-                       "the owner's question, the `/compact` hook line"):
+        for needle in ("One report at the end (final report, decision batch); before it only a "
+                       "blocker needing the owner now, a rule-required approval, the `/compact` "
+                       "hook line, answers to owner questions (an interrupted turn is one).",
+                       "A turn ending while waiting: at most one short line (what finished, what "
+                       "started), no summary, repeat or working-notes block; per-phase lines only "
+                       "if asked."):
             self.assertIn(needle, talk)
+        self.assertNotIn("Mid-run only", talk)
         hook = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manager-context-watch.sh")
         with open(hook, encoding="utf-8") as fh:  # the `/compact` hook line SKILL.md allows
             self.assertIn("run `/compact` and say continue", " ".join(fh.read().split()))
@@ -524,25 +598,34 @@ class SilentRunTest(unittest.TestCase):
         self.assertIn("Name the merge in the final report.", self.texts["dispatch.md"])
         self.assertIn("ask the owner mid-run, and wait for the approval, only if the split "
                       "changes scope or approved design", self.texts["plan-only-pr.md"])
-        self.assertIn("Unless the owner asked for per-phase lines, the run was silent until this "
-                      "report or the decision batch", self.texts["final-report.md"])
+        self.assertIn("Unless the owner asked for per-phase lines, the run sent at most one short "
+                      "line per waiting turn before this report or the decision batch",
+                      self.texts["final-report.md"])
+        self.assertIn("say in the final report that the light-range check stopped at the bound",
+                      self.texts["establish-state.md"])
+        for name, text in self.texts.items():
+            self.assertNotIn("tell the owner the light-range check", text, name)
+            self.assertNotIn("was silent until", text, name)
 
     def test_delegation_chains_outside_a_run(self):
         setup = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills",
                              "code-map", "references", "setup.md")
         with open(setup, encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
-        self.assertIn("Delegation chains (worker, review, fix round, merge for one piece of "
-                      "work): no interim messages between steps; one report when the chain ends, "
-                      "earlier only for a decision the owner must make. Answer the owner's own "
-                      "questions at once; per-step lines only if asked.", text)
+        self.assertIn("A turn that ends while waiting on a subagent or job: at most one short "
+                      "line (what finished, what started); no interim reports, summaries or "
+                      "repeats. Full report when the chain ends or the owner must decide; answer "
+                      "the owner's own questions at once.", text)
+        self.assertNotIn("no interim messages between steps", text)
 
     def test_readme(self):
         readme = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
                               "README.md")
         with open(readme, encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
-        self.assertIn("**Silent runs (0.9.55):** no per-phase or progress messages", text)
+        self.assertIn("**One-line waits (0.9.56; 0.9.55's silent runs before):**", text)
+        self.assertIn("**0.9.56** changes the code-map rules block (`v7`:", text)
+        self.assertNotIn("**Silent runs (0.9.55):**", text)
 
 
 if __name__ == "__main__":

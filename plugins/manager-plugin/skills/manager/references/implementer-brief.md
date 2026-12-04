@@ -18,8 +18,8 @@ Plan records: <exact entries: open decisions, Decided moves, new binding decisio
   corrections, model-strategy record | none>
 Plan change: <exact plan text, or a specification file path; plan-only PR only>
 Setup: <code map | code map + commit check; setup PR only>
-Fix round: <PR #<n> at <sha>; blockers verbatim; earlier: <round k: blocker title → fix commit |
-  none>; replacement implementer only>
+Fix round: <PR #<n> at <sha>; review file (or blockers); earlier: <round k: blocker title →
+  fix commit | none>; replacement implementer only>
 Handoff: <note path; rotation only>
 Code map: <python command and quoted codemap.py path | none>
 Parallel: <yes; parallel phase only>
@@ -159,8 +159,8 @@ Report: <Report file path>
 
 ## Fix round
 
-Message: `Fix round: PR #<n> at <sha>, …`. For a behavioural blocker whose finding gives a
-reproduction, first add a test that reaches it, see it fail, then fix (no test seam the suite can
-reach → one line under Risks). Fix them, re-run full validation. Fold in trivial in-scope
-non-blocking notes only. A wrong or owner-level finding → Deviations / Blocker; don't work around
-it.
+Message: `Fix round: …`; blockers in full: the review file it names. For a behavioural
+blocker whose finding gives a reproduction, first add a test that reaches it, see it fail, then
+fix (no test seam the suite can reach → one line under Risks). Fix them, re-run full validation.
+Fold in trivial in-scope non-blocking notes only. A wrong or owner-level finding → Deviations /
+Blocker; don't work around it.

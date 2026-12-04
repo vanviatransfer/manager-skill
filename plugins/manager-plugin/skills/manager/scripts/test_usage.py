@@ -776,7 +776,8 @@ class ToolsTest(Fixture):
             "tools | zz | unknown | unknown | unknown | unknown | unknown",
             "bash | zz | unknown | unknown | unknown | unknown",
             "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
-            "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8])
+            "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8,
+            "large | zz | unknown | unknown | unknown | unknown"])
 
     def test_both_flags_streaks_first(self):
         self.agent(self.new, "t1", None, (failing(10, "x1"), failing(20, "x2"),
@@ -1246,7 +1247,8 @@ class MeasureTest(Fixture):
             "bash | zz | unknown | unknown | unknown | unknown",
             "reads | zz | unknown | unknown | unknown | unknown | unknown | unknown",
             "map | zz | unknown | unknown | unknown", "waits | zz" + " | unknown" * 8,
-            "prefix | zz | unknown | unknown | unknown", "after green | zz | unknown"])
+            "prefix | zz | unknown | unknown | unknown", "after green | zz | unknown",
+            "large | zz | unknown | unknown | unknown | unknown"])
 
     def test_without_the_flags_the_lines_are_unchanged(self):
         self.agent(self.new, "m1", None, (other(0), ask(1, "q1", 100, 10, self.TEST),
@@ -1979,6 +1981,83 @@ class Release0949Test(Fixture):
                              name, command)
         self.assertIsNone(usage.program({"name": "Read", "input": {"command": "ls"}}))
         self.assertIsNone(usage.program({"name": "Bash", "input": {}}))
+
+
+class Release0956Test(Fixture):
+    """Plugin 0.9.56: `large` lines (tool results over 8,000 characters, and Bash results of
+    12,000 to 30,000) and `--gaps MIN` (the main conversation's long gaps and their cost)."""
+
+    def test_large_results_by_tool(self):
+        self.agent(self.new, "k1", "manager-plugin:worker", (
+            other(0),
+            ask(1, "q1", 100, 10, ("b1", "Bash", {"command": "make"}),
+                ("b2", "Bash", {"command": "make"}), ("b3", "Bash", {"command": "make"}),
+                ("r1", "Read", {"file_path": "/a.py"}), ("g1", "Grep", {"pattern": "x"})),
+            reply(2, "b1", "x" * 9000), reply(2, "b2", "x" * 15000), reply(2, "b3", "x" * 40000),
+            reply(2, "r1", [{"type": "text", "text": "y" * 8001}]), reply(2, "g1", "z" * 8000),
+            ask(3, "q2", 100, 10)))
+        self.agent(self.new, "k2", "manager-plugin:worker", (bash(10, "b9", "ls", "x" * 8000),))
+        line = "large | k1 | 4 | 72001 | Bash:3:64000,Read:1:8001 | 1"
+        self.assertIn(line, lines(SESSION, "k1", "--tools"))
+        self.assertIn(line, lines(SESSION))  # the whole session: the normal report
+        self.assertEqual([x for x in lines(SESSION, "k1") if x.startswith("large")], [])
+        self.assertEqual([x for x in lines(SESSION, "k2", "--tools") if x.startswith("large")],
+                         [])
+        self.assertEqual([x for x in lines(SESSION) if x.startswith("large")], [line])
+
+    def test_a_band_result_at_the_edges(self):
+        self.agent(self.new, "k3", None, (
+            bash(10, "b1", "a", "x" * 12000), bash(20, "b2", "b", "x" * 30000),
+            bash(30, "b3", "c", "x" * 30001), bash(40, "b4", "d", "x" * 11999)))
+        self.assertIn("large | k3 | 4 | 84000 | Bash:4:84000 | 2", lines(SESSION, "k3", "--tools"))
+
+    def gaps(self, *args):
+        self.write(self.new, "gap-session.jsonl", (
+            other(0), request(5, "g1", 0, 0, 30000, 100, hour=30000),
+            other(4000), request(4005, "g2", 0, 30000, 500, 100, hour=500),
+            other(9000, kind="system", subtype="compact_boundary"),
+            other(9005), request(9010, "g3", 0, 0, 50000, 100),
+            other(9100), request(9105, "g4", 0, 50000, 10, 10),
+            other(20000), request(20005, "g5", 0, 0, 50020, 10)))
+        return [x for x in lines("gap-session", *args) if x.startswith("gap")]
+
+    def test_gaps(self):
+        every = [
+            "gap | 2026-01-01T09:00:05Z | 3995 | 30100 | 30000 | 500 | 0 | warm | no compaction",
+            "gap | 2026-01-01T10:06:45Z | 5000 | 30600 | 0 | 0 | 50000 | cold | compaction",
+            "gap | 2026-01-01T11:30:10Z | 90 | 50100 | 50000 | 0 | 10 | warm | no compaction",
+            "gap | 2026-01-01T11:31:45Z | 10895 | 50020 | 0 | 0 | 50020 | cold | no compaction"]
+        summary = ("gaps over 3600 | under 40000 2 | 40000-100000 1 | 100000-200000 0 | "
+                   "200000 and over 0")
+        self.assertEqual(self.gaps("--gaps", "60"), every + [summary])
+        self.assertEqual(self.gaps("--gaps", "3600"), every[:2] + every[3:] + [summary])
+        self.assertEqual(self.gaps("--gaps", "99999"), [summary])
+        self.assertEqual(self.gaps(), [])
+        # The same warm/cold and compaction logic as the resumes: the compaction's is no resume.
+        self.assertTrue(lines("gap-session")[0].endswith(" | 2 | 1 | 20005"))
+
+    def test_what_cannot_be_read_is_unknown(self):
+        summary = ("gaps over 3600 | under 40000 unknown | 40000-100000 unknown | "
+                   "100000-200000 unknown | 200000 and over unknown")
+        found = lines("no-such-session", "--gaps", "60")
+        self.assertEqual([x for x in found if x.startswith("gap")], [summary])
+        self.assertNotIn("large", " ".join(found))  # the plain report: no line to claim
+        self.assertIn("large | orchestrator | unknown | unknown | unknown | unknown",
+                      lines("no-such-session", "--tools"))
+        self.assertIn("large | zz | unknown | unknown | unknown | unknown",
+                      lines(SESSION, "zz", "--tools"))
+        # a main transcript without timestamps: the gaps can't be known either
+        self.write(self.new, "untimed-gaps.jsonl", (request(None, "u1", 0, 0, 10, 1),
+                                                    request(None, "u2", 0, 10, 0, 1)))
+        self.assertEqual([x for x in lines("untimed-gaps", "--gaps", "60")
+                          if x.startswith("gap")], [summary])
+
+    def test_bad_gaps(self):
+        for bad in ("x", "-1", "nan", "inf"):
+            with self.assertRaises(SystemExit) as raised, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                usage.main([SESSION, "--gaps", bad])
+            self.assertEqual(raised.exception.code, 2, bad)
 
 
 if __name__ == "__main__":

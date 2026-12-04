@@ -39,9 +39,9 @@ End the turn only as **Stop conditions** says; a message never ends it.
   coordinator**). Read source, diffs or logs only for a decision, only the part that decides it.
 - **GitHub backend.** `gh` when `gh auth status` succeeds, otherwise the GitHub MCP tools
   (`references/github-backends.md`).
-- **GitHub CI is not a gate.** Don't trigger, wait for or poll CI. The gate is the project's
-  validation, run independently by the reviewer, plus the review. A merge refused over required
-  checks → `references/refused-landing.md`.
+- **GitHub CI is not a gate.** Don't trigger, wait for or poll CI. The gate: the project's
+  validation, run by the reviewer, plus the review. A merge refused over required checks →
+  `references/refused-landing.md`.
 - **Sequential phases.** Phases run one at a time on the shared checkout (owner-ordered parallel
   phases: `references/dispatch.md`). A blocked phase doesn't stop the run: the next ready phase
   follows. Exception: with a single designated push branch, a phase that blocks after pushing
@@ -200,27 +200,27 @@ Land as the project's rules prescribe, after any pre-landing check they require 
 scan), always pinned to the reviewed SHA. Default, when the rules name no other way: `gh pr merge
 <n> --<squash|merge|rebase> --match-head-commit <reviewed-sha>` (MCP: `expectedHeadSha`; never omit
 the pin). A fast-forward-only project → `references/landing.md`. Then confirm MERGED, `git
-fetch`, and check `git diff --quiet <reviewed-sha> <merge-commit>`: a different tree → at once
+fetch`, check `git diff --quiet <reviewed-sha> <merge-commit>`: a different tree → at once
 `references/landing.md`.
 
 A landing refused or blocked → `references/refused-landing.md`.
 
 ### 4b. CHANGES REQUIRED → fix, then a fresh review
-Send the blockers **verbatim** to the same implementer (SendMessage: `Fix round: PR #<n> at <sha>,
-CHANGES REQUIRED. Blockers (verbatim): <findings>`); if it can't be resumed, dispatch a new one
-with PR, SHA and blockers in its `Fix round` field and the phase's current base SHA. Then step 2 →
-step 3 with a **new** reviewer, who reviews the whole diff independently first and gets the
-previous blockers by title only. At a round boundary: **Rotation**.
+Send the same implementer (SendMessage) `Fix round: PR #<n> at <sha>, CHANGES REQUIRED. Blockers:
+<titles>; review file: <path>`; if it can't be resumed, dispatch a new one with PR, SHA and
+review file in its `Fix round` field and the phase's current base SHA. Then step 2 → step 3 with
+a **new** reviewer, who reviews the whole diff independently first, previous blockers by title
+only. At a round boundary: **Rotation**.
 
 ### Brakes
 - **Fix rounds** (after a CHANGES REQUIRED review, approach retries included): at most 5 per
   phase (the plan or project may set another number; a project limit on review attempts wins),
   counted from the ledger's CHANGES REQUIRED lines.
-- **Integration rounds** (step 2, 4a step 3): at most 5 per phase (a plan or project limit on
-  review attempts wins), counted from the ledger's `INTEGRATE` lines; a 6th needed → the phase
-  blocks: "default branch moving faster than the phase can land".
-  Nothing resets either count, except an owner decision that unblocks a braked phase: count only
-  the ledger lines after its `blocked:` line.
+- **Integration rounds** (step 2, 4a step 3): at most 5 per phase (limits as above), counted
+  from the ledger's `INTEGRATE` lines; a 6th needed → the phase blocks: "default branch moving
+  faster than the phase can land".
+  Only an owner decision unblocking a braked phase resets either count: count the ledger lines
+  after its `blocked:` line.
 - **Same blockers twice** in consecutive reviews → stop fixing that phase.
 - At the third fix round, and on the same-blockers brake with rounds left →
   `references/approach-check.md` (the **approach**, not the last attempt).
@@ -252,9 +252,11 @@ When a phase needs something only the owner can decide:
 ## Talking to the owner
 
 In the owner's language (Turkish unless they say otherwise). One report at the end (final report,
-decision batch); no narration, progress or per-phase lines (unless asked), no working-notes block.
-Mid-run only: a blocker needing the owner now, a rule-required approval, the owner's question, the
-`/compact` hook line. Never withhold what an owner decision or safe execution needs.
+decision batch); before it only a blocker needing the owner now, a rule-required approval, the
+`/compact` hook line, answers to owner questions (an interrupted turn is one). A turn ending while
+waiting: at most one short line (what finished, what started), no summary, repeat or
+working-notes block; per-phase lines only if asked. Never withhold what an owner decision or safe
+execution needs.
 
 ## Run record
 
