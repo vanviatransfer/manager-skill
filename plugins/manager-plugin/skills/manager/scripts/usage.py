@@ -357,6 +357,7 @@ import argparse
 import bisect
 import datetime
 import glob
+import hashlib
 import json
 import os
 import posixpath
@@ -425,7 +426,7 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
     sent = []  # (time, whether a tool result) of the prompts and tool results
     compacted = []  # the times of the compactions
     start = end = None
-    opened = False
+    opened, parsed = False, 0  # parsed: the records read, before any is skipped
     for path in paths:
         try:
             with open(path, encoding="utf-8", errors="replace") as fh:
@@ -435,6 +436,7 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
                         record = json.loads(line)
                     except (ValueError, RecursionError):
                         continue
+                    parsed += isinstance(record, dict)
                     if not isinstance(record, dict) \
                             or not sidechains and record.get("isSidechain") is True:
                         continue
@@ -445,11 +447,12 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
                         start = at if start is None else min(start, at)
                         end = at if end is None else max(end, at)
                     kind = record.get("type")
-                    if at is not None and kind == "user":
-                        sent.append((at, answer(record)))
+                    cause = sender(record) if at is not None and kind == "user" else None
+                    if cause:
+                        sent.append((at,) + cause)
                     elif at is not None and kind == "system" \
                             and record.get("subtype") == "compact_boundary":
-                        compacted.append(at)
+                        compacted.append((at, trigger(record)))
                     found = request(record)
                     if not found:
                         continue
@@ -467,10 +470,11 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
         return None
     timed = start is not None
     total = dict.fromkeys(FIELDS, 0)
-    total.update(model=None, context=None, start=start, models=models,
+    total.update(model=None, context=None, start=start, models=models, parsed=parsed,
                  seconds=int(end - start) if timed else None,
                  warm=0 if timed else None, cold=0 if timed else None)
-    sent.sort()
+    sent.sort(key=lambda item: item[0])
+    times = [item[0] for item in sent]
     before = None  # the previous request: (its last record's time, its prompt, its context)
     for first, ended, model, usage in sorted(requests.values(),
                                              key=lambda r: (r[0] is None, r[0] or 0)):
@@ -487,18 +491,51 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
         total["context"] = prompt + output
         total["model"] = model
         if before and None not in (first, before[0]):
-            asked = bisect.bisect_right(sent, (first, True))  # what started it: the last before
-            gap = sent[asked - 1][0] - before[0] if asked else None
-            crossed = any(before[0] < at <= first for at in compacted)
-            if gap is not None and gap >= GAP and (waits or not sent[asked - 1][1]) \
-                    and not crossed:
+            asked = bisect.bisect_right(times, first)  # what started it: the last before
+            cause = sent[asked - 1] if asked else None
+            gap = cause[0] - before[0] if cause else None
+            crossed = next((how for at, how in compacted if before[0] < at <= first), None)
+            if gap is not None and gap >= GAP and (waits or cause[1] != "tool-result") \
+                    and crossed is None:
                 total["cold" if cached * 2 < before[1] else "warm"] += 1
             if gaps is not None and gap is not None:
                 gaps.append({"start": before[0], "seconds": gap, "context": before[2],
                              "read": cached, "write_1h": hour, "write_5m": written - hour,
-                             "cold": cached * 2 < before[1], "compacted": crossed})
+                             "cold": cached * 2 < before[1], "compacted": crossed is not None,
+                             "trigger": crossed, "ender": cause[1], "version": cause[2]})
         before = (ended, prompt, prompt + output)
+    total["last"] = before[0] if before else None  # the last request's end
+    total["resumed"] = bool(before and before[0] is not None and times and times[-1] > before[0])
+    total["times"] = sorted(r[0] for r in requests.values() if r[0] is not None)
     return total
+
+
+ORIGINS = ("human", "peer", "task-notification")  # a `user` record's `origin.kind`
+TRIGGERS = ("auto", "manual", "idle")  # a `compact_boundary` record's `compactMetadata.trigger`
+
+
+def sender(record):
+    """(ender, Claude Code version or None) of a `user` record that can start a request, or None
+    for one that cannot: a compact summary (`isCompactSummary`), or an `isMeta` record (a Stop
+    hook's feedback, a reminder, a skill's text) without an `origin.kind` (a hand-back, `peer`,
+    and a message to a subagent, `coordinator`, are `isMeta` with one). The ender: `tool-result`
+    (a foreground wait ended), the record's `origin.kind` if one of ORIGINS, else `other`."""
+    origin = record.get("origin")
+    kind = origin.get("kind") if isinstance(origin, dict) else None
+    version = record.get("version") if isinstance(record.get("version"), str) else None
+    if answer(record):
+        return "tool-result", version
+    if record.get("isCompactSummary") is True or record.get("isMeta") is True \
+            and not isinstance(kind, str):
+        return None
+    return (kind if kind in ORIGINS else "other"), version
+
+
+def trigger(record):
+    """A compaction's trigger: `auto`, `manual`, `idle`, else `other`."""
+    meta = record.get("compactMetadata")
+    how = meta.get("trigger") if isinstance(meta, dict) else None
+    return how if how in TRIGGERS else "other"
 
 
 def back(path, tail=TAIL, compaction=False):
@@ -1363,6 +1400,13 @@ def program(event):
     command = event["input"].get("command")
     if event["name"] != "Bash" or not isinstance(command, str):
         return None
+    run = leading(command)
+    return tag(os.path.basename(run[0])) if run else "unknown"
+
+
+def leading(command):
+    """The words of a command's first simple command as `program` finds it (its program first),
+    or an empty list."""
     found = pieces(command)
     while len(found) > 1 and found[0][2] in ("&&", ";") and (
             found[0][0][:1] == ["cd"] or (found[0][0][0] == "export" and len(found[0][0]) > 1
@@ -1383,7 +1427,7 @@ def program(event):
             run = unwrap(rest)
         else:
             break
-    return tag(os.path.basename(run[0])) if run else "unknown"
+    return run
 
 
 def bash_lines(agent, events):
@@ -1779,11 +1823,16 @@ LARGE = 8000  # a tool result over this many characters is a large one (`large` 
 BAND = (12000, 30000)  # Bash results in this range: what an output-spilling hook would catch
 
 
-def large(paths, since=None, sidechains=True):
-    """({tool: [large results, their chars]}, Bash results within BAND) of one conversation's
-    transcript files, or None when no file can be read. A result counts once, by its call's id.
-    `sidechains` as in `read`."""
-    names, results, opened = {}, {}, False
+COMMAND = re.compile(r"<command-name>/(?:[\w.-]+:)?manager</command-name>")  # `/manager`
+
+
+def scan(paths, since=None, sidechains=True):
+    """(calls, results, manager) of one conversation's transcript files, or None when no file
+    can be read. calls: {call id: its `tool_use` block}, in file order; results: {call id:
+    (chars, is_error)}, each once, by its call's id; manager: whether the conversation invoked
+    the `manager` skill (a Skill call naming it, or the `/manager` command). `sidechains` as in
+    `read`."""
+    uses, results, manager, opened = {}, {}, False, False
     for path in paths:
         try:
             with open(path, encoding="utf-8", errors="replace") as fh:
@@ -1799,24 +1848,109 @@ def large(paths, since=None, sidechains=True):
                         continue
                     for use in blocks(record, "tool_use"):
                         if isinstance(use.get("id"), str):
-                            names.setdefault(use["id"], use.get("name"))
+                            uses.setdefault(use["id"], use)
+                        given = use.get("input")
+                        skill = given.get("skill") if isinstance(given, dict) else None
+                        manager = manager or use.get("name") == "Skill" \
+                            and isinstance(skill, str) and skill.rsplit(":", 1)[-1] == "manager"
                     for done in blocks(record, "tool_result"):
                         if isinstance(done.get("tool_use_id"), str):
-                            results.setdefault(done["tool_use_id"], size(done.get("content")))
+                            results.setdefault(done["tool_use_id"], (
+                                size(done.get("content")), done.get("is_error") is True))
+                    message = record.get("message")
+                    if not manager and record.get("type") == "user" \
+                            and isinstance(message, dict):
+                        manager = bool(COMMAND.search(text(message.get("content"))))
         except OSError:
             continue
-    if not opened:
-        return None
+    return (uses, results, manager) if opened else None
+
+
+def large(paths, since=None, sidechains=True):
+    """({tool: [large results, their chars]}, Bash results within BAND) of one conversation's
+    transcript files, or None when no file can be read. A result counts once, by its call's id.
+    `sidechains` as in `read`."""
+    found = scan(paths, since, sidechains)
+    return None if found is None else sized(found)
+
+
+def sized(found):
+    """What `large` returns, from what `scan` found."""
+    uses, results, _ = found
     by_tool, band = {}, 0
-    for key, chars in results.items():
-        if key not in names:  # its call is not counted (before `--since`)
+    for key, (chars, _) in results.items():
+        if key not in uses:  # its call is not counted (before `--since`)
             continue
-        band += names[key] == "Bash" and BAND[0] <= chars <= BAND[1]
+        name = uses[key].get("name")
+        band += name == "Bash" and BAND[0] <= chars <= BAND[1]
         if chars > LARGE:
-            entry = by_tool.setdefault(tag(names[key]), [0, 0])
+            entry = by_tool.setdefault(tag(name), [0, 0])
             entry[0] += 1
             entry[1] += chars
     return by_tool, band
+
+
+GIT_KINDS = ("diff", "log", "show", "status", "grep", "blame")  # `git-<kind>`; other git: other
+KINDS = ("cat", "sed", "head", "tail", "grep", "rg", "find", "ls")  # printed as they are
+TEST_PROGRAMS = ("pytest", "ctest", "jest", "vitest", "mocha", "phpunit", "rspec", "tox", "nox")
+GIT_VALUED = ("-C", "-c", "--git-dir", "--work-tree", "--namespace")  # git options with a value
+
+
+def command_kind(command):
+    """A Bash command's kind from an allowlist, never a word of the command itself: `test` (a
+    simple command `--after-green` takes for a test run, or a test runner's program), `git-diff`,
+    `git-log`, `git-show`, `git-status`, `git-grep`, `git-blame`, or the program when it is one of
+    KINDS; anything else (a script, another program, another git command) is `other`."""
+    if not isinstance(command, str):
+        return "other"
+    run = leading(command)
+    name = os.path.basename(run[0]) if run else ""
+    if name in TEST_PROGRAMS or any(test_run(words) for words, _ in simple(command)):
+        return "test"
+    if name == "git":
+        rest = run[1:]
+        while rest and rest[0].startswith("-"):
+            rest = rest[2 if rest[0] in GIT_VALUED else 1:]
+        return "git-" + rest[0] if rest and rest[0] in GIT_KINDS else "other"
+    return name if name in KINDS else "other"
+
+
+def outputs(found):
+    """({kind: [results, chars, of them within BAND]} of the Bash results over LARGE characters
+    by `command_kind`, [whole reads, chars, re-reads unchanged, chars, re-reads after a change,
+    chars]) from what `scan` found. A whole read: a Read call without `offset` or `limit` whose
+    result is over LARGE characters; a re-read: a Read of a path an earlier Read call (that did not
+    fail) read, unchanged when no Edit, MultiEdit, Write or NotebookEdit call of the path came
+    between them, else after a change. Paths are compared as hashes and never kept."""
+    uses, results, _ = found
+    kinds, reads, seen, edited = {}, [0] * 6, set(), set()
+    for key, use in uses.items():
+        given = use.get("input") if isinstance(use.get("input"), dict) else {}
+        path = given.get("file_path", given.get("notebook_path"))
+        mark = hashlib.sha256(path.encode("utf-8", "replace")).digest() \
+            if isinstance(path, str) else None
+        if use.get("name") in EDITS:
+            edited.add(mark)
+            continue
+        if key not in results:
+            continue
+        chars, error = results[key]
+        if use.get("name") == "Bash" and chars > LARGE:
+            entry = kinds.setdefault(command_kind(given.get("command")), [0, 0, 0])
+            entry[0] += 1
+            entry[1] += chars
+            entry[2] += BAND[0] <= chars <= BAND[1]
+        elif use.get("name") == "Read" and mark is not None and not error:
+            if "offset" not in given and "limit" not in given and chars > LARGE:
+                reads[0] += 1
+                reads[1] += chars
+            if mark in seen:
+                at = 4 if mark in edited else 2
+                reads[at] += 1
+                reads[at + 1] += chars
+            seen.add(mark)
+            edited.discard(mark)
+    return kinds, reads
 
 
 def large_line(agent, found):
@@ -1838,6 +1972,12 @@ def large_line(agent, found):
 BANDS = ((40000, "under 40000"), (100000, "40000-100000"), (200000, "100000-200000"),
          (None, "200000 and over"))
 HOUR = 3600  # the longest prompt-cache lifetime: a longer gap re-writes the context
+LENGTHS = ((HOUR, "under 1h"), (2 * HOUR, "1-2h"), (4 * HOUR, "2-4h"), (8 * HOUR, "4-8h"),
+           (None, "over 8h"))  # a main gap's length: up to and including the top
+ENDERS = ("human", "peer", "task-notification", "tool-result", "other")
+FIXED = (2, 1, 332)  # the Claude Code release that fixed idle compaction for subscribers
+RELEASES = ("before 2.1.332", "2.1.332 and later", "unknown")
+SHORT = 300  # the subagents' cache lifetime: their gaps from 5 minutes on
 
 
 def utc(seconds):
@@ -1845,29 +1985,74 @@ def utc(seconds):
         "%Y-%m-%dT%H:%M:%SZ")
 
 
+def band(context):
+    return next(label for top, label in BANDS if top is None or context < top)
+
+
+def length(seconds):
+    return next(label for top, label in LENGTHS if top is None or seconds <= top)
+
+
+def release(version):
+    """A Claude Code version's bucket in RELEASES."""
+    found = re.match(r"(\d+)\.(\d+)\.(\d+)", version) if isinstance(version, str) else None
+    if not found:
+        return RELEASES[2]
+    return RELEASES[1] if tuple(int(part) for part in found.groups()) >= FIXED else RELEASES[0]
+
+
+def tally(gaps):
+    """The gaps longer than an hour, shared by `--gaps` and `--all`: ({band: [gaps, warm, cold,
+    rewrite tokens]} of those with no compaction in them, {trigger: gaps} of those with one (no
+    resume and no rewrite: the context was replaced))."""
+    over = dict((label, [0, 0, 0, 0]) for _, label in BANDS)
+    crossed = dict.fromkeys(TRIGGERS + ("other",), 0)
+    for gap in gaps:
+        if gap["seconds"] <= HOUR:
+            continue
+        if gap["compacted"]:
+            crossed[gap["trigger"]] += 1
+            continue
+        entry = over[band(gap["context"])]
+        entry[0] += 1
+        entry[2 if gap["cold"] else 1] += 1
+        entry[3] += gap["write_1h"] + gap["write_5m"]
+    return over, crossed
+
+
+def tally_lines(over, crossed, columns=((0, "gaps over %d"),)):
+    """The band lines of `tally`'s `over` (one per column) and its compaction line."""
+    out = [" | ".join([name % HOUR] + ["%s %d" % (label, over[label][column])
+                                       for _, label in BANDS]) for column, name in columns]
+    return out + [" | ".join(["compactions over %d" % HOUR] + ["%s %d" % (how, crossed[how])
+                                                               for how in crossed])]
+
+
 def gap_lines(found, least):
     """The `gap` lines of the main conversation's gaps of `least` seconds or more, oldest
-    first, then one `gaps over 3600` line: the gaps longer than an hour by context band. `found`
-    None (no transcript that can be read, or none with timestamps): only that line, `unknown`."""
+    first, then the `gaps over 3600` line (the gaps longer than an hour with no compaction, by
+    context band) and the `compactions over 3600` line (those with one, by trigger). `found`
+    None (no transcript that can be read, or none with timestamps): only those two, `unknown`."""
     if found is None:
         return [" | ".join(["gaps over %d" % HOUR] + ["%s unknown" % label
-                                                      for _, label in BANDS])]
-    out, bands = [], dict.fromkeys([label for _, label in BANDS], 0)
+                                                      for _, label in BANDS]),
+                " | ".join(["compactions over %d" % HOUR] + ["%s unknown" % how
+                                                             for how in TRIGGERS + ("other",)])]
+    out = []
     for gap in sorted(found, key=lambda g: g["start"]):
-        if gap["seconds"] > HOUR:
-            bands[next(label for top, label in BANDS
-                       if top is None or gap["context"] < top)] += 1
         if gap["seconds"] >= least:
-            out.append(" | ".join(["gap", utc(gap["start"]), str(int(gap["seconds"])),
-                                   str(gap["context"]), str(gap["read"]), str(gap["write_1h"]),
-                                   str(gap["write_5m"]), "cold" if gap["cold"] else "warm",
-                                   "compaction" if gap["compacted"] else "no compaction"]))
-    out.append(" | ".join(["gaps over %d" % HOUR] + ["%s %d" % (label, bands[label])
-                                                      for _, label in BANDS]))
-    return out
+            out.append(" | ".join([
+                "gap", utc(gap["start"]), str(int(gap["seconds"])), str(gap["context"]),
+                str(gap["read"]), str(gap["write_1h"]), str(gap["write_5m"]),
+                "cold" if gap["cold"] else "warm",
+                "compaction " + gap["trigger"] if gap["compacted"] else "no compaction",
+                gap["ender"]]))
+    return out + tally_lines(*tally(found))
 
 
 GROUPS = ("main", "worker", "implementer", "researcher", "reviewer", "other")
+TOKENS = (("input", "input"), ("output", "output"), ("read", "cache read"),
+          ("write_5m", "cache write 5m"), ("write_1h", "cache write 1h"))
 
 
 def group(kind):
@@ -1886,87 +2071,198 @@ def add_large(into, found):
     into[1] += found[1]
 
 
+def add(into, values):
+    """Adds a list of numbers into another, place by place."""
+    for at, value in enumerate(values):
+        into[at] += value
+
+
 def every_session(days, since=None, now=None, gaps=True):
     """What `--all` counts over every main-session transcript under the projects folder
-    (`projects/*/*.jsonl`, as `find` looks for one session) and every subagent transcript
-    (`projects/*/*/subagents/agent-*.jsonl`) changed in the last `days` days: a dict with
-    `sessions` (main transcripts with a timed request; `read`'s, sidechain records skipped),
-    `subagents`, `skipped` (files that can't be read, main ones without a timed request), with
-    `gaps` the main transcripts' gaps, and `large`: {group: [{tool: [results, chars]}, band]}."""
+    (`projects/*/*.jsonl`, as `find` looks for one session; an old layout's `agent-*.jsonl`
+    there is a subagent's) and every subagent transcript (`projects/*/*/subagents/agent-*.jsonl`)
+    changed in the last `days` days: a dict with `sessions` (main transcripts with a timed
+    request; `read`'s, sidechain records skipped), `subagents`, `unreadable` (files that can't
+    be opened, or with no record that can be read), `range` (main ones with no timed request in
+    the window), `large`: {group: [{tool: [results, chars]}, band]}, `bash`: {group: {kind:
+    [results, chars, band]}}, `reads`: {group: `outputs`'s reads}, `tokens`: {`main` or
+    `subagents`: the TOKENS sums}, `idle` (sessions whose last request ended over an hour before
+    `now` with nothing sent after it), with `gaps` the main transcripts' gaps (each with `manager`
+    and `file`, its transcript's number), `requests` [(a main request's start, its file's
+    number)] and `subgaps`: {(group, `5-60m` or `over 1h`, `tool-result` or `message`): [gaps,
+    warm, cold, rewrite tokens]} of the subagents' gaps from 5 minutes on (no compaction)."""
     config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"),
                                                                  ".claude")
-    oldest = (time.time() if now is None else now) - days * 86400
-    out = {"sessions": 0, "subagents": 0, "skipped": 0, "gaps": [],
-           "large": dict((name, [{}, 0]) for name in GROUPS)}
+    now = time.time() if now is None else now
+    oldest = now - days * 86400
+    out = {"sessions": 0, "subagents": 0, "unreadable": 0, "range": 0, "idle": 0, "gaps": [],
+           "requests": [], "subgaps": {}, "large": dict((name, [{}, 0]) for name in GROUPS),
+           "bash": dict((name, {}) for name in GROUPS),
+           "reads": dict((name, [0] * 6) for name in GROUPS),
+           "tokens": {"main": [0] * len(TOKENS), "subagents": [0] * len(TOKENS)}}
     projects = os.path.join(glob.escape(config), "projects")
 
     def recent(path):
         try:
             return os.path.getmtime(path) >= oldest
         except OSError:
-            out["skipped"] += 1
+            out["unreadable"] += 1
             return False
 
+    def count_in(name, found, total, side):
+        add_large(out["large"][name], sized(found))
+        kinds, reads = outputs(found)
+        for kind, values in kinds.items():
+            add(out["bash"][name].setdefault(kind, [0, 0, 0]), values)
+        add(out["reads"][name], reads)
+        add(out["tokens"][side], [total[key] for key, _ in TOKENS])
+
+    mains, subs = [], []
     for path in sorted(glob.glob(os.path.join(projects, "*", "*.jsonl"))):
+        (subs if os.path.basename(path).startswith("agent-") else mains).append(path)
+    subs += sorted(glob.glob(os.path.join(projects, "*", "*", "subagents", "agent-*.jsonl")))
+    for number, path in enumerate(mains):
         if not recent(path):
             continue
         found = []
         total = read([path], since, gaps=found if gaps else None, sidechains=False)
-        big = large([path], since, sidechains=False) if total else None
-        if not total or not total["requests"] or total["start"] is None or big is None:
-            out["skipped"] += 1
+        seen = scan([path], since, sidechains=False) if total else None
+        if seen is None or not total["parsed"]:
+            out["unreadable"] += 1
+            continue
+        if not total["requests"] or total["start"] is None:
+            out["range"] += 1
             continue
         out["sessions"] += 1
+        for gap in found:
+            gap.update(manager=seen[2], file=number)
         out["gaps"] += found
-        add_large(out["large"]["main"], big)
-    for path in sorted(glob.glob(os.path.join(projects, "*", "*", "subagents",
-                                              "agent-*.jsonl"))):
+        out["requests"] += [(at, number) for at in total["times"]]
+        out["idle"] += total["last"] is not None and not total["resumed"] \
+            and now - total["last"] > HOUR
+        count_in("main", seen, total, "main")
+    for path in subs:
         if not recent(path):
             continue
-        big = large([path], since)
-        if big is None:
-            out["skipped"] += 1
+        found = []
+        total = read([path], since, waits=False, gaps=found if gaps else None)
+        seen = scan([path], since) if total else None
+        if seen is None or not total["parsed"]:
+            out["unreadable"] += 1
             continue
         out["subagents"] += 1
-        name = os.path.basename(path)[len("agent-"):-len(".jsonl")]
-        add_large(out["large"][group(role([os.path.dirname(path)], name))], big)
+        name = group(role([os.path.dirname(path)],
+                          os.path.basename(path)[len("agent-"):-len(".jsonl")]))
+        count_in(name, seen, total, "subagents")
+        for gap in found:
+            if gap["seconds"] < SHORT or gap["compacted"]:
+                continue
+            entry = out["subgaps"].setdefault((
+                name, "5-60m" if gap["seconds"] <= HOUR else "over 1h",
+                "tool-result" if gap["ender"] == "tool-result" else "message"), [0, 0, 0, 0])
+            add(entry, (1, not gap["cold"], gap["cold"], gap["write_1h"] + gap["write_5m"]))
+    out["requests"].sort()
     return out
 
 
+def cells(found, least):
+    """`--all`'s per-gap breakdown of the main gaps of `least` seconds or more without a
+    compaction: the `gap cell`, `gap band` and `gap version` lines, non-empty ones only."""
+    by_cell, by_band, by_release = {}, {}, {}
+    for gap in found["gaps"]:
+        if gap["seconds"] < least or gap["compacted"]:
+            continue
+        key = (length(gap["seconds"]), gap["ender"], gap["manager"])
+        add(by_cell.setdefault(key, [0, 0, 0, 0]),
+            (1, not gap["cold"], gap["cold"], gap["write_1h"] + gap["write_5m"]))
+        by_band.setdefault(gap["ender"], dict.fromkeys([label for _, label in BANDS], 0))[
+            band(gap["context"])] += 1
+        by_release.setdefault(gap["ender"], dict.fromkeys(RELEASES, 0))[
+            release(gap["version"])] += 1
+    order = [label for _, label in LENGTHS]
+    out = [" | ".join(["gap cell", span, ender, "manager " + ("yes" if run else "no")]
+                      + ["%s %d" % pair for pair in zip(("gaps", "warm", "cold", "rewrite"),
+                                                        by_cell[span, ender, run])])
+           for span, ender, run in sorted(by_cell, key=lambda k: (
+               order.index(k[0]), ENDERS.index(k[1]), not k[2]))]
+    for name, table in (("gap band", by_band), ("gap version", by_release)):
+        out += [" | ".join([name, ender] + ["%s %d" % pair for pair in table[ender].items()])
+                for ender in ENDERS if ender in table]
+    return out
+
+
+def warm_check(found):
+    """`warm over 3600 check`: the warm resumes after main gaps longer than an hour with no
+    compaction, and of them those that read under 40,000 tokens (a prefix that other sessions
+    share, the system prompt and tools, can stay cached), those with a request of another main
+    transcript inside the gap (it may have kept that shared prefix cached), and those with
+    neither."""
+    warm = small = other = neither = 0
+    starts = [at for at, _ in found["requests"]]
+    for gap in found["gaps"]:
+        if gap["seconds"] <= HOUR or gap["compacted"] or gap["cold"]:
+            continue
+        warm += 1
+        low = gap["read"] < BANDS[0][0]
+        at = bisect.bisect_right(starts, gap["start"])
+        busy = False
+        while at < len(starts) and starts[at] < gap["start"] + gap["seconds"]:
+            if found["requests"][at][1] != gap["file"]:
+                busy = True
+                break
+            at += 1
+        small += low
+        other += busy
+        neither += not low and not busy
+    return " | ".join(["warm over %d check" % HOUR, "warm %d" % warm, "read under 40000 %d"
+                       % small, "another session active %d" % other, "neither %d" % neither])
+
+
 def all_lines(days, least, found):
-    """The `--all` summary: no session, path, name or content, only counts. The `large all`
-    lines by group; with `least` (`--gaps`), the gaps over an hour by context band: how many,
-    the warm and cold resumes after them, and the cache writes of those resuming requests (the
-    context written again)."""
+    """The `--all` summary: no session, path, name or content, only counts. The `large all`,
+    `large bash` and `large read` lines by group and the `tokens` lines; with `least`
+    (`--gaps`), the gaps over an hour by context band (`tally`'s lines), the per-gap breakdown
+    (`cells`), the idle sessions, `warm_check` and the subagents' gaps."""
     gaps = found["gaps"]
     head = ["all sessions", "days %g" % days, "sessions %d" % found["sessions"],
-            "subagents %d" % found["subagents"], "skipped %d" % found["skipped"]]
+            "subagents %d" % found["subagents"], "unreadable %d" % found["unreadable"],
+            "out of range %d" % found["range"]]
     if least is not None:
         head.append("gaps of %g or more %d" % (least, sum(g["seconds"] >= least for g in gaps)))
     out = [" | ".join(head)]
     for name in GROUPS:
-        by_tool, band = found["large"][name]
+        by_tool, in_band = found["large"][name]
         ranked = sorted(by_tool.items(), key=lambda item: (-item[1][1], item[0]))
         out.append(" | ".join([
             "large all", name, "results %d" % sum(v[0] for v in by_tool.values()),
             "chars %d" % sum(v[1] for v in by_tool.values()),
             ",".join("%s:%d:%d" % (tool, v[0], v[1]) for tool, v in ranked) or "none",
-            "bash 12000-30000 %d" % band]))
+            "bash 12000-30000 %d" % in_band]))
+    for name in GROUPS:
+        kinds = found["bash"][name]
+        ranked = sorted(kinds.items(), key=lambda item: (-item[1][1], item[0]))
+        out.append(" | ".join(["large bash", name, ",".join(
+            "%s:%d:%d:%d" % ((kind,) + tuple(v)) for kind, v in ranked) or "none"]))
+    for name in GROUPS:
+        reads = found["reads"][name]
+        out.append(" | ".join(["large read", name] + ["%s %d:%d" % (label, reads[at],
+                                                                     reads[at + 1])
+                                                       for at, label in (
+            (0, "whole over 8000"), (2, "re-read unchanged"), (4, "re-read after edit"))]))
+    for side in ("main", "subagents"):
+        out.append(" | ".join(["tokens", side] + ["%s %d" % (label, value) for (_, label), value
+                                                  in zip(TOKENS, found["tokens"][side])]))
     if least is None:
         return out
-    labels = [label for _, label in BANDS]
-    over = dict((label, [0, 0, 0, 0]) for label in labels)  # gaps, warm, cold, written
-    for gap in gaps:
-        if gap["seconds"] > HOUR:
-            entry = over[next(label for top, label in BANDS
-                              if top is None or gap["context"] < top)]
-            entry[0] += 1
-            entry[2 if gap["cold"] else 1] += 1
-            entry[3] += gap["write_1h"] + gap["write_5m"]
-    for name, column in (("gaps over %d", 0), ("warm over %d", 1), ("cold over %d", 2),
-                         ("rewrite over %d", 3)):
-        out.append(" | ".join([name % HOUR] + ["%s %d" % (label, over[label][column])
-                                               for label in labels]))
+    out += tally_lines(*tally(gaps), columns=((0, "gaps over %d"), (1, "warm over %d"),
+                                              (2, "cold over %d"), (3, "rewrite over %d")))
+    out.append(warm_check(found))
+    out += cells(found, least)
+    out.append("idle never resumed | sessions %d" % found["idle"])
+    for (name, span, ender), values in sorted(found["subgaps"].items(), key=lambda item: (
+            GROUPS.index(item[0][0]), item[0][1] != "5-60m", item[0][2])):
+        out.append(" | ".join(["subagent gaps", name, span, ender] + [
+            "%s %d" % pair for pair in zip(("gaps", "warm", "cold", "rewrite"), values)]))
     return out
 
 
@@ -2167,6 +2463,9 @@ def main(argv=None):
     if args.all:
         if args.session is not None:
             ap.error("--all takes no SESSION_ID or AGENT")
+        for flag in ("streaks", "tools", "prefix", "after_green"):
+            if getattr(args, flag):
+                print("usage.py: --all ignores --%s" % flag.replace("_", "-"), file=sys.stderr)
         for line in all_lines(args.days, args.gaps, every_session(
                 args.days, args.since, gaps=args.gaps is not None)):
             print(line)

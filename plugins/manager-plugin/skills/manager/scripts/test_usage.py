@@ -502,8 +502,13 @@ class ResumeTest(Fixture):
     def test_the_first_request_after_a_compaction_is_not_counted(self):
         boundary = other(100, kind="system", subtype="compact_boundary")
         first = other(0) + request(5, "p1", 0, 0, 10000, 10)
-        small = other(99, isCompactSummary=True) + request(105, "p2", 0, 1000, 2000, 10)
+        small = other(99) + request(105, "p2", 0, 1000, 2000, 10)
         self.assertEqual(self.resumes(first, small), (0, 1))
+        # since 0.9.58 a compact summary starts nothing (nor does Stop-hook feedback, `isMeta`)
+        for odd in (other(99, isCompactSummary=True), other(99, isMeta=True)):
+            self.assertEqual(self.resumes(first, odd + small[1:]), (0, 0))
+        self.assertEqual(self.resumes(first, other(99, isMeta=True, origin={"kind": "peer"})
+                                      + small[1:]), (0, 1))
         self.assertEqual(self.resumes(first, boundary, small), (0, 0))
         self.assertEqual(self.resumes(first, small, boundary), (0, 0))  # by time, not by line
         later = other(700) + request(705, "p3", 0, 0, 3020, 10)  # counted: against p2's prompt
@@ -2023,11 +2028,16 @@ class Release0956Test(Fixture):
 
     def test_gaps(self):
         every = [
-            "gap | 2026-01-01T09:00:05Z | 3995 | 30100 | 30000 | 500 | 0 | warm | no compaction",
-            "gap | 2026-01-01T10:06:45Z | 5000 | 30600 | 0 | 0 | 50000 | cold | compaction",
-            "gap | 2026-01-01T11:30:10Z | 90 | 50100 | 50000 | 0 | 10 | warm | no compaction",
-            "gap | 2026-01-01T11:31:45Z | 10895 | 50020 | 0 | 0 | 50020 | cold | no compaction"]
-        summary = ("gaps over 3600 | under 40000 2 | 40000-100000 1 | 100000-200000 0 | "
+            "gap | 2026-01-01T09:00:05Z | 3995 | 30100 | 30000 | 500 | 0 | warm | no compaction"
+            " | other",
+            "gap | 2026-01-01T10:06:45Z | 5000 | 30600 | 0 | 0 | 50000 | cold | compaction other"
+            " | other",
+            "gap | 2026-01-01T11:30:10Z | 90 | 50100 | 50000 | 0 | 10 | warm | no compaction"
+            " | other",
+            "gap | 2026-01-01T11:31:45Z | 10895 | 50020 | 0 | 0 | 50020 | cold | no compaction"
+            " | other"]
+        # since 0.9.58 a gap with a compaction in it is no gap of the band line
+        summary = ("gaps over 3600 | under 40000 1 | 40000-100000 1 | 100000-200000 0 | "
                    "200000 and over 0")
         self.assertEqual(self.gaps("--gaps", "60"), every + [summary])
         self.assertEqual(self.gaps("--gaps", "3600"), every[:2] + every[3:] + [summary])
@@ -2041,6 +2051,8 @@ class Release0956Test(Fixture):
                    "100000-200000 unknown | 200000 and over unknown")
         found = lines("no-such-session", "--gaps", "60")
         self.assertEqual([x for x in found if x.startswith("gap")], [summary])
+        self.assertEqual(found[-1], "compactions over 3600 | auto unknown | manual unknown | "
+                                    "idle unknown | other unknown")
         self.assertNotIn("large", " ".join(found))  # the plain report: no line to claim
         self.assertIn("large | orchestrator | unknown | unknown | unknown | unknown",
                       lines("no-such-session", "--tools"))
@@ -2161,29 +2173,32 @@ class Release0957Test(Fixture):
 
     def test_all_sessions_large_results_without_gaps(self):
         found = self.all_sessions()
-        self.assertEqual(found, ["all sessions | days 30 | sessions 3 | subagents 6 | "
-                                 "skipped 2"] + self.LARGE_ALL)
+        self.assertEqual(found[:7], ["all sessions | days 30 | sessions 3 | subagents 6 | "
+                                     "unreadable 1 | out of range 1"] + self.LARGE_ALL)
         for private in ("private", "server", "someone", "ffff6666", self.tmp):
             self.assertNotIn(private, " ".join(found))
 
     def test_all_sessions_counts_only(self):
         bands = "under 40000 %s | 40000-100000 %s | 100000-200000 %s | 200000 and over %s"
         found = self.all_sessions("--gaps", "3600")
-        self.assertEqual(found, [
-            "all sessions | days 30 | sessions 3 | subagents 6 | skipped 2 | "
-            "gaps of 3600 or more 3"] + self.LARGE_ALL + [
+        self.assertEqual(found[:7], [
+            "all sessions | days 30 | sessions 3 | subagents 6 | unreadable 1 | out of range 1 | "
+            "gaps of 3600 or more 3"] + self.LARGE_ALL)
+        at = found.index("gaps over 3600 | " + bands % (1, 1, 0, 1))
+        self.assertEqual(found[at:at + 5], [
             "gaps over 3600 | " + bands % (1, 1, 0, 1),
             "warm over 3600 | " + bands % (1, 0, 0, 1),
             "cold over 3600 | " + bands % (0, 1, 0, 0),
-            "rewrite over 3600 | " + bands % (500, 60020, 0, 100)])
+            "rewrite over 3600 | " + bands % (500, 60020, 0, 100),
+            "compactions over 3600 | auto 0 | manual 0 | idle 0 | other 0"])
         text = " ".join(found)
         for private in ("someone", "secret", "shop", "aaaa1111", "session.jsonl", self.tmp):
             self.assertNotIn(private, text)
         self.assertTrue(self.all_sessions("--gaps", "60")[0].endswith(" | gaps of 60 or more 4"))
         wider = self.all_sessions("--days", "50", "--gaps", "3600")
         self.assertEqual(wider[0], "all sessions | days 50 | sessions 4 | subagents 6 | "
-                                   "skipped 2 | gaps of 3600 or more 4")
-        self.assertEqual(wider[7], "gaps over 3600 | " + bands % (1, 1, 1, 1))
+                                   "unreadable 1 | out of range 1 | gaps of 3600 or more 4")
+        self.assertIn("gaps over 3600 | " + bands % (1, 1, 1, 1), wider)
 
     def test_all_sessions_command_line(self):
         for bad in (["--all", SESSION], ["--all", "--gaps", "60", SESSION],
@@ -2195,8 +2210,209 @@ class Release0957Test(Fixture):
             self.assertEqual(raised.exception.code, 2, bad)
         with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": os.path.join(self.tmp, "none")}):
             self.assertEqual(lines("--gaps", "60", "--all")[0],
-                             "all sessions | days 30 | sessions 0 | subagents 0 | skipped 0 | "
-                             "gaps of 60 or more 0")
+                             "all sessions | days 30 | sessions 0 | subagents 0 | unreadable 0 "
+                             "| out of range 0 | gaps of 60 or more 0")
+
+
+def said(at, kind=None, version=None, **fields):
+    """A `user` record: a prompt with `origin.kind` `kind` (None: no origin) and a `version`."""
+    record = other(at, **fields)
+    if kind:
+        record[0]["origin"] = {"kind": kind}
+    if version:
+        record[0]["version"] = version
+    return record
+
+
+class Release0958Test(Fixture):
+    """Plugin 0.9.58: gap semantics (Stop-hook feedback and compact summaries start no request,
+    compaction gaps apart, enders), the `--all` gap breakdowns, the subagents' gaps and the
+    large-output breakdown."""
+
+    def main_gaps(self, *groups, least="60"):
+        self.write(self.new, "gaps-0958.jsonl", groups)
+        return [x for x in lines("gaps-0958", "--gaps", least)
+                if x.startswith(("gap", "compactions"))]
+
+    def test_hook_feedback_and_a_compact_summary_end_no_gap(self):
+        first = other(0) + request(5, "g1", 0, 0, 50000, 100, hour=50000)
+        later = request(5005, "g2", 0, 50000, 10, 10, hour=10)
+        for odd in (said(4000, isMeta=True), said(4000, isCompactSummary=True)):
+            found = self.main_gaps(first, odd, said(5000, "human"), later)
+            self.assertEqual(found[0], "gap | 2026-01-01T09:00:05Z | 4995 | 50100 | 50000 | 10 "
+                                       "| 0 | warm | no compaction | human")
+        # alone, neither starts the request: no gap at all, only the summary lines
+        found = self.main_gaps(first, said(4000, isMeta=True), later)
+        self.assertFalse([x for x in found if x.startswith("gap |")])
+
+    def test_each_ender_and_a_compaction_gap(self):
+        first = other(0) + request(5, "g1", 0, 0, 50000, 100, hour=50000)
+        for started, ender in ((said(4000, "human"), "human"),
+                               (said(4000, "peer", isMeta=True), "peer"),
+                               (said(4000, "task-notification", isMeta=True),
+                                "task-notification"),
+                               (result(4000), "tool-result"), (said(4000), "other"),
+                               (said(4000, "coordinator", isMeta=True), "other")):
+            found = self.main_gaps(first, started, request(4005, "g2", 0, 0, 50010, 10))
+            self.assertTrue(found[0].endswith(" | cold | no compaction | " + ender), found)
+            self.assertEqual(found[1], "gaps over 3600 | under 40000 0 | 40000-100000 1 | "
+                                       "100000-200000 0 | 200000 and over 0")
+        cut = other(3000, kind="system", subtype="compact_boundary",
+                    compactMetadata={"trigger": "idle"})
+        found = self.main_gaps(first, cut, said(4000, "human"),
+                               request(4005, "g2", 0, 0, 9000, 10))
+        self.assertEqual(found, [
+            "gap | 2026-01-01T09:00:05Z | 3995 | 50100 | 0 | 0 | 9000 | cold | compaction idle "
+            "| human",
+            "gaps over 3600 | under 40000 0 | 40000-100000 0 | 100000-200000 0 | "
+            "200000 and over 0",
+            "compactions over 3600 | auto 0 | manual 0 | idle 1 | other 0"])
+        self.assertEqual([usage.trigger({"compactMetadata": {"trigger": t}}) for t in (
+            "auto", "manual", "idle", "x", None)], ["auto", "manual", "idle", "other", "other"])
+
+    def test_buckets(self):
+        self.assertEqual([usage.length(s) for s in (60, 3600, 3601, 7200, 7201, 14401, 28800,
+                                                    28801)],
+                         ["under 1h", "under 1h", "1-2h", "1-2h", "2-4h", "4-8h", "4-8h",
+                          "over 8h"])
+        self.assertEqual([usage.release(v) for v in ("2.1.331", "2.1.332", "2.2.0", "3.0.0",
+                                                     "1.9.999", None, "x", "2.1")],
+                         ["before 2.1.332", "2.1.332 and later", "2.1.332 and later",
+                          "2.1.332 and later", "before 2.1.332", "unknown", "unknown",
+                          "unknown"])
+
+    def everything(self, *args, **files):
+        """`--all` over a config folder of its own holding `files`: {name: groups}, a main
+        transcript in one project, or `sub_<type>_<id>` a subagent of the first session."""
+        config = os.path.join(self.tmp, "all-0958")
+        project = os.path.join(config, "projects", "-home-someone-private")
+        for name, groups in sorted(files.items()):
+            if name.startswith("sub_"):
+                _, kind, agent = name.split("_")
+                folder = os.path.join(project, "s1", "subagents")
+                self.write(folder, "agent-%s.jsonl" % agent, groups)
+                with open(os.path.join(folder, "agent-%s.meta.json" % agent), "w") as fh:
+                    json.dump({"agentType": "manager-plugin:" + kind}, fh)
+            else:
+                self.write(project, name + ".jsonl", main_side(*groups))
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": config}):
+            return lines("--all", *args)
+
+    def test_gap_breakdowns(self):
+        first = other(0) + request(5, "a1", 0, 0, 250000, 0, hour=250000)
+        found = self.everything("--gaps", "3600", s1=(
+            first, ask(6, "k1", 250000, 1, ("sk", "Skill", {"skill": "manager-plugin:manager"}),
+                       cached=250000),
+            said(4000, "task-notification", "2.1.331", isMeta=True),
+            request(4005, "a2", 0, 0, 250010, 0),  # 1-2h, cold
+            said(12000, "task-notification", "2.1.335", isMeta=True),
+            request(12005, "a3", 0, 250010, 10, 0)),  # 2-4h, warm
+            s2=(other(0) + request(5, "b1", 0, 0, 50000, 0),
+                said(40000, "human", "2.1.340"), request(40005, "b2", 0, 0, 50000, 0),
+                other(40100, kind="system", subtype="compact_boundary",
+                      compactMetadata={"trigger": "auto"}),
+                said(50000, "human"), request(50005, "b3", 0, 0, 9000, 0)))
+        self.assertIn("compactions over 3600 | auto 1 | manual 0 | idle 0 | other 0", found)
+        self.assertIn("gap cell | 1-2h | task-notification | manager yes | gaps 1 | warm 0 | "
+                      "cold 1 | rewrite 250010", found)
+        self.assertIn("gap cell | 2-4h | task-notification | manager yes | gaps 1 | warm 1 | "
+                      "cold 0 | rewrite 10", found)
+        self.assertIn("gap cell | over 8h | human | manager no | gaps 1 | warm 0 | cold 1 | "
+                      "rewrite 50000", found)
+        self.assertEqual(len([x for x in found if x.startswith("gap cell")]), 3)  # no empty
+        self.assertIn("gap band | task-notification | under 40000 0 | 40000-100000 0 | "
+                      "100000-200000 0 | 200000 and over 2", found)
+        self.assertIn("gap version | task-notification | before 2.1.332 1 | "
+                      "2.1.332 and later 1 | unknown 0", found)
+        self.assertIn("gap version | human | before 2.1.332 0 | 2.1.332 and later 1 | "
+                      "unknown 0", found)
+        self.assertIn("idle never resumed | sessions 2", found)
+        self.assertIn("warm over 3600 check | warm 1 | read under 40000 0 | "
+                      "another session active 0 | neither 1", found)
+        self.assertIn("tokens | main | input 0 | output 1 | cache read 500010 | "
+                      "cache write 5m 359020 | cache write 1h 250000", found)
+
+    def test_warm_check_and_idle(self):
+        found = self.everything("--gaps", "3600", s1=(
+            other(0) + request(5, "a1", 0, 0, 30000, 0),
+            said(4000, "human"), request(4005, "a2", 0, 30000, 10, 0)),  # warm, read under 40k
+            s2=(other(0) + request(5, "b1", 0, 0, 90000, 0),
+                said(5000, "human"), request(5005, "b2", 0, 90000, 10, 0),  # warm, s3 between
+                said(5100, "human")),  # sent after its last request: resumed, not idle
+            s3=(other(2000) + request(2005, "c1", 0, 0, 10, 0),))
+        self.assertIn("warm over 3600 check | warm 2 | read under 40000 1 | "
+                      "another session active 2 | neither 0", found)
+        self.assertIn("idle never resumed | sessions 2", found)
+
+    def test_subagent_gaps(self):
+        found = self.everything("--gaps", "3600", sub_implementer_i1=(
+            other(0), request(5, "m1", 0, 0, 10000, 0),
+            result(100), request(105, "m2", 0, 10000, 10, 0),  # 95 s: under 5 min, none
+            result(600), request(605, "m3", 0, 0, 10010, 0),  # 5-60m tool result, cold
+            said(1000, "coordinator", isMeta=True), request(1005, "m4", 0, 10010, 0, 0),
+            said(9000), request(9005, "m5", 0, 0, 10010, 0)),  # over 1h message, cold
+            sub_reviewer_r1=(other(0), request(5, "v1", 0, 0, 100, 0),
+                             other(4000, kind="system", subtype="compact_boundary"),
+                             said(5000), request(5005, "v2", 0, 0, 100, 0)))  # compaction
+        self.assertEqual([x for x in found if x.startswith("subagent gaps")], [
+            "subagent gaps | implementer | 5-60m | message | gaps 1 | warm 1 | cold 0 | "
+            "rewrite 0",
+            "subagent gaps | implementer | 5-60m | tool-result | gaps 1 | warm 0 | cold 1 | "
+            "rewrite 10010",
+            "subagent gaps | implementer | over 1h | message | gaps 1 | warm 0 | cold 1 | "
+            "rewrite 10010"])
+        self.assertIn("tokens | subagents | input 0 | output 0 | cache read 20010 | "
+                      "cache write 5m 30230 | cache write 1h 0", found)
+
+    def test_command_kinds(self):
+        for command, kind in (("git diff HEAD~1", "git-diff"), ("git -C sub log -p", "git-log"),
+                              ("cd x && git --no-pager show HEAD", "git-show"),
+                              ("git push origin main", "other"), ("python3 -m pytest -q", "test"),
+                              ("cd a && npm test", "test"), ("pytest", "test"),
+                              ("cat a.py | head", "cat"), ("timeout 60 rg foo", "rg"),
+                              ("./acme-secret-deploy.sh --prod", "other"),
+                              ("acme-tool status", "other"), ("ls -la", "ls"), ("", "other"),
+                              (None, "other")):
+            self.assertEqual(usage.command_kind(command), kind, command)
+        found = self.everything(s1=(
+            other(0), request(0, "q1", 0, 0, 10, 0), bash(1, "b1", "./acme-secret-deploy.sh --prod", "x" * 13000),
+            bash(3, "b2", "git diff", "x" * 9000), bash(5, "b3", "git diff", "x" * 100),
+            bash(7, "b4", "acme-tool", "x" * 40000)))
+        self.assertIn("large bash | main | other:2:53000:1,git-diff:1:9000:0", found)
+        self.assertNotIn("acme", " ".join(found))
+
+    def test_reads(self):
+        a, b = {"file_path": "/src/private/a.py"}, {"file_path": "/src/b.py"}
+        found = self.everything(sub_worker_w1=(
+            other(0), used(1, "r1", "Read", a, "x" * 9000),  # whole, over 8000
+            used(3, "r2", "Read", a, "x" * 100),  # re-read, unchanged
+            used(5, "e1", "Edit", a, "ok"), used(7, "r3", "Read", a, "x" * 200),  # after edit
+            used(9, "r4", "Read", a, "x" * 300),  # unchanged again
+            used(11, "r5", "Read", dict(b, offset=5), "x" * 9000),  # a range: not whole
+            used(13, "r6", "Read", b, "missing", error=True),  # failed: not counted
+            used(15, "e2", "Write", b, "ok"), used(17, "r7", "Read", b, "x" * 50)))
+        self.assertIn("large read | worker | whole over 8000 1:9000 | re-read unchanged 2:400 | "
+                      "re-read after edit 2:250", found)
+        self.assertNotIn("private", " ".join(found))
+
+    def test_old_layout_skipped_split_and_ignored_flags(self):
+        config = os.path.join(self.tmp, "old-0958")
+        project = os.path.join(config, "projects", "-p")
+        self.write(project, "agent-o1.jsonl", (bash(1, "b1", "make", "x" * 9000),))
+        self.write(project, "s1.jsonl", main_side(other(0), request(5, "a1", 0, 0, 10, 0)))
+        self.write(project, "s2.jsonl", main_side(other(0)))  # no request: out of range
+        with open(os.path.join(project, "s3.jsonl"), "wb") as fh:
+            fh.write(b"\xff not json\n")  # nothing readable: unreadable
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": config}), \
+                contextlib.redirect_stderr(err):
+            found = lines("--all", "--tools", "--streaks")
+        self.assertEqual(found[0], "all sessions | days 30 | sessions 1 | subagents 1 | "
+                                   "unreadable 1 | out of range 1")
+        self.assertIn("large all | other | results 1 | chars 9000 | Bash:1:9000 | "
+                      "bash 12000-30000 0", found)
+        self.assertEqual(err.getvalue().splitlines(), ["usage.py: --all ignores --streaks",
+                                                       "usage.py: --all ignores --tools"])
 
 
 if __name__ == "__main__":
