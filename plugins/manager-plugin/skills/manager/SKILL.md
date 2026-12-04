@@ -12,7 +12,7 @@ reviewer subagent. One exception: a phase passing the light gate (step 3).
 Stay in one continuous turn: dispatch with `run_in_background: false` (where Agent calls always
 run in the background, the same) and wait for each subagent's completion notification. A pending
 subagent is neither a result nor a reason to end the turn; an interim notice is not its report.
-End the turn only as **Stop conditions** says.
+End the turn only as **Stop conditions** says; a message never ends it.
 
 ## Ground rules
 
@@ -38,7 +38,7 @@ End the turn only as **Stop conditions** says.
   debugging and investigation always go to an agent (`references/dispatch.md`, **Thin
   coordinator**). Read source, diffs or logs only for a decision, only the part that decides it.
 - **GitHub backend.** `gh` when `gh auth status` succeeds, otherwise the GitHub MCP tools
-  (`references/github-backends.md` maps each `gh` command to MCP).
+  (`references/github-backends.md`).
 - **GitHub CI is not a gate.** Don't trigger, wait for or poll CI. The gate is the project's
   validation, run independently by the reviewer, plus the review. A merge refused over required
   checks → `references/refused-landing.md`.
@@ -60,8 +60,7 @@ files; you send only the **dispatch fields** listed at the top of each file, pre
 One implementer and one reviewer per round; no extra advisors or audits but the run-end one.
 
 Before the run's first dispatch, and again after a compaction, read `references/dispatch.md`
-(fields, the fallback agent, the **Ignored-data guard**, **Integration
-method**, **Rotation**, **Series mode**).
+(**Ignored-data guard**, **Integration method**, **Rotation**, **Series mode**).
 
 ## Model strategy — owner's choice, asked once per run
 
@@ -148,7 +147,7 @@ the facts yourself:
   candidate lacks it, integrate first (as in 4a step 3: same implementer, method and rules, an
   integration round) → step 2 for the new candidate.
 
-No report at all (an error, crash, stop or usage limit) → `references/no-report.md`.
+No report at all → `references/no-report.md`.
 
 `NEEDS_OWNER_DECISION` → record it (**Owner decisions**). `BLOCKED` (technical) →
 `references/verify-candidate.md`. Either way, schedule the next ready phase.
@@ -252,10 +251,10 @@ When a phase needs something only the owner can decide:
 
 ## Talking to the owner
 
-In the owner's language — Turkish unless the owner writes otherwise. No narration of tool calls, no
-progress recaps, no working-notes block. At most one line per landed phase; report a real blocker
-in a few lines only when it needs the owner now. Never withhold what an owner decision or safe
-execution needs.
+In the owner's language (Turkish unless they say otherwise). One report at the end (final report,
+decision batch); no narration, progress or per-phase lines (unless asked), no working-notes block.
+Mid-run only: a blocker needing the owner now, a rule-required approval, the owner's question, the
+`/compact` hook line. Never withhold what an owner decision or safe execution needs.
 
 ## Run record
 

@@ -961,6 +961,43 @@ class LessonEvidenceTest(Fixture):
             self.assertEqual(code, 1, out)
             self.assertIn(".claude/skills/release-notes: rule cites L3, a hypothesis", out)
 
+    def test_migrate_refuses_when_notes_would_become_problems(self):
+        self.rows(("2026-11-02", "phase P3", "pass", "breaking", "ok"))
+        rows = (("L1", "a", "observed", "docs/decisions.md#release", "active"),
+                ("L2", "b", "observed", "2026-11-04 phase P9: pass", "active"),
+                ("L3", "c", "observed", "2026-11-02 phase P3: pass", "active"))
+        self.rules("- Lead with user-visible changes. (L1, L2, L3)\n", TRAINED)
+        self.lessons(*rows, old=True)
+        path = os.path.join(self.dir, "lessons.md")
+        with open(path, "rb") as fh:
+            before = fh.read()
+        code, out = run("check", self.dir, "--migrate")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out, ".claude/skills/release-notes: --migrate refused: 2 evidence notes "
+                         "would become problems (lessons: L1, L2). Migrate this skill at its own "
+                         "next training, where superseding rows fix the evidence, or pass "
+                         "--force; nothing written\n")
+        with open(path, "rb") as fh:
+            self.assertEqual(fh.read(), before, "nothing written")
+        code, out = run("check", self.dir, "--migrate", "--force")
+        self.assertEqual(code, 1, out)  # migrated: the gaps are problems now
+        self.assertIn("migrated: .claude/skills/release-notes/lessons.md (3 rows", out)
+        self.assertIn(".claude/skills/release-notes: rule cites L1, whose evidence", out)
+        with open(path, encoding="utf-8") as fh:
+            self.assertIn("| status | confidence | last-confirmed |", fh.read())
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                skilltrain.main(["check", self.dir, "--force"])
+
+    def test_migrate_without_gaps_needs_no_force(self):
+        self.rows(("2026-11-02", "phase P3", "pass", "breaking", "ok"))
+        self.lessons(("L1", "a", "observed", "2026-11-02 phase P3: pass", "active"), old=True)
+        self.rules("- Lead with user-visible changes. (L1)\n", TRAINED)
+        code, out = run("check", self.dir, "--migrate")
+        self.assertEqual(code, 0, out)
+        self.assertIn("migrated: .claude/skills/release-notes/lessons.md (1 rows", out)
+        self.assertNotIn("refused", out)
+
     def test_last_confirmed_after_today_is_a_problem(self):
         self.lessons(("L1", "a", "owner-reported", 'owner: "x", 2026-11-01', "active", "high",
                       "2026-11-21"),

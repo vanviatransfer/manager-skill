@@ -135,7 +135,7 @@ exactly; write each status line as `done (PR #<this PR>)`: the implementer fills
 number, and the reviewer accepts exactly that substitution); dependents' `Depends on` lines need no
 edit. It is one PR with a normal review, or the light gate if the merged diff still passes it
 (`references/review-round.md`). Unlike **Series mode** (one PR per phase), a batch is one PR for all
-its phases. Name the merge in the phase report to the owner. Its run-record line:
+its phases. Name the merge in the final report. Its run-record line:
 `references/run-record.md`.
 
 ## Parallel phases, thin coordinator

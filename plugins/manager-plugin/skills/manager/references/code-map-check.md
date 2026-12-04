@@ -12,7 +12,7 @@ Keep one working-notes line, `Run <id>: code map <set up | setup PR #<n> | none 
 
 - **Set up** = on the default branch: a vault (`.codemap.json`'s `vault`), `.codemap.json` with a
   `map` (`git show origin/<default>:.codemap.json`), and the current rules block (`git show
-  origin/<default>:AGENTS.md` holds `manager-plugin:code-map:begin v5`, or a higher version;
+  origin/<default>:AGENTS.md` holds `manager-plugin:code-map:begin v6`, or a higher version;
   `CLAUDE.md` holds it or the `manager-plugin:code-map:` import line). A block whose marker has a
   lower version is outdated and counts as missing. So does one whose marker has no version (plugin
   0.8.2 and earlier), unless the lines between its markers equal the template's (the `code-map`

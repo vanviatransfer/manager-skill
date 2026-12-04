@@ -14,8 +14,8 @@ and need no code from each other. If two parts must land together,
 they are one phase. Each phase carries an observable acceptance criterion **and** the validation
 commands; green validation alone is not acceptance.
 
-Tell the owner the list in a few lines; wait for approval only if the split changes scope or
-approved design.
+List the phases in the final report; ask the owner mid-run, and wait for the approval, only if
+the split changes scope or approved design.
 
 ## The PR
 

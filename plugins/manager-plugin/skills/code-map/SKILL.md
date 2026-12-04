@@ -72,8 +72,9 @@ No Python → read `references/python-install.md` first (the install offer).
 - `<cmd> impact <path>...` (or `--base <sha>`): what depends on a file, before editing a widely
   used file; `query <term> --budget <n>`: a ranked, cut query, when a query is long. Using
   either: read `references/impact-budget.md` first.
-- `<cmd> calls <name>...`: who calls a Python function, before changing it; using it: read
-  `references/calls.md` first.
+- `<cmd> calls <name>...`: who calls a Python function, before changing it (JavaScript,
+  TypeScript, C/C++ and other mapped languages: definitions and text occurrences, callers not
+  resolved); using it: read `references/calls.md` first.
 - `<cmd> explore <name>...`: a definition's source and callers, before reading it; using it:
   read `references/explore.md` first.
 

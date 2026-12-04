@@ -21,8 +21,10 @@ class NoReportTest(unittest.TestCase):
         self.no_report = self.texts["no-report.md"]
 
     def test_the_skill_trigger_names_a_stop(self):
-        self.assertIn("No report at all (an error, crash, stop or usage limit) → "
-                      "`references/no-report.md`", self.texts["SKILL.md"])
+        # 0.9.55: the cases moved from SKILL.md to the file it points to
+        self.assertIn("No report at all → `references/no-report.md`", self.texts["SKILL.md"])
+        self.assertIn("ends with no report at all (an error, a crash, a stop or a usage limit)",
+                      " ".join(self.no_report.split()))
 
     def test_stopped_and_silent_agents_are_no_report(self):
         for needle in ('"was stopped and won\'t be resumed"', "the owner's stop button",
@@ -491,6 +493,56 @@ class Release0953Test(unittest.TestCase):
         self.assertIn("an `Assumed:` pick (`references/owner-decisions.md`) is none",
                       self.texts["SKILL.md"])
         self.assertIn("**Owner questions batched** says", self.texts["final-report.md"])
+
+
+
+class SilentRunTest(unittest.TestCase):
+    """0.9.55: no per-phase or progress messages during a run; one report at the end."""
+
+    def setUp(self):
+        self.texts = {k: " ".join(v.split()) for k, v in manager_texts().items()}
+
+    def test_talking_to_the_owner(self):
+        skill = self.texts["SKILL.md"]
+        talk = skill[skill.index("## Talking to the owner"):skill.index("## Run record")]
+        for needle in ("One report at the end (final report, decision batch)",
+                       "no narration, progress or per-phase lines (unless asked)",
+                       "Mid-run only: a blocker needing the owner now, a rule-required approval, "
+                       "the owner's question, the `/compact` hook line"):
+            self.assertIn(needle, talk)
+        hook = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manager-context-watch.sh")
+        with open(hook, encoding="utf-8") as fh:  # the `/compact` hook line SKILL.md allows
+            self.assertIn("run `/compact` and say continue", " ".join(fh.read().split()))
+        self.assertNotIn("one line per landed phase", skill)
+        self.assertIn("End the turn only as **Stop conditions** says; a message never ends it.",
+                      skill)
+
+    def test_no_other_per_phase_lines(self):
+        for name, text in self.texts.items():
+            self.assertNotIn("phase report to the owner", text, name)
+            self.assertNotIn("Tell the owner the list", text, name)
+        self.assertIn("Name the merge in the final report.", self.texts["dispatch.md"])
+        self.assertIn("ask the owner mid-run, and wait for the approval, only if the split "
+                      "changes scope or approved design", self.texts["plan-only-pr.md"])
+        self.assertIn("Unless the owner asked for per-phase lines, the run was silent until this "
+                      "report or the decision batch", self.texts["final-report.md"])
+
+    def test_delegation_chains_outside_a_run(self):
+        setup = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills",
+                             "code-map", "references", "setup.md")
+        with open(setup, encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.assertIn("Delegation chains (worker, review, fix round, merge for one piece of "
+                      "work): no interim messages between steps; one report when the chain ends, "
+                      "earlier only for a decision the owner must make. Answer the owner's own "
+                      "questions at once; per-step lines only if asked.", text)
+
+    def test_readme(self):
+        readme = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
+                              "README.md")
+        with open(readme, encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.assertIn("**Silent runs (0.9.55):** no per-phase or progress messages", text)
 
 
 if __name__ == "__main__":

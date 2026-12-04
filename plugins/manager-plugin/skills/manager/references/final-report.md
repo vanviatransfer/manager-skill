@@ -33,10 +33,11 @@ record only (never an earlier run's), and run it once more. A ledger comment it 
 unresolved risks (the brakes count those lines; post no second copy), as does what still stays
 (no run marker: no `orchestrator` line).
 
-Final report, compact: phases landed (PR, merged SHA); phases blocked and why; the model strategy
-used and any model concerns; the plugin version (and its change during the run, if any); by the
-retro switch's line (step 0 item 1): `on` → the run record path, or that no record was written
-and why; `off` → nothing about a record; a switch never read in this run → say so;
+Final report, compact: phases landed (PR, merged SHA; a batched PR names its merged phases, a
+plan-only split its new phases); phases blocked and why; the model strategy used and any model
+concerns; the plugin version (and its change during the run, if any); by the retro switch's line
+(step 0 item 1): `on` → the run record path, or that no record was written and why; `off` → nothing
+about a record; a switch never read in this run → say so;
 the vault and code map (set up, set up now, or not and why); the self-training skills' `due` and
 `check` lines (`references/self-training-due.md`); session-check
 recommendations not already given at the gate; one line on repo-enabled plugins, MCP servers or
@@ -48,7 +49,9 @@ SHA; with the improvement pass on, its
 `İyileştirme önerileri` section or its one line; then the numbered batch of unresolved owner
 decisions (with any dispatch held by `references/dispatch.md` **Dispatch fit check**, and every
 `Assumed` working-notes line not yet answered, as `references/owner-decisions.md` **Owner
-questions batched** says).
+questions batched** says). Unless the owner asked for per-phase lines, the run was silent until
+this report or the decision batch (SKILL.md **Talking to the owner**), so the report accounts for
+every phase.
 Improvement pass on → read `references/improvement-pass.md` and run the pass before
 writing the report.
 
