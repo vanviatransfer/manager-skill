@@ -77,6 +77,29 @@
   the plugin (bounded, no recursion); one: print its line; several: name each, at most a few.
   Test with a cwd above one and above two marked repositories.
 
+### Advisor model (`/advisor`) in the manager's model strategy — research after the retro
+
+- Source: the "advisor strategy" article (claude.com/resources/articles/the-advisor-strategy)
+  and the Claude Code advisor docs (code.claude.com/docs/en/advisor). A cheaper executor
+  (Sonnet, Haiku) runs the task and consults an Opus advisor inside the same request at hard
+  decisions; the advisor returns a short plan (about 400-700 tokens), calls no tools. Article's
+  own numbers: Sonnet + Opus advisor +2.7 points on SWE-bench Multilingual at 11.9% lower cost
+  per task than Sonnet alone. Not measured here.
+- In Claude Code (per the docs, experimental): `/advisor opus`, `advisorModel` in settings,
+  `claude --advisor`; subagents inherit it with the same pairing check; no per-subagent
+  frontmatter field and nothing for plugins documented. Not on Bedrock, Vertex or Foundry.
+- So the plugin cannot turn it on. Possible use: the manager reads `advisorModel` read-only in
+  step 0 (as it does for the auto-compact window) and offers, in the model-strategy question,
+  Sonnet implementers with an Opus advisor as a cheaper option than Opus implementers; reviewers
+  stay as they are. Open questions before building anything:
+  - Does it apply when the main session is Opus (the advisor would be a no-op there, while
+    Sonnet subagents get it)? Read the pairing rule exactly.
+  - Do the transcripts record advisor tokens, so `usage.py` can count them?
+  - One paid comparison on a real phase: Opus implementer vs Sonnet + Opus advisor (tokens,
+    cost, review rounds, findings).
+- Not in scope: building an advisor pattern by hand (an implementer handing questions back to
+  the coordinator loses the shared context that makes the advisor cheap).
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
