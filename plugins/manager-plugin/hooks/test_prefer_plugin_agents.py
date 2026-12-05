@@ -87,6 +87,44 @@ class HookTest(unittest.TestCase):
         self.assertEqual(run("")[0], 0)
 
 
+class ReviewerGateTest(unittest.TestCase):
+    """0.9.59: in a manager run, a reviewer-brief.md dispatch without the light-range field is
+    refused; other prompts, and sessions without a run marker, pass."""
+    FIELD = "Light-checked since last full review: none"
+
+    def setUp(self):
+        self.home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.home)
+        active = os.path.join(self.home, ".claude", "manager-runs", "active")
+        os.makedirs(active)
+        open(os.path.join(active, "s1"), "w").close()
+
+    def gate(self, prompt, session="s1", **extra):
+        data = dict(spawn(subagent_type="manager-plugin:reviewer", prompt=prompt),
+                    session_id=session, **extra)
+        p = subprocess.run(["sh", HOOK], input=json.dumps(data).encode(), capture_output=True,
+                           env=dict(os.environ, HOME=self.home))
+        return p.returncode, p.stderr.decode()
+
+    @needs_sh
+    def test_reviewer_brief_without_the_field_is_refused(self):
+        code, err = self.gate("Read references/reviewer-brief.md and review PR #3.")
+        self.assertEqual(code, 2)
+        self.assertEqual(len(err.strip().splitlines()), 1, err)
+        self.assertTrue(err.startswith("manager-plugin: "), err)
+        self.assertIn('"Light-checked since last full review:"', err)
+        self.assertIn('review-round.md "Light range"', err)
+
+    @needs_sh
+    def test_passes(self):
+        brief = "Read references/reviewer-brief.md and review PR #3."
+        self.assertEqual(self.gate(brief + "\n" + self.FIELD), (0, ""))
+        self.assertEqual(self.gate("Consult: is this design sound?"), (0, ""))
+        self.assertEqual(self.gate(brief, session="s2"), (0, ""))
+        self.assertEqual(self.gate(brief, agent_id="a1"), (0, ""))
+        self.assertEqual(self.gate(brief, session="../s1"), (0, ""))
+
+
 class CodemapCommitCheckTest(unittest.TestCase):
     """codemap-commit-check.sh: blocks a `git commit` only in an opted-in repo with a stale map."""
 

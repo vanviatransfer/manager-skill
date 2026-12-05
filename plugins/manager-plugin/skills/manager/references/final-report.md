@@ -28,10 +28,14 @@ Then, after its last `summary:` line, run `<python>
 GitHub backend; both files outside every repository; add `--no-marker` only when this run wrote
 no **Run marker** file, so no `orchestrator` line is due). It prints one line per break of
 `references/run-record.md`'s format (and ledger comments not in `review-ledger <run-id> round
-<k>:` form), nothing when clean. Fix each record line it names, through Bash, in this run's
-record only (never an earlier run's), and run it once more. A ledger comment it names goes under
-unresolved risks (the brakes count those lines; post no second copy), as does what still stays
-(no run marker: no `orchestrator` line).
+<k>:` form), nothing when clean. It runs before the final report is written, and a finding
+blocks the report until handled: fix each record line it names, through Bash, in this run's
+record only (never an earlier run's), and run it once more. `open-light-range` (light-checked
+rows at the record's end, and no run-end audit line naming their phases with its validation run)
+→ the run-end audit first (top of this file); the owner ended the run with the range open → add
+`--open-range <base>..<end>` and name that range in the report. A ledger comment it names goes
+under unresolved risks (the brakes count those lines; post no second copy), as does what still
+stays (no run marker: no `orchestrator` line).
 
 Final report, compact: phases landed (PR, merged SHA; a batched PR names its merged phases, a
 plan-only split its new phases); phases blocked and why; the model strategy used and any model

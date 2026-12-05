@@ -105,7 +105,8 @@ that share nothing may run in parallel. An agent that reports such a resource he
 holder: wait for that one's hand-back, then resume or re-dispatch it.
 
 **Rotation.** `subagent_tokens` is an agent's context size at its last request, not cumulative
-usage; note it and the time (`date +%s`) at each implementer return. At a round boundary (fix round,
+usage. The resume nudge reads that context and the time from the transcript; the run record is
+not the rotation measure. At a round boundary (fix round,
 integration, a series' next phase) a fresh implementer takes over when that context is about 150k or
 more, or above about 100k with the return over 5 minutes old or untimed (subagent cache expired: a
 resume re-writes it all). Mid-phase it gets the `Fix round` field (an integration: `blockers: none
@@ -167,7 +168,7 @@ continues. Then, per wave:
   into the wave's plan-only PR after its phases land (`references/plan-only-pr.md`: normal
   review, the strategy's cheapest allowed model). Generated code-map pages stay in the phase PRs.
   Write each run-record line in the same turn as that landing's ledger comment, through
-  `scripts/record_row.py` (`references/run-record.md`).
+  `scripts/record_row.py` with the phase's agent ids (`references/run-record.md`).
 - Land order, when several candidates may land: least path overlap with the other open phases
   first, then the smallest diff (`git diff --shortstat`).
 - Each landing makes the other open phases stale: the same implementer integrates each (4a step 3,

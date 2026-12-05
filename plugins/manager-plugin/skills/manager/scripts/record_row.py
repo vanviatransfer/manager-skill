@@ -3,9 +3,10 @@
 
 Usage:
   record_row.py RECORD PHASE --outcome landed|blocked (--ledger FILE | --line TEXT ...)
-                [--risk R] [--models IMPL/REV] [--impl-context N] [--review-context N,...]
-                [--blockers TAGS] [--skipped TEXT] [--fallback TEXT] [--header LINE]
-                [--impl-agent ID] [--review-agent ID]
+                (--impl-agent ID[=MODEL] ... [--review-agent ID[=MODEL] ...] | --no-agents WHY)
+                [--session SID] [--risk R] [--models IMPL/REV] [--impl-context N]
+                [--review-context N,...] [--blockers TAGS] [--skipped TEXT] [--fallback TEXT]
+                [--header LINE]
 
 The row is `references/run-record.md`'s phase line. From the ledger (`--ledger`: the phase PR's
 comment bodies, pasted, `-` for stdin; `--line`: one ledger line, repeatable) come `rounds` and
@@ -19,11 +20,23 @@ between the previous `blocked:` line (or the start) and its last one. A light-ch
 reviewer verdict) gets rounds `0`, review context `0` and model rev `none` (`--models` without
 a rev, or not given: impl `unknown`). A blocked row's verdicts end with `blocked`. The other
 fields come from the options; models and contexts default to `unknown`, the rest to `none`.
-Since plugin 0.9.58, an `impl context` still `unknown` with `--impl-agent ID`, or a last review
-round's context still `unknown` with `--review-agent ID` (one round given, or none given and one
-round), takes `context at return` from the record's last `usage` line of that agent id (written
-before the row, as `references/run-record.md` orders); no such line, or no number in it: it stays
-`unknown`.
+
+Agent ids (since plugin 0.9.59): `--impl-agent` once per implementer of the phase, in order, and
+`--review-agent` once per review round (the last rounds, when fewer are given; a reviewer resumed
+for a second round is named twice), each an id as the Agent tool returned it, `=MODEL` as
+`usage.py` takes it. Without `--impl-agent`, or with review rounds and no `--review-agent`, the
+row is refused unless `--no-agents WHY` says why no id is held (a compaction lost it). With
+`--session SID` (the **Run marker** file's name), `usage.py` runs in-process for those agents and
+their `usage` lines are written with the row, before it, in the same locked append. Each agent's
+`context at return` (from those lines; without `--session`, from the record's last `usage` line
+of that id) then replaces a typed `--impl-context` (joined by `+`) or round's
+`--review-context`: a figure measured after a compaction is the real one, a typed one may be a
+size from before it. A part with no figure keeps its typed value when the typed field has one
+part per agent (per round), else `unknown`; a typed field that can't be aligned and leaves a part
+without a figure stays as typed. Notes on stderr: `context from usage: ...` when a figure was
+used; the record header's plugin version when it differs from this plugin's (`plugin.json`);
+after a `PASS (light check)` row, `open light range: phases <a>, <b>; the next reviewer dispatch
+carries Light-checked since last full review:` (the landed light rows at the record's end).
 
 Before writing, the row is checked with `record_check.py`'s own rules; a row it would flag, a
 ledger line not in the ledger's form, a landed outcome whose last verdict is not a pass, or a
@@ -36,9 +49,11 @@ append run under a lock file beside the record (`<record>.lock`; one older than 
 moved aside atomically before removal), and the row is one appended write, so two calls close
 together never interleave or duplicate. Exit 2: a usage error (argparse's own); exit 3: a file
 error (unreadable record or ledger, a lock held over 20 s).
-Standard library only; prints one line: `appended: <row>` or `already recorded: <row>`.
+Standard library only; prints one line: `appended: <row>` or `already recorded: <row>`; notes
+go to stderr.
 """
 import argparse
+import json
 import os
 import re
 import sys
@@ -47,6 +62,10 @@ import uuid
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # beside it, also under `-I`
 import record_check  # noqa: E402
+import usage  # noqa: E402
+
+PLUGIN_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
+                           ".claude-plugin", "plugin.json")
 
 PASSES = ("PASS", "PASS WITH NOTES", "PASS (light check)", "PASS (clean integration)")
 REVIEWS = ("PASS", "PASS WITH NOTES", "CHANGES REQUIRED")
@@ -121,16 +140,96 @@ def returned(lines, agent):
     return found
 
 
+def agent_id(value):
+    return value.partition("=")[0]
+
+
+def require_agents(args, rounds):
+    """Refuses a row without the agent ids it needs, unless `--no-agents` says why."""
+    if args.no_agents is not None:
+        if not args.no_agents.strip():
+            raise Refused("--no-agents needs a reason")
+        return
+    if not args.impl_agent:
+        raise Refused("no --impl-agent: name each implementer's id, or --no-agents <why>")
+    if rounds and not args.review_agent:
+        raise Refused("no --review-agent for %d review round(s): name each round's reviewer, "
+                      "or --no-agents <why>" % rounds)
+
+
+def usage_lines(session, agents):
+    """`usage.py`'s lines for the agents (`ID[=MODEL]`, each once), and the ids of those it
+    found no transcript of."""
+    if not usage.NAME.fullmatch(session):
+        raise Refused("--session is no session id: %r" % session)
+    expected = dict(usage.expect(agent) for agent in agents)
+    found, missing = [], []
+    for row in usage.rows(session, list(expected)):
+        if row[2] is None:
+            missing.append(row[0])
+        big = usage.large(usage.paths(session, row[0]))
+        found.append(usage.render(*row, expected=expected.get(row[0], ()), big=big))
+    return found, missing
+
+
+def merged(typed, values, joiner):
+    """A context field: each agent's figure (None: none), a part without one from the typed
+    field when it has one part per value, else `unknown`; a typed field that can't be aligned
+    stays as typed when a part has no figure."""
+    split = r"\s*\+\s*" if joiner == "+" else r"\s*,\s*"
+    given = typed not in (None, "unknown")
+    parts = re.split(split, typed.strip()) if given else None
+    aligned = parts if parts and len(parts) == len(values) else None
+    out = [value or (aligned[i] if aligned else "unknown") for i, value in enumerate(values)]
+    if given and aligned is None and None in values:
+        return typed
+    return joiner.join(out)
+
+
 def fill(args, lines, rounds):
-    """Fills an `unknown` impl context, and a last round's `unknown` review context, from the
-    usage lines of `--impl-agent` and `--review-agent` (see the docstring)."""
-    if args.impl_agent and args.impl_context == "unknown":
-        args.impl_context = returned(lines, args.impl_agent) or "unknown"
-    if args.review_agent and rounds and (args.review_context is not None or rounds == 1):
-        parts = (args.review_context or "unknown").split(", ")
-        if parts[-1] == "unknown":
-            parts[-1] = returned(lines, args.review_agent) or "unknown"
-            args.review_context = ", ".join(parts)
+    """The contexts from the agents' `context at return` in `lines` (see the docstring); a note
+    for stderr, or None when no figure was used."""
+    impl = [returned(lines, agent_id(agent)) for agent in args.impl_agent]
+    review = [returned(lines, agent_id(agent)) for agent in args.review_agent]
+    if len(review) > rounds:
+        raise Refused("%d --review-agent for %d review round(s)" % (len(review), rounds))
+    said = []
+    if impl:
+        old, args.impl_context = args.impl_context, merged(args.impl_context, impl, "+")
+        said.append(("impl", old, args.impl_context, any(impl)))
+    if review:
+        values = [None] * (rounds - len(review)) + review
+        old = args.review_context
+        args.review_context = merged(old, values, ", ")
+        said.append(("review", old, args.review_context, any(review)))
+    parts = ["%s %s%s" % (kind, new, " (typed %s replaced)" % old
+                          if old not in (None, "unknown", new) else "")
+             for kind, old, new, used in said if used]
+    return "context from usage: " + "; ".join(parts) if parts else None
+
+
+def version_note(header):
+    """A note when the header's plugin version differs from this plugin's, else None."""
+    found = re.search(r" · plugin (\S+) · ", header)
+    try:
+        with open(PLUGIN_JSON, encoding="utf-8") as fh:
+            running = json.load(fh).get("version")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if found and isinstance(running, str) and found.group(1) != running:
+        return ("note: the record's header says plugin %s; this record_row.py is plugin %s"
+                % (found.group(1), running))
+    return None
+
+
+def light_note(lines):
+    """The open light range note for the record's lines, or None."""
+    tail = record_check.light_tail(lines)
+    if not tail:
+        return None
+    phases = [part for _, parts in tail for part in parts[0].split("+")]
+    return ("open light range: phases %s; the next reviewer dispatch carries Light-checked "
+            "since last full review:" % ", ".join(phases))
 
 
 def build_row(args, rounds, verdicts):
@@ -249,8 +348,10 @@ class Lock(object):
             pass
 
 
-def append(path, row, header, phase, outcome):
-    """('appended' | 'already recorded', row) and a note when a summary: line precedes it."""
+def append(path, row, header, phase, outcome, before=()):
+    """('appended' | 'already recorded', row, whether a summary: line precedes it, the record's
+    lines after the write); `before`: lines (the agents' `usage` lines) written with the row,
+    before it, in the same write."""
     with Lock(path):
         text = read_record(path)
         lines = text.splitlines()
@@ -263,15 +364,16 @@ def append(path, row, header, phase, outcome):
                 raise Refused("the record's first line is not its header")
             old = same_phase(lines, phase, outcome)
             if old:
-                return "already recorded", old, False
+                return "already recorded", old, False, lines
             chunk = "" if text.endswith("\n") else "\n"
-        data = (chunk + row + "\n").encode("utf-8")
+        data = (chunk + "".join(line + "\n" for line in before) + row + "\n").encode("utf-8")
         fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
         try:
             os.write(fd, data)
         finally:
             os.close(fd)
-        return "appended", row, any(line.startswith("summary:") for line in lines)
+        late = any(line.startswith("summary:") for line in lines)
+        return "appended", row, late, (text + data.decode("utf-8")).splitlines()
 
 
 def run_id_of(path, header):
@@ -304,10 +406,14 @@ def main(argv=None):
     ap.add_argument("--skipped", default="none")
     ap.add_argument("--fallback", default="none")
     ap.add_argument("--header", metavar="LINE", help="the record's header, if it has none yet")
-    ap.add_argument("--impl-agent", metavar="ID", help="an unknown impl context: this agent's "
-                    "`context at return` from its usage line in the record")
-    ap.add_argument("--review-agent", metavar="ID", help="the same for the last round's "
-                    "unknown review context")
+    ap.add_argument("--impl-agent", metavar="ID[=MODEL]", action="append", default=[],
+                    help="an implementer's agent id, one per implementer (repeatable); its "
+                         "`context at return` is the impl context")
+    ap.add_argument("--review-agent", metavar="ID[=MODEL]", action="append", default=[],
+                    help="a round's reviewer id, one per round (repeatable)")
+    ap.add_argument("--no-agents", metavar="WHY", help="no agent id held: why")
+    ap.add_argument("--session", metavar="SID", help="the session id (the run marker's name): "
+                    "write the agents' usage lines with the row")
     args = ap.parse_args(argv)
     try:
         if args.ledger == "-":
@@ -324,10 +430,18 @@ def main(argv=None):
             print("already recorded: %s" % old)
             return 0
         rounds, verdicts = verdicts_from(ledger_lines(pasted + args.line), run_id, args.outcome)
-        fill(args, recorded, rounds)
+        require_agents(args, rounds)
+        for agent in args.impl_agent + args.review_agent:
+            if not usage.NAME.fullmatch(agent_id(agent)):
+                raise Refused("no agent id: %r" % agent)
+        before, missing = [], []
+        if args.session and args.impl_agent + args.review_agent:
+            before, missing = usage_lines(args.session, args.impl_agent + args.review_agent)
+        said = fill(args, before if args.session else recorded, rounds)
         row = build_row(args, rounds, verdicts)
         validate(row, header)
-        status, line, late = append(args.record, row, header, args.phase, args.outcome)
+        status, line, late, after = append(args.record, row, header, args.phase, args.outcome,
+                                           before)
     except Refused as why:
         print("record_row.py: refused: %s" % why, file=sys.stderr)
         return 1
@@ -335,6 +449,14 @@ def main(argv=None):
         print("record_row.py: %s" % error, file=sys.stderr)
         return 3
     print("%s: %s" % (status, line))
+    notes = [said, version_note(header)] if status == "appended" else []
+    notes += ["note: no transcript of agent %s in session %s" % (name, args.session)
+              for name in missing]
+    if status == "appended" and verdicts[-1:] == ["PASS (light check)"]:
+        notes.append(light_note(after))
+    for note in notes:
+        if note:
+            print(note, file=sys.stderr)
     if late:
         print("note: a summary: line precedes this row; append a new summary: line",
               file=sys.stderr)

@@ -47,8 +47,10 @@ full review landed (carried forward to each later light check's comment); end = 
 just after the last one landed (you know both at landing, `--match-head-commit`). Keep `Light
 range: <base>..<end> (PRs #a, #b)` as one working-notes line. Every reviewer dispatch until a
 full review clears it carries `Light-checked since last full review: <base>..<end> (PRs #a, #b)`
-(`none` when there is no range), and reads `brief-light-range.md`. A reviewer's verdict you
-accept, its validation run, clears the range. A real defect it notes in the range (`light range:`
+(`none` when there is no range), and reads `brief-light-range.md`. In a manager run, the
+plugin's subagent hook refuses a dispatch that names `reviewer-brief.md` without that field. A
+reviewer's verdict you accept, its validation run, clears the range. A real defect it notes in the
+range (`light range:`
 note) becomes a fix phase, not a fix round of this PR. A required command that fails only by a
 change in the range (`fail, light range: <tests>`) counts so only when the same test also fails
 at `<end>` and the reviewer says so with that evidence: then it does not count against the
@@ -103,9 +105,10 @@ Never restore or remove anything on a tree that was dirty before the review.
 **Validation `not run`**: fix the cause (usually the checkout state), redo the pre-dispatch
 check, note both values again, and resume the **same** reviewer (SendMessage) with the candidate
 unchanged, to run only the missing validation and re-report the full verdict, only while it is
-small and warm by **Rotation**'s thresholds (`references/dispatch.md`; note its context size and
-return time as there). Larger or colder, or if it can't be resumed, dispatch a new reviewer
-(previous blockers by title, as in 4b). If the validation still can't run, block that landing and
+small and warm by **Rotation**'s thresholds (`references/dispatch.md`; the resume nudge reads
+its context size and return time from the transcript). Larger or colder, or if it can't be resumed,
+dispatch a new reviewer (previous blockers by title, as in 4b). If the validation still can't run,
+block that landing and
 record it as an unresolved risk.
 
 **No review**: redo the pre-dispatch check and dispatch one new reviewer; if that also fails, an
@@ -144,7 +147,9 @@ Check its verdict as in step 3. It lands nothing and gives those PRs no verdict 
 (each landed through its own gate). Its ledger line goes on the last light-checked PR, the next
 `<k>` there: `review-ledger <run-id> round <k>: <verdict> at <default head sha>; blockers: <B<n>
 titles | none>`, with one more line in the same comment, right after that round line (the order
-`scripts/record_row.py` relies on): `Run-end audit of <base>..<end> (PRs #a, #b); lands nothing.`
+`scripts/record_row.py` relies on): `Run-end audit of <base>..<end> (PRs #a, #b; phases <a>, <b>);
+lands nothing.` (the phases as in `Living plan`; `scripts/record_check.py` checks them at run
+close).
 A real defect it finds becomes a fix phase with its own PR and review. Run record:
 its `usage` line only (`references/run-record.md`).
 

@@ -24,7 +24,7 @@ then no resume. Each line, with ` | ` between its fields:
 
   usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h |
   output | context at return | warm resumes | cold resumes | seconds | large results |
-  bash 12k-30k
+  bash 12k-30k | compactions
 
 - agent: `orchestrator` or the subagent's id; role: `main`, or the subagent's type from its
   `.meta.json`; model: the last request's (and `!=MODEL`, above).
@@ -53,6 +53,9 @@ then no resume. Each line, with ` | ` between its fields:
 - large results, bash 12k-30k (since plugin 0.9.57; a line written before has neither): the
   tool results over 8,000 characters, all tools, and the Bash results of 12,000 to 30,000
   characters, counted as for the `large` line (below; the same code).
+- compactions (since plugin 0.9.59, the last field; a line written before has none): the
+  `compact_boundary` records in the line's window (with `--since`, from WHEN on). Above 0, the
+  `context at return` is the size after the last of them, never the size before it.
 
 With `--streaks`, each `usage` line is followed by one more (off by default):
 
@@ -368,7 +371,8 @@ ignored, with a warning on standard error. No session, path, name, command or co
   other command (a script, another program or git command) is `other`.
 - large read (since 0.9.58): Read calls without `offset` or `limit` whose result is over 8,000
   characters; re-reads: Reads (that did not fail) of lines an earlier one of the path read too
-  (either read whole, or their `offset`/`limit` ranges overlap), unchanged when no Edit,
+  (their ranges overlap: Read's default limit is 2000 lines, so a Read without `limit` covers
+  2000 lines from its `offset`, or from line 1), unchanged when no Edit,
   MultiEdit, Write or NotebookEdit call of the path came between, else after an edit; ranged
   parts: later Reads of the path that overlap no earlier one (a file read in parts). Paths are
   compared as hashes in memory, never printed.
@@ -385,9 +389,11 @@ ignored, with a warning on standard error. No session, path, name, command or co
 - gap cell, gap band, gap version (since 0.9.58): the gaps of MIN or more with no compaction,
   by length (`under 1h`, `1-2h`, `2-4h`, `4-8h`, `over 8h`; up to and including the top), ender
   (as on `gap` lines) and whether the session started the `manager` skill (a Skill call of
-  `manager` or `<plugin>:manager`, the `/manager` or `/<plugin>:manager` command, or the record
-  loading the skill; never `manager-retro`), each non-empty cell with its warm and cold resumes and
-  rewrite tokens; then per ender, by context band and by the Claude Code version of the record
+  `manager` or `<plugin>:manager`, the `/manager` or `/<plugin>:manager` command outside a
+  hand-back (a `user` record with `origin.kind` `peer`), or the `isMeta` record without an
+  `origin.kind` loading the skill; never `manager-retro`), each non-empty cell with its warm and
+  cold resumes and rewrite tokens; then per ender, by context band and by the Claude Code version of
+  the record
   that ended the gap (`version`; 2.1.332 fixed idle compaction for subscribers).
 - idle never resumed: main sessions whose last request ended over an hour before the scan with
   no prompt or tool result after it: every session left alone, so in a window of old sessions
@@ -427,7 +433,7 @@ import time
 
 COLUMNS = ("agent", "role", "model", "requests", "input", "cache read", "cache write 5m",
            "cache write 1h", "output", "context at return", "warm resumes", "cold resumes",
-           "seconds", "large results", "bash 12k-30k")
+           "seconds", "large results", "bash 12k-30k", "compactions")
 FIELDS = ("model", "requests", "input", "read", "write_5m", "write_1h", "output", "context",
           "warm", "cold", "seconds")
 GAP = 60  # seconds after the previous request's end from which the next one counts as a resume
@@ -479,7 +485,8 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
     request sent after an earlier one (`--gaps`): `start` (the earlier one's end), `seconds`,
     `context` (the earlier one's, as `context at return` counts it), `read`, `write_1h`,
     `write_5m`, `cold` (as for resumes) and `compacted` (a compaction in between). Without
-    `sidechains`, a record marked `isSidechain` (a subagent's, in an older main file) is skipped."""
+    `sidechains`, a record marked `isSidechain` (a subagent's, in an older main file) is skipped.
+    `compactions`: the timed compactions counted (with `since`, those at or after it)."""
     requests = {}  # message id -> [time of its first record, of its last, model, usage]
     models = set()  # every model a counted request ran on
     sent = []  # (time, whether a tool result) of the prompts and tool results
@@ -529,7 +536,10 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
         return None
     timed = start is not None
     total = dict.fromkeys(FIELDS, 0)
+    compacted.sort(key=lambda item: item[0])
+    marks = [at for at, _ in compacted]  # their times, for a bisect: no scan per request
     total.update(model=None, context=None, start=start, models=models, parsed=parsed,
+                 compactions=len(compacted),
                  seconds=int(end - start) if timed else None,
                  warm=0 if timed else None, cold=0 if timed else None)
     sent.sort(key=lambda item: item[0])
@@ -553,7 +563,9 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
             asked = bisect.bisect_right(times, first)  # what started it: the last before
             cause = sent[asked - 1] if asked else None
             gap = cause[0] - before[0] if cause else None
-            crossed = next((how for at, how in compacted if before[0] < at <= first), None)
+            after = bisect.bisect_right(marks, before[0])  # the first one after the earlier end
+            crossed = compacted[after][1] \
+                if after < len(marks) and marks[after] <= first else None
             if gap is not None and gap >= GAP and (waits or cause[1] != "tool-result") \
                     and crossed is None:
                 total["cold" if cached * 2 < before[1] else "warm"] += 1
@@ -1889,7 +1901,9 @@ LOADED = re.compile(r"Base directory for this skill: \S*[/\\]skills[/\\]manager[
 def starts_manager(record):
     """Whether a record starts the `manager` skill (never `manager-retro` or another one): a
     Skill call of `manager` or `<plugin>:manager`, the `/manager` or `/<plugin>:manager` command,
-    or the record that loads the skill ("Base directory for this skill: .../skills/manager")."""
+    outside a hand-back (`origin.kind` `peer`), or the `isMeta` record without an `origin.kind`
+    that loads the skill ("Base directory for this skill: .../skills/manager"): a hand-back or a
+    subagent's message quoting either is no start."""
     for use in blocks(record, "tool_use"):
         given = use.get("input")
         skill = given.get("skill") if isinstance(given, dict) else None
@@ -1899,8 +1913,13 @@ def starts_manager(record):
     message = record.get("message")
     if record.get("type") != "user" or not isinstance(message, dict):
         return False
+    origin = record.get("origin")
+    kind = origin.get("kind") if isinstance(origin, dict) else None
     said = text(message.get("content"))
-    return bool(COMMAND.search(said) or LOADED.search(said))
+    if kind != "peer" and COMMAND.search(said):
+        return True
+    return record.get("isMeta") is True and not isinstance(kind, str) \
+        and bool(LOADED.search(said))
 
 
 def scan(paths, since=None, sidechains=True):
@@ -2027,9 +2046,13 @@ def outputs(found):
     return kinds, reads
 
 
+READ_LIMIT = 2000  # the lines a Read call without a `limit` returns
+
+
 def span(given):
-    """The lines a Read call asks for: (first, last), None for whole (no `offset` or `limit`);
-    without a `limit` (or one that is no number) to the end, without an `offset` from line 1."""
+    """The lines a Read call asks for: (first, last), None for whole (no `offset` or `limit`:
+    lines 1 to READ_LIMIT); without a `limit` (or one that is no number) READ_LIMIT lines,
+    without an `offset` from line 1."""
     if "offset" not in given and "limit" not in given:
         return None
     first = given.get("offset")
@@ -2037,12 +2060,13 @@ def span(given):
     count = given.get("limit")
     if isinstance(count, int) and not isinstance(count, bool) and count > 0:
         return first, first + count - 1
-    return first, float("inf")
+    return first, first + READ_LIMIT - 1
 
 
 def overlap(one, two):
-    """Whether two `span`s share a line (a whole read shares every line)."""
-    return one is None or two is None or one[0] <= two[1] and two[0] <= one[1]
+    """Whether two `span`s share a line (a whole read: lines 1 to READ_LIMIT)."""
+    one, two = (part or (1, READ_LIMIT) for part in (one, two))
+    return one[0] <= two[1] and two[0] <= one[1]
 
 
 def large_line(agent, found):
@@ -2468,10 +2492,12 @@ def off(totals, expected):
 
 
 def render(agent, kind, totals, expected=(), big=None):
-    """A `usage` line; `big`: what `large` found for the agent (None: `unknown`), its last two
-    columns, the results over LARGE characters and the Bash results within BAND."""
+    """A `usage` line; `big`: what `large` found for the agent (None: `unknown`), the columns
+    before the last, the results over LARGE characters and the Bash results within BAND; then
+    `compactions` (from `totals`)."""
     values = [totals[key] if totals else None for key in FIELDS]
     values += [sum(v[0] for v in big[0].values()), big[1]] if big else [None, None]
+    values.append(totals["compactions"] if totals else None)
     model = tag(values[0]) + ("!=" + ",".join(map(tag, expected)) if off(totals, expected) else "")
     return " | ".join(["usage", tag(agent), tag(kind), model]
                       + ["unknown" if value is None else str(value) for value in values[1:]])

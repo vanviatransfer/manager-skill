@@ -267,6 +267,13 @@ run record's helper fills an `unknown` context from the same agent id's `usage` 
 (`--impl-agent`, `--review-agent`); `--review-agent` fills only the last review round's context,
 so earlier rounds still need `--review-context`.
 
+Since 0.9.59 `record_row.py --session <id>` writes the phase's `usage` lines itself, together
+with the row, and takes each context from them (a typed one is replaced, never summed across
+rounds); the agent ids are required (`--no-agents <reason>` otherwise). Each `usage` line ends
+with `compactions`. `record_check.py` flags trailing light-checked rows that no run-end audit
+line names (`open-light-range`), and in a manager run the subagent hook refuses a reviewer
+dispatch without the `Light-checked since last full review:` field.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

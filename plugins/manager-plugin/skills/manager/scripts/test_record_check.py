@@ -145,9 +145,9 @@ class RecordCheckTest(unittest.TestCase):
     def test_large_counts_in_usage_lines(self):
         """Plugin 0.9.57: `large results` and `bash 12k-30k` end the `usage` line; a record
         written before, its column line and its 14-field lines, still passes."""
-        self.assertEqual(record_check.COLUMNS[1].split(" | ")[-3:],
+        self.assertEqual(record_check.COLUMNS[1].split(" | ")[-4:-1],
                          ["seconds", "large results", "bash 12k-30k"])
-        old = GOOD.replace(record_check.COLUMNS[1], record_check.OLD_USAGE)
+        old = GOOD.replace(record_check.COLUMNS[1], record_check.USAGE_COLUMNS[2])
         for line in set(USAGE % (a, b) for a, b in (
                 ("a1b2", "manager-plugin:implementer"), ("c3d4", "manager-plugin:reviewer"),
                 ("orchestrator", "main"))):
@@ -162,10 +162,10 @@ class RecordCheckTest(unittest.TestCase):
                                 (USAGE % ("orchestrator", "main") + "\n").replace(bad, rule))
             self.assertEqual(self.rules(text), (1, ["integer"]), rule)
         fifteen = GOOD.replace(USAGE % ("c3d4", "manager-plugin:reviewer"),
-                               USAGE % ("c3d4", "manager-plugin:reviewer") + " | 0")
+                               USAGE % ("c3d4", "manager-plugin:reviewer") + " | 0 | 0")
         self.assertEqual(self.rules(fifteen), (1, ["free-text"]))
         usage = self.write("u.txt", "\n".join([
-            record_check.OLD_USAGE, record_check.COLUMNS[1], OLD % ("orchestrator", "main"),
+            record_check.USAGE_COLUMNS[2], record_check.COLUMNS[1], OLD % ("orchestrator", "main"),
             OLD % ("e5f6", "x"), USAGE % ("a1b2", "y")]) + "\n")
         code, out = self.run_check(self.write("r.md", GOOD), "--usage", usage)
         self.assertEqual((code, [line_no(line) for line in out]), (1, ["4"]))
@@ -224,7 +224,7 @@ class RecordCheckTest(unittest.TestCase):
         record = GOOD.replace(USAGE % ("orchestrator", "main"),
                               light + "\n" + USAGE % ("orchestrator", "main"))
         self.assertIn(light, record)
-        self.assertEqual(self.rules(record), (0, []))
+        self.assertEqual(self.rules(record, "--open-range", "0123abc..89abcdef"), (0, []))
         with open(os.path.join(REFS, "run-record.md"), encoding="utf-8") as fh:
             rules = " ".join(fh.read().split())
         self.assertIn("gets rounds `0`, verdicts `PASS (light check)`, review context `0` and "
@@ -332,6 +332,78 @@ class RecordCheckTest(unittest.TestCase):
             with open(os.path.join(HERE, name), encoding="utf-8") as fh:
                 for number, line in enumerate(fh, 1):
                     self.assertLessEqual(len(line.rstrip("\n")), 100, "%s:%d" % (name, number))
+
+
+    def test_compactions_column(self):
+        """0.9.59: `compactions` ends the `usage` line; 17-, 16- and 14-field lines and the
+        three column lines pass, in one record too."""
+        self.assertEqual(record_check.COLUMNS[1].split(" | ")[-2:],
+                         ["bash 12k-30k", "compactions"])
+        self.assertEqual(record_check.USAGE_FIELDS, (17, 16, 14))
+        self.assertEqual([len(c.split(" | ")) for c in record_check.USAGE_COLUMNS], [17, 16, 14])
+        new = USAGE + " | 3"
+        mixed = GOOD.replace(USAGE % ("a1b2", "manager-plugin:implementer"),
+                             new % ("a1b2", "manager-plugin:implementer"))
+        mixed = mixed.replace(USAGE % ("c3d4", "manager-plugin:reviewer"),
+                              OLD % ("c3d4", "manager-plugin:reviewer"))
+        self.assertEqual(self.rules(mixed), (0, []))
+        for column in record_check.USAGE_COLUMNS:
+            self.assertEqual(self.rules(mixed.replace(record_check.COLUMNS[1], column)), (0, []))
+        self.assertEqual(self.rules(mixed.replace(record_check.COLUMNS[1] + "\n", "")),
+                         (1, ["columns"]))
+        self.assertEqual(self.rules(mixed.replace(" | 1 | 3\n", " | 1 | x\n")), (1, ["integer"]))
+
+    def light_record(self, *rows):
+        return GOOD.replace(USAGE % ("orchestrator", "main"),
+                            "\n".join(rows + (USAGE % ("orchestrator", "main"),)))
+
+    def light_rules(self, record, *ledger):
+        args = ("--ledger", self.write("l.txt", "\n".join(ledger) + "\n")) if ledger else ()
+        return self.rules(record, *args)
+
+    def test_open_light_range(self):
+        """0.9.59: landed light rows at the record's end need a run-end audit naming them."""
+        light = "%s | standard | sonnet/none | 0 | 40000 | 0 | PASS (light check) | none | none " \
+                "| none"
+        reviewed = "5 | standard | sonnet/opus | 1 | 1 | 2 | PASS | none | none | none"
+        audit = ("review-ledger R2026-01-01-0900 round 2: PASS at 89abcdef; blockers: none",
+                 "Run-end audit of 0123abc..89abcdef (PRs #3, #4; phases 3, 4a, 4b); lands "
+                 "nothing.")
+        record = self.light_record(light % "3", light % "4a+4b")
+        self.assertEqual(self.light_rules(record), (1, ["open-light-range"]))
+        code, out = self.run_check(self.write("r.md", record))
+        self.assertIn("phases 3, 4a, 4b", out[0])
+        self.assertEqual(line_no(out[0]), "8")
+        self.assertEqual(self.light_rules(record, *audit), (0, []))
+        # in one ledger line, with Markdown signs
+        self.assertEqual(self.light_rules(record, "> **" + audit[0] + " " + audit[1] + "**"),
+                         (0, []))
+        other = audit[1].replace("phases 3, 4a, 4b", "phases 3, 4a")
+        self.assertEqual(self.light_rules(record, audit[0], other), (1, ["open-light-range"]))
+        old = audit[1].replace("; phases 3, 4a, 4b", "")
+        self.assertEqual(self.light_rules(record, audit[0], old), (1, ["open-light-range"]))
+        unrun = audit[0].replace("PASS at", "PASS (validation not run) at")
+        self.assertEqual(self.light_rules(record, unrun, audit[1]), (1, ["open-light-range"]))
+        foreign = audit[0].replace("R2026-01-01-0900", "R2025-01-01-0900")
+        self.assertEqual(self.light_rules(record, foreign, audit[1]), (1, ["open-light-range"]))
+        # a reviewed row after them closes the range; a light row after it opens a new one
+        self.assertEqual(self.light_rules(self.light_record(light % "3", reviewed)), (0, []))
+        self.assertEqual(self.light_rules(self.light_record(light % "3", reviewed, light % "6"),
+                                          *audit), (1, ["open-light-range"]))
+        blocked = "7 | standard | sonnet/opus | 0 | 1 | unknown | blocked | none | none | none"
+        self.assertEqual(self.light_rules(self.light_record(light % "3", blocked)),
+                         (1, ["open-light-range"]))
+        # the owner ended the run with the range open
+        self.assertEqual(self.rules(record, "--open-range", "0123abc..89abcdef"), (0, []))
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            record_check.main([self.write("r.md", record), "--open-range", "0123abc"])
+        with open(os.path.join(REFS, "review-round.md"), encoding="utf-8") as fh:
+            rules = " ".join(fh.read().split())
+        self.assertIn("`Run-end audit of <base>..<end> (PRs #a, #b; phases <a>, <b>); lands "
+                      "nothing.`", rules)
+        with open(os.path.join(REFS, "final-report.md"), encoding="utf-8") as fh:
+            final = " ".join(fh.read().split())
+        self.assertIn("`--open-range <base>..<end>`", final)
 
 
 if __name__ == "__main__":

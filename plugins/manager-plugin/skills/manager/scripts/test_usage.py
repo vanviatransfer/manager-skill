@@ -22,26 +22,26 @@ import usage  # noqa: E402
 
 SCRIPT = os.path.join(HERE, "usage.py")
 SESSION = "0f3c9a1e-5b7d-4c2a-9e1f-0123456789ab"
-UNKNOWN = " | unknown" * 13
+UNKNOWN = " | unknown" * 14
 QUIET = " | 0" * 8  # a `waits` line with nothing to count
 
 # What the fixture below adds up to, by hand.
 ORCHESTRATOR = "usage | orchestrator | main | model-c | 4 | 10 | 47000 | 400 | 35500 | 650 | " \
-               "21352 | 1 | 1 | 5020 | 0 | 0"
+               "21352 | 1 | 1 | 5020 | 0 | 0 | 0"
 REVIEWER = "usage | b2 | manager-plugin:reviewer | model-b | 2 | 5 | 7000 | 7500 | 0 | 1100 | " \
-           "8402 | 0 | 0 | 92 | 0 | 0"
+           "8402 | 0 | 0 | 92 | 0 | 0 | 0"
 IMPLEMENTER = "usage | a1 | manager-plugin:implementer | model-a | 7 | 17 | 29250 | 24600 | 0 | " \
-              "5680 | 3092 | 1 | 1 | 900 | 0 | 0"
+              "5680 | 3092 | 1 | 1 | 900 | 0 | 0 | 1"
 UNTIMED = "usage | c3 | unknown | model-a | 1 | 5 | 0 | 800 | 0 | 20 | 825 | unknown | unknown | " \
-          "unknown | 0 | 0"
+          "unknown | 0 | 0 | 0"
 
 
 # The bounded lines (`--since`) of the same fixture, from the fixture's second 400 and 1700.
 RUN = "usage | orchestrator | main | model-c | 3 | 6 | 47000 | 400 | 15500 | 350 | 21352 | 0 | " \
-      "1 | 4620 | 0 | 0"
+      "1 | 4620 | 0 | 0 | 0"
 ROUND = "usage | a1 | manager-plugin:implementer | model-a | 4 | 10 | 10950 | 15100 | 0 | 5130 | " \
-        "3092 | 0 | 0 | 200 | 0 | 0"
-NOTHING = " | unknown | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | unknown | unknown | 0 | 0"
+        "3092 | 0 | 0 | 200 | 0 | 0 | 1"
+NOTHING = " | unknown | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | unknown | unknown | 0 | 0 | 0"
 
 
 def stamp(seconds):
@@ -250,11 +250,11 @@ class UsageTest(Fixture):
             fh.write(b"\xff\xfe not utf-8 \x00\n")
         self.assertEqual(lines(SESSION, "e5"), [
             "usage | e5 | unknown | model_a_b | 2 | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | "
-            "unknown | 0 | 0"])
+            "unknown | 0 | 0 | 0"])
         self.agent(self.new, "f6", ["not a type"], ())
         self.assertEqual(lines(SESSION, "f6"), [
             "usage | f6 | unknown | unknown | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | unknown"
-            " | unknown | 0 | 0"])
+            " | unknown | 0 | 0 | 0"])
 
     def test_the_default_config_folder_is_dot_claude_at_home(self):
         home = os.path.join(self.tmp, "home")
@@ -319,7 +319,7 @@ class SinceTest(Fixture):
             self.assertEqual(lines(*args), [ROUND], args)
         self.assertEqual(lines(SESSION, "--since", marker), [
             "usage | orchestrator | main | model-c | 2 | 4 | 27000 | 300 | 15000 | 250 | 21352 | "
-            "0 | 0 | 20 | 0 | 0", ROUND, "usage | b2 | manager-plugin:reviewer" + NOTHING,
+            "0 | 0 | 20 | 0 | 0 | 0", ROUND, "usage | b2 | manager-plugin:reviewer" + NOTHING,
             "usage | c3 | unknown" + NOTHING])
 
     def test_a_record_without_a_time_is_not_counted(self):
@@ -455,9 +455,9 @@ class ResumeTest(Fixture):
         self.write(self.new, "tool-waits.jsonl", groups)
         counted = " | model-a | 4 | 0 | 20010 | 20050 | 0 | 40 | 10040 | "
         self.assertEqual(lines(SESSION, "g7"), [
-            "usage | g7 | manager-plugin:implementer" + counted + "1 | 0 | 2005 | 0 | 0"])
+            "usage | g7 | manager-plugin:implementer" + counted + "1 | 0 | 2005 | 0 | 0 | 0"])
         self.assertEqual(lines("tool-waits", "orchestrator"), [
-            "usage | orchestrator | main" + counted + "2 | 1 | 2005 | 0 | 0"])
+            "usage | orchestrator | main" + counted + "2 | 1 | 2005 | 0 | 0 | 0"])
 
     def test_the_gap_runs_from_the_previous_requests_last_record_to_what_started_this_one(self):
         first = other(0) + request(5, "p1", 0, 0, 10000, 10, blocks=3)  # its last record: at 7 s
@@ -1260,8 +1260,8 @@ class MeasureTest(Fixture):
                                           reply(2, "t1", "OK")))
         self.assertEqual(lines(SESSION), [ORCHESTRATOR,
                                           "usage | m1 | unknown | model-a | 1 | 100 | 0 | 0 | "
-                                          "0 | 10 | 110 | 0 | 0 | 2 | 0 | 0", REVIEWER, IMPLEMENTER,
-                                          UNTIMED])
+                                          "0 | 10 | 110 | 0 | 0 | 2 | 0 | 0 | 0", REVIEWER,
+                                          IMPLEMENTER, UNTIMED])
         env = dict(os.environ, CLAUDE_CONFIG_DIR=self.config)
         p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, SESSION, "a1", "--prefix",
                             "--after-green"], capture_output=True, env=env, cwd=self.tmp)
@@ -2044,7 +2044,7 @@ class Release0956Test(Fixture):
         self.assertEqual(self.gaps("--gaps", "99999"), [summary])
         self.assertEqual(self.gaps(), [])
         # The same warm/cold and compaction logic as the resumes: the compaction's is no resume.
-        self.assertTrue(lines("gap-session")[0].endswith(" | 2 | 1 | 20005 | 0 | 0"))
+        self.assertTrue(lines("gap-session")[0].endswith(" | 2 | 1 | 20005 | 0 | 0 | 1"))
 
     def test_what_cannot_be_read_is_unknown(self):
         summary = ("gaps over 3600 | under 40000 unknown | 40000-100000 unknown | "
@@ -2098,26 +2098,26 @@ class Release0957Test(Fixture):
             bash(30, "b3", "c", "x" * 30001), bash(40, "b4", "d", "x" * 11999),
             bash(50, "b5", "e", "x" * 20000)))
         found = lines(SESSION, "k1", "k3=model-a")
-        self.assertEqual([line.split(" | ")[-3:] for line in found],
+        self.assertEqual([line.split(" | ")[-4:-1] for line in found],
                          [["3", "4", "1"], ["41", "5", "3"]])
-        self.assertEqual(usage.COLUMNS[-2:], ("large results", "bash 12k-30k"))
+        self.assertEqual(usage.COLUMNS[-3:-1], ("large results", "bash 12k-30k"))
         # the orchestrator's line too, bounded by --since like the rest
         self.write(self.old, SESSION + ".jsonl", main_side(
             other(0), ask(10, "o1", 100, 10, ("ob", "Bash", {"command": "make"})),
             reply(20, "ob", "x" * 13000), ask(30, "o2", 100, 10),
             ask(40, "o3", 100, 10, ("oc", "Bash", {"command": "make"})),
             reply(50, "oc", "x" * 8500), ask(60, "o4", 100, 10)))
-        self.assertTrue(lines(SESSION, "orchestrator")[0].endswith(" | 2 | 1"))
+        self.assertTrue(lines(SESSION, "orchestrator")[0].endswith(" | 2 | 1 | 0"))
         self.assertTrue(lines(SESSION, "orchestrator", "--since", stamp(35))[0]
-                        .endswith(" | 1 | 0"))
+                        .endswith(" | 1 | 0 | 0"))
 
     def test_the_same_count_as_the_large_line(self):
         with mock.patch.object(usage, "large", return_value=({"X": [7, 99], "Y": [2, 9]}, 3)):
-            self.assertTrue(lines(SESSION, "a1")[0].endswith(" | 900 | 9 | 3"))
+            self.assertTrue(lines(SESSION, "a1")[0].endswith(" | 900 | 9 | 3 | 1"))
             self.assertIn("large | a1 | 9 | 108 | X:7:99,Y:2:9 | 3",
                           lines(SESSION, "a1", "--tools"))
         with mock.patch.object(usage, "large", return_value=None):
-            self.assertTrue(lines(SESSION, "a1")[0].endswith(" | 900 | unknown | unknown"))
+            self.assertTrue(lines(SESSION, "a1")[0].endswith(" | 900 | unknown | unknown | 1"))
 
     def all_sessions(self, *args):
         config = os.path.join(self.tmp, "all")
@@ -2418,7 +2418,7 @@ class Release0958Test(Fixture):
         self.assertEqual([usage.span(g) for g in ({}, {"offset": 5}, {"limit": 3},
                                                   {"offset": 5, "limit": 3},
                                                   {"offset": "x", "limit": True})],
-                         [None, (5, float("inf")), (1, 3), (5, 7), (1, float("inf"))])
+                         [None, (5, 2004), (1, 3), (5, 7), (1, 2000)])
         self.assertEqual([usage.overlap(a, b) for a, b in (
             (None, (1, 2)), ((1, 2), None), ((1, 2), (3, 4)), ((1, 3), (3, 4)),
             ((5, 9), (1, 4)), ((5, 9), (1, 5)))], [True, True, False, True, False, True])
@@ -2499,6 +2499,72 @@ class Release0958Test(Fixture):
                       "bash 12000-30000 0", found)
         self.assertEqual(err.getvalue().splitlines(), ["usage.py: --all ignores --streaks",
                                                        "usage.py: --all ignores --tools"])
+
+
+class Release0959Test(Fixture):
+    """Plugin 0.9.59: the `compactions` column; the manager-run detection's sources; Read's
+    default limit in `overlap`; the boundaries of `tally` and of a compaction between requests."""
+
+    def test_compactions_column_counts_the_window(self):
+        def boundary(at):
+            return other(at, kind="system", subtype="compact_boundary")
+        self.agent(self.new, "k9", "manager-plugin:implementer", (
+            other(0), request(5, "p1", 0, 0, 1000, 10), boundary(100), other(101),
+            request(105, "p2", 0, 0, 900, 10), boundary(200), other(201),
+            request(205, "p3", 0, 0, 800, 10), boundary(300), other(301),
+            request(305, "p4", 0, 0, 700, 10)))
+        self.assertEqual(usage.COLUMNS[-1], "compactions")
+        self.assertEqual(lines(SESSION, "k9")[0].split(" | ")[-1], "3")
+        self.assertEqual(lines(SESSION, "k9")[0].split(" | ")[10], "710")
+        self.assertEqual(lines(SESSION, "k9", "--since", stamp(150))[0].split(" | ")[-1], "2")
+        self.assertEqual(lines(SESSION, "k9", "--since", stamp(350))[0].split(" | ")[-1], "0")
+        self.assertEqual(lines("no-such-session", "k9")[0].split(" | ")[-1], "unknown")
+
+    def test_manager_detection_needs_its_own_record(self):
+        load = "Base directory for this skill: /x/skills/manager\n\n#"
+        command = "<command-name>/manager</command-name>"
+
+        def user(said, **fields):
+            return dict({"type": "user", "message": {"content": [
+                {"type": "text", "text": said}]}}, **fields)
+        for record, started in (
+                (user(load, isMeta=True), True),
+                (user(load), False),  # a prompt that pastes the line
+                (user(load, isMeta=True, origin={"kind": "peer"}), False),  # a hand-back
+                (user(load, isMeta=True, origin={"kind": "coordinator"}), False),
+                (user(command), True), (user(command, origin={"kind": "human"}), True),
+                (user(command, isMeta=True, origin={"kind": "peer"}), False),
+                (user(command, origin={"kind": "peer"}), False)):
+            self.assertEqual(usage.starts_manager(record), started, record)
+
+    def test_read_default_limit_in_overlap(self):
+        self.assertEqual([usage.overlap(a, b) for a, b in (
+            (None, (2000, 2100)), (None, (2001, 2100)), ((2001, 2100), None), (None, None))],
+            [True, False, False, True])
+        self.assertEqual(usage.span({"offset": 10}), (10, 2009))
+        self.assertFalse(usage.overlap(usage.span({"offset": 10}), (2010, 2020)))
+        self.assertTrue(usage.overlap(usage.span({"offset": 10}), (2009, 2020)))
+
+    def test_tally_counts_only_gaps_over_an_hour(self):
+        def gap(seconds):
+            return {"seconds": seconds, "compacted": False, "trigger": None, "context": 1000,
+                    "cold": True, "write_1h": 0, "write_5m": 7}
+        over, _ = usage.tally([gap(usage.HOUR), gap(usage.HOUR + 1), gap(usage.HOUR - 1)])
+        self.assertEqual(over["under 40000"], [1, 0, 1, 7])
+
+    def test_a_compaction_at_the_request_counts_and_at_the_earlier_end_does_not(self):
+        def gaps(at):
+            path = self.write(self.tmp, "edge.jsonl", (
+                other(0), request(5, "p1", 0, 0, 1000, 10),
+                other(at, kind="system", subtype="compact_boundary"),
+                other(100), request(100, "p2", 0, 0, 900, 10)))
+            found = []
+            usage.read([path], gaps=found)
+            return [g["compacted"] for g in found]
+        self.assertEqual(gaps(100), [True])  # at the request's first record: in between
+        self.assertEqual(gaps(99), [True])
+        self.assertEqual(gaps(5), [False])  # at the earlier request's end: not after it
+        self.assertEqual(gaps(101), [False])
 
 
 if __name__ == "__main__":
