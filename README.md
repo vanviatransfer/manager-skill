@@ -336,7 +336,8 @@ items you approve. A new run's working notes keep the earlier `Owner standing:` 
 
 Since 0.9.69 a new session started from a `/session-handoff` file the owner's own first message
 names takes that file's verbatim owner quotes as the owner's words (a handed-over merge approval
-only for the same PR at the same reviewed SHA, which the notes line now records), copies its
+only for the same PR at the same reviewed SHA, which the notes line now records; a line
+without a SHA does not hold), copies its
 standing, strategy and merge-approval lines into its notes and skips session checks it records as
 settled. The handoff asks for the restart only after the safe point, a hard-to-reverse decision
 shows no recommended pick and a bare `evet` does not answer it, and the living plan lands before it

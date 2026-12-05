@@ -3944,6 +3944,8 @@ Adopted:
   session-handoff copies the notes lines verbatim, so it is unchanged); the batch template's
   "Evet" line excludes hard-to-reverse items; the README names the audit reviewer's full scope;
   the restart-order test now fails if the restart comes before the safe point.
+- Review round 2: **Authority** reads "file they name" (only the owner's own words name it;
+  17,599 → 17,600 characters); `landing.md`: an approval line without a SHA does not hold.
 
 Later:
 - 15. The restart wording (quit the app, reopen, `devam`) fits the desktop app only: the CLI needs
