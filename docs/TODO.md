@@ -3703,12 +3703,13 @@ Adopted (characters before → after):
 - code-map `SKILL.md` (7,957 → 7,972): "In the manager" read as if the yes / not this time /
   never question always comes; `code-map-check.md` asks it only with no vault. It now says
   "with no vault".
-- self-training-skills `SKILL.md` (12,447 → 12,597): Train step 7 fetches and branches from the
+- self-training-skills `SKILL.md` (12,447 → 12,605): Train step 7 fetches and branches from the
   default branch, whose newer head may already hold some resolved records rows; appending all of
-  them would duplicate rows. Step 7 now skips a resolved row whose `phase <id>`'s latest row on
-  the branch is not `pending-review` (matched by phase, not by note; the latest row, as `stats`
-  reads it, so a reused phase id with an old verdict still gets its new one), and the no-change
-  branch appends the same filtered rows.
+  them would duplicate rows. Step 7 now skips a resolved row whose `phase <id>` has a latest row
+  other than `pending-review` on the branch (matched by phase, not by note; the latest row, as
+  `stats` reads it, so a reused phase id with an old verdict still gets its new one; a phase with
+  no row on the branch, its pending row on an unmerged branch, is still appended), and the
+  no-change branch appends the same filtered rows.
   Order: 6 proposes and ends the turn; 7 checks the checkout, stays on a designated branch or
   fetches and branches, skips rows for phases whose latest row there is resolved, then applies the
   owner's choices, `check` and `build`; 8 lands through a reviewed PR.
@@ -3720,5 +3721,6 @@ Adopted (characters before → after):
   the default branch head: on a designated branch behind the default branch, the `Verified`
   commit must be one on that branch.
 - Rejected: cutting `run-record.md`'s "Retro switch" paragraph (pinned in `test_retro.py`).
-- Tests: `Release0964Test` pins the calls, code-map, Train, retro and Refresh wording;
-  `Release0962Test`'s step-7 order pin now includes the dedupe sentence.
+- Tests: `Release0964Test` pins the calls, code-map, Train, retro and Refresh wording and
+  `search-nudge.md`'s pointer to its switch ("Its switch: **Off** below.", "**Off** (both
+  branches)"); `Release0962Test`'s step-7 order pin now includes the dedupe sentence.
