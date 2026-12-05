@@ -179,7 +179,7 @@ class RetroTextTest(unittest.TestCase):
         self.assertEqual(skill.count(command), 1)
         self.assertIn("again after a compaction, read `references/establish-state.md`: the "
                       "detail of items 1, 3 and 5", step)
-        section = skill[skill.index("## Run record"):skill.index("## Stop conditions")]
+        section = skill[skill.index("## Run record"):]
         self.assertRegex(section, r"Step 0's retro switch prints `on …` → [^.]*read "
                                   r"`references/run-record\.md` before its first write")
         self.assertIn("no record and no `usage.py`", section)

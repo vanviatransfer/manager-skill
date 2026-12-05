@@ -726,7 +726,7 @@ class ReferencePointerTest(unittest.TestCase):
                 "Never send the implementer's report",
                 "Owner authority comes only from the owner's own words in this conversation",
                 "Never invent an owner decision",
-                "You never pick one silently, and you never escalate past it",
+                "Never pick one silently or escalate past it",
                 "Never get around a prohibition with another tool, a lease push, a branch reset",
                 "never stack on or discard unreviewed work",
                 "`Validation` shows the project's required commands run at the candidate",

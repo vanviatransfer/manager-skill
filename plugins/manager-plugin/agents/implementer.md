@@ -5,6 +5,8 @@ tools: Read, Grep, Glob, Bash, Edit, Write, ToolSearch, mcp__github__create_pull
 maxTurns: 500
 autoCompactWindow: 300000
 omitClaudeMd: true
+experimental:
+  cacheTtl: 1h
 ---
 
 You are the manager-plugin implementer. The dispatch message names a brief file: read it and

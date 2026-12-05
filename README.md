@@ -317,6 +317,14 @@ living plan lands before the manager takes over, and the plan check's other warn
 Since 0.9.66 the `session-handoff` skill hands a session over to a new one: plugins updated, a safe
 point, a handoff file given as an attachment, and a new-session prompt in a fence.
 
+Since 0.9.67 owner decisions carry the strongest case for the other option (a hard-to-reverse one
+asks your view first), a vague destructive instruction becomes an exact action list you approve,
+standing chat instructions are kept verbatim in the working notes, the living plan asks for known
+traps, auto mode never replaces an owner question, reviews show evidence per acceptance criterion,
+and the worker and implementer ask for a one-hour cache, which the resume nudge and **Rotation**
+follow. The manager skill's **Stop conditions** now come before its **Run record**, the last
+section.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -375,18 +383,23 @@ against run records, not measurements):
 - **Short reviewer return (0.9.56):** the reviewer writes its full review to a file under
   `~/.claude/manager-runs/notes/` named by run, phase, round and SHA (the manager keeps the path in
   its notes) and returns only the verdict, both SHAs, each validation command with its exit code,
-  `Checkout untouched`, a one-line `Not checked`, the blocker titles and the path. A fix round
+  `Checkout untouched`, a one-line `Not checked`, the blocker titles and the path. Since 0.9.67
+  the full review lists each acceptance criterion `met` / `not met` with its evidence (file:line,
+  test name, or a command and its output line); one it could not check goes under `Not checked`,
+  never silently met, and `Blockers: none` is a normal result. A fix round
   reads the full blockers from the file; a later reviewer gets the titles only and never opens
   another review file. A manual review answers the same way unless its dispatch names its own
   answer form; when the write fails the reviewer returns the full review. The file is written
   with a quoted heredoc (`<<'EOF'`), so nothing in the review expands.
 - **Rotation:** `subagent_tokens`, the figure the Agent tool reports, is an agent's context size
-  at its last request, not cumulative usage. A subagent's prompt cache lasts 5 minutes by default,
-  so resuming an implementer later than that re-writes its whole context at 1.25 times the input
-  price, while a fresh one pays only its start. At a round boundary the next round therefore goes
-  to a fresh implementer when the current one's context is about 150k or more, or above about 100k
-  with its last return more than 5 minutes old. The fresh one gets the PR, the blockers and the
-  SHAs in its dispatch, never a transcript; while the cache is still warm the old one first writes
+  at its last request, not cumulative usage. A subagent's prompt cache lasts 5 minutes by default
+  (1 hour for the worker and implementer since 0.9.67, when Claude Code honours it), so resuming an
+  implementer later than that re-writes its whole context, while a fresh one pays only its start.
+  At a round boundary the next round therefore goes to a fresh implementer when the current one's
+  context is about 150k or more, or above about 100k with its last return older than that cache
+  lifetime (1 hour only when its last request wrote a 1-hour cache). The fresh one gets the PR,
+  the blockers and the SHAs in its dispatch, never a transcript; while the cache is still warm the
+  old one first writes
   a short `Handoff:` note (branch, candidate SHA, blockers fixed and open, next step). Round
   counts no longer trigger it. The numbers behind the two thresholds are in `docs/TODO.md`
   (item 11).
@@ -498,8 +511,9 @@ against run records, not measurements):
   state; what is in flight (the run's id and model strategy, owner answers not yet in the plan,
   the current phase's PR and SHAs) is a few working-notes lines, kept in one file per session
   outside every repository (`~/.claude/manager-runs/notes/<session id>.md`) and changed a line at
-  a time, never printed whole in the conversation. During a run, one hook tells a compaction's
-  summary that the notes are in that file, a second prints the file after the compaction and
+  a time (a standing instruction you give in chat is one verbatim line there), never printed
+  whole in the conversation. During a run, one hook tells a compaction's summary that the notes are
+  in that file, a second prints the file after the compaction and
   tells the session to re-read the skill and the references whose triggers apply, and a third
   watches the orchestrator's own context: when it grows 100,000 tokens past its own start (its
   first dispatch since the last compaction, or since the run started) the manager, at the next
@@ -552,9 +566,13 @@ Everything else in a project's rules still wins, and the manager talks to you in
 
 Phases are scheduled by their declared dependencies: an owner decision or a stuck phase blocks only
 what depends on it, and everything else keeps running; the open decisions are asked as a batch at
-the end, each with a recommendation (one that depends on another open decision waits for a later
-round), and a bare `evet` (yes) accepts every recommendation. Every subagent report and verdict is
-checked against `git`/GitHub facts (PR head, ancestry, changed files, reviewed SHA) before anything
+the end, each with a recommendation and one line giving the strongest case for the other option (a
+hard-to-reverse one asks your own view first; one that depends on another open decision
+waits for a later round), and a bare `evet` (yes) accepts every recommendation. A vague destructive
+instruction ("clean up", "delete", "close") first becomes an exact action list for your approval,
+one approval per listed action; auto mode never replaces a question the manager asks you. Every
+subagent report and verdict is checked against `git`/GitHub facts (PR head, ancestry, changed files,
+reviewed SHA) before anything
 lands. Owner answers are recorded in the plan with
 their exact words and unblock dependent phases, so they are never asked twice. Fix rounds have
 brakes, and state lives in the living plan, `git` and GitHub (plus one review-ledger comment per
@@ -676,12 +694,15 @@ reviewer's independence. The rules block in `AGENTS.md`/`CLAUDE.md` keeps naming
 path: a plugin path is machine- and version-specific.
 
 **Resume nudge** (`PreToolUse` on SendMessage; `hooks/manager-resume-nudge.sh` with
-`skills/manager/scripts/resume_nudge.py`; every session, not only manager runs). A subagent writes
-only the 5-minute prompt cache, so a message that resumes one after its turn ended can re-write its
-whole context. When the message's target agent (`tool_input.to`, else `recipient`) has ended its
-turn (its last request calls SubagentHandback or stopped for a reason other than a tool call) and
-that request held 150,000 tokens or more, or more than 100,000 with the return over 5 minutes old or
-untimed (the manager's **Rotation** numbers), the hook blocks the message once per return of that
+`skills/manager/scripts/resume_nudge.py`; every session, not only manager runs). A subagent's
+prompt cache lasts 5 minutes, or 1 hour where its agent file asks for it and Claude Code honours
+that, so a message that resumes one after its turn ended can re-write its whole context. When
+the message's target agent (`tool_input.to`, else `recipient`) has ended its turn (its last request
+calls SubagentHandback or stopped for a reason other than a tool call) and
+that request held 150,000 tokens or more, or more than 100,000 with the return older than its cache
+lifetime or untimed (3,600 s when that request wrote a 1-hour cache, its usage's
+`cache_creation.ephemeral_1h_input_tokens` above 0, else 300 s; the manager's **Rotation**
+numbers), the hook blocks the message once per return of that
 target (its last request's message id; exit 2, one line: the target's context and age, that a resume
 re-writes its cache, and to prefer a fresh agent with a brief file or handoff note); sending the
 same message again goes through. A message that starts with `Handoff:` (the Rotation rule's request
@@ -890,7 +911,8 @@ First, make a plan:
 > Use the living-plan skill to make a living plan for <what you want to build>.
 
 It reads the repo, asks you its questions in batches (a question that depends on another open one
-waits for a later round; a bare yes confirms its guesses), writes `docs/LIVING_PLAN.md` (or wherever
+waits for a later round; a bare yes confirms its guesses; the first batch always asks for a trap,
+constraint or known failure mode you already know of), writes `docs/LIVING_PLAN.md` (or wherever
 your project keeps plans) and shows you a summary to approve. Then run it:
 
 > Use the manager skill to run the remaining phases of the living plan.
@@ -933,12 +955,17 @@ Three habits keep the main session's own cost down:
   and the desktop app (on your machine or over SSH), not for cloud sessions: where it doesn't
   run, the `/compact` line above is still the way. What is documented, read in the source or
   only inferred here: `docs/TODO.md`, item 13.
-- Cache lifetimes, your choice (0.9.56; the plugin's agents set none): keep the orchestrator's
+- Cache lifetimes (0.9.56; 0.9.67 for the worker and implementer): keep the orchestrator's
   cache at one hour. A subscription gives it; on usage credits or an API key set `"promptCacheTtl":
-  "1h"` in `~/.claude/settings.json`. Subagents keep 5 minutes unless you opt in with
-  `"subagentPromptCacheTtl": "1h"`; that pays only for a subagent idle 5 to 60 minutes and then
-  resumed, since a one-hour cache write costs twice the input price (a 5-minute one 1.25 times;
-  a cache read 0.1 times). No lifetime goes beyond one hour.
+  "1h"` in `~/.claude/settings.json`. Since 0.9.67 the plugin's worker and implementer ask for a
+  one-hour cache in their frontmatter (`experimental: cacheTtl: 1h`, Claude Code 2.1.248 or
+  later), since a resumed one after a 4-5 minute review re-wrote 60-95k of context at 5 minutes;
+  the reviewer, researcher and fallback keep 5 minutes. `"subagentPromptCacheTtl"` (or
+  `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`) overrides the agents' setting and
+  `FORCE_PROMPT_CACHING_5M` overrides everything; the hour is ignored while a subscription draws
+  on usage credits. A one-hour cache write costs twice the input price (a 5-minute one 1.25
+  times; a cache read 0.1 times), so it pays only for an agent idle 5 to 60 minutes and then
+  resumed. No lifetime goes beyond one hour.
   Idle compaction (above: `idleCompaction`, `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`, default
   200,000 tokens) fires about 54 minutes after the main session's last request.
 - During a run, once the orchestrator's context has grown 100,000 tokens past its start (its

@@ -120,6 +120,38 @@ class ThresholdTest(Base):
         self.agent([record])
         self.assertIn("at an unknown time", self.line(self.data()))
 
+    def test_a_one_hour_cache_write_moves_the_cold_age_to_an_hour(self):
+        """0.9.67: worker and implementer ask for the 1-hour cache; its last request's split
+        shows whether it was written, so the cold age follows it."""
+        record = request("m1", 120000, 301)
+        record["message"]["usage"]["cache_creation"] = {
+            "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 1000}
+        self.agent([record])
+        self.assertIsNone(self.line(self.data()))
+        record = request("m2", 120000, 3601)
+        record["message"]["usage"]["cache_creation"] = {
+            "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 1000}
+        self.agent([record])
+        text = self.line(self.data())
+        self.assertIn("60 min ago", text)
+        self.assertIn("its cache lasts about 1 hour", text)
+
+    def test_a_five_minute_write_or_no_split_keeps_five_minutes(self):
+        record = request("m1", 120000, 301)
+        record["message"]["usage"]["cache_creation"] = {
+            "ephemeral_5m_input_tokens": 1000, "ephemeral_1h_input_tokens": 0}
+        self.agent([record])
+        self.assertIn("its cache lasts about 5 minutes", self.line(self.data()))
+        self.agent([request("m2", 120000, 301)])  # no split at all
+        self.assertIn("5 min ago", self.line(self.data()))
+
+    def test_untimed_one_hour_return_stays_cold(self):
+        record = request("m1", 120000)
+        record["message"]["usage"]["cache_creation"] = {"ephemeral_1h_input_tokens": 1000}
+        del record["timestamp"]
+        self.agent([record])
+        self.assertIn("at an unknown time", self.line(self.data()))
+
     def test_records_of_one_message_count_once_the_last(self):
         first, last = request("m2", 90000, 600, stop=None), request("m2", 120000, 600)
         self.agent([request("m1", 50000, 900, stop="tool_use"), first, last])

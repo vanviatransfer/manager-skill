@@ -5,12 +5,16 @@ Usage:
   resume_nudge.py < the hook input
 
 The logic of `hooks/manager-resume-nudge.sh`, the plugin's PreToolUse hook on the SendMessage
-tool. A subagent writes only the 5-minute prompt cache: a message that resumes one after its
-turn ended re-writes its whole context into the cache once that cache has expired. This script
-reads the target agent's transcript and blocks the message once (exit 2, one line on stderr)
-when the target has ended its turn and its last request held 150,000 tokens or more, or more
-than 100,000 with its return more than 5 minutes old (or untimed): the numbers of the manager
-skill's **Rotation** rule (`references/dispatch.md`). The line gives the target's context and
+tool. A subagent's prompt cache lasts 5 minutes, or 1 hour where its agent file asks for it
+(`experimental.cacheTtl: 1h`, the plugin's worker and implementer; Claude Code may ignore it):
+a message that resumes one after its turn ended re-writes its whole context into the cache once
+that cache has expired. This script reads the target agent's transcript and blocks the message
+once (exit 2, one line on stderr) when the target has ended its turn and its last request held
+150,000 tokens or more, or more than 100,000 with its return older than the cache's life (or
+untimed): the numbers of the manager skill's **Rotation** rule (`references/dispatch.md`). The
+cache's life is 3,600 seconds when that last request wrote a 1-hour cache
+(`usage.cache_creation.ephemeral_1h_input_tokens` above 0), else 300: a request without that
+split, or that wrote none, counts as the 5-minute cache. The line gives the target's context and
 age, says that a resume re-writes its cache, and to prefer a fresh agent given a brief file or a
 handoff note (git and the PR are the state); sending the same message again is allowed.
 
@@ -21,12 +25,13 @@ Hook input (measured on one session, not in Claude Code's docs, so every field m
 path itself uses (a Windows path keeps its backslashes). Only the end of that file is read
 (`usage.back`). Its last request is the last assistant record's message id (the records of one
 message repeat its usage; the last one counts); after a `compact_boundary`, only requests after
-it count. Context = input + cache creation + cache read + output tokens of that request; its
-return time is that record's timestamp. The target has ended its turn when that request calls
-SubagentHandback or its `stop_reason` is a value other than `tool_use`; a running target gets
-the message queued mid-run (no cache cost): nothing is said. A message whose text
+it count. Context = input + cache creation + cache read + output tokens of that request (its
+1-hour write: the same record's usage); its return time is that record's timestamp. The target
+has ended its turn when that request calls SubagentHandback or its `stop_reason` is a value
+other than `tool_use`; a running target gets the message queued mid-run (no cache cost):
+nothing is said. A message whose text
 (`tool_input.message`, else `content`) starts with `Handoff:` always passes: the Rotation rule
-itself asks a large agent for its handoff note that way, within the 5 minutes.
+itself asks a large agent for its handoff note that way, within the cache's life.
 
 State: once per (session, target, return): the return is the target's last request's message
 id, so each new return over the thresholds asks again (0.9.38; before, one block per session and
@@ -53,11 +58,12 @@ import usage  # noqa: E402
 FULL = 150000  # a resume at or above this always re-writes too much (dispatch.md, Rotation)
 COLD = 100000  # above this, a return older than the cache's life is costly too
 CACHE_SECONDS = 300  # a subagent's prompt cache: the 5-minute one
+HOUR_SECONDS = 3600  # its 1-hour one, when its last request wrote a 1-hour cache
 OFF = ("off", "0", "false", "no")
 HANDBACK = "SubagentHandback"
 LINE = ("manager-plugin: agent {agent} ended its turn {age} with {size:,} tokens of context; "
-        "a message now resumes it and re-writes its whole prompt cache (a subagent's cache lasts "
-        "about 5 minutes). Prefer a fresh agent given a brief file or a handoff note (git and the "
+        "a message now resumes it and re-writes its whole prompt cache (its cache lasts about "
+        "{life}). Prefer a fresh agent given a brief file or a handoff note (git and the "
         "PR are the state; the manager skill's Rotation rule); to resume this one anyway, send the "
         "same message again and it will be allowed.")
 
@@ -102,22 +108,31 @@ def calls_handback(record):
         for part in content)
 
 
+def wrote_hour(record):
+    """True when a request record's usage shows a 1-hour cache write (its split by lifetime);
+    no split, or none written for 1 hour: False, the 5-minute cache."""
+    written = record["message"].get("usage")
+    written = written.get("cache_creation") if isinstance(written, dict) else None
+    return usage.count(written, "ephemeral_1h_input_tokens") > 0
+
+
 def last_return(path):
-    """(context size, return time or None, ended, message id) of a transcript's last request
-    since its last compaction, or None: no request there."""
+    """(context size, return time or None, ended, message id, cache seconds) of a transcript's
+    last request since its last compaction, or None: no request there."""
     key = found = None
     ended = False
     for record, size in usage.back(path, compaction=True):
         name = record["message"].get("id")
         if found is None:
             key, stop = name, record["message"].get("stop_reason")
+            life = HOUR_SECONDS if wrote_hour(record) else CACHE_SECONDS
             found = (size, usage.when(record))
             ended = isinstance(stop, str) and stop != "tool_use"
         elif name != key:
             break
         if calls_handback(record):
             ended = True
-    return None if found is None else found + (ended, key)
+    return None if found is None else found + (ended, key, life)
 
 
 def age_text(seconds):
@@ -145,12 +160,12 @@ def line(data, now=None, mark=None):
     found = last_return(path)
     if found is None:
         return None
-    size, returned, ended, key = found
+    size, returned, ended, key, life = found
     if not ended:
         return None
     now = time.time() if now is None else now
     age = None if returned is None else now - returned
-    if not (size >= FULL or (size > COLD and (age is None or age > CACHE_SECONDS))):
+    if not (size >= FULL or (size > COLD and (age is None or age > life))):
         return None
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "code-map",
                                     "scripts"))
@@ -165,7 +180,8 @@ def line(data, now=None, mark=None):
     # return over the thresholds asks once again.
     if not mark("resume-nudge\0%s\0%s\0%s" % (session, agent, key), keep_out):
         return None
-    return LINE.format(agent=agent, age=age_text(age), size=size)
+    return LINE.format(agent=agent, age=age_text(age), size=size,
+                       life="1 hour" if life == HOUR_SECONDS else "5 minutes")
 
 
 def main():

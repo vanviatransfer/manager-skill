@@ -161,3 +161,9 @@ your working-notes lines in `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.m
 (`mkdir -p`; a new run starts it fresh, a compaction keeps it); edit only the line that changed,
 never print the block. Can't be written → state each line once, when set or changed. The hooks read
 both.
+
+**Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
+dispatch without asking me") is a working-notes line of its own, written at once with the owner's
+words verbatim, one line each: `Owner standing: "<words>"`. The compaction hook brings the notes
+back verbatim, so the instruction outlives the summary; one given before the notes file exists is
+written there when it is started.

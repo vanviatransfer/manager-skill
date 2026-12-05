@@ -34,7 +34,10 @@ open in the batch waits for the next round, or is asked as conditional on your g
 still looking up holds only the questions that need it, so ask the rest now. Typical gaps: the goal
 in one sentence, what "done" looks like, hard constraints (deadline, budget, stack, compatibility),
 what is explicitly out of scope, who decides what. Don't ask what the repo already answers. If the
-owner gave a detailed brief, you may need no questions at all.
+owner gave a detailed brief, you may need no other question; still ask, in the first batch: "Is
+there a trap, constraint, invariant or known failure mode in this work you already know of?"; its
+answers go into the affected phases' acceptance criteria or into the binding decisions.
+Auto mode never replaces these questions: ask them and wait for the answers.
 
 **Prior art.** Before writing a new plan (never for an update), offer the owner once (with the
 first question batch, if any) an optional short research step on existing open-source projects,
@@ -76,8 +79,10 @@ products or reference UIs for the same goal. Yes → `references/prior-art.md`; 
   and, where known, the file or test that shows it; a bare user story is not acceptance. Green
   validation is not acceptance; write both.
 - **Owner decisions.** Anything only the owner can decide becomes a numbered open decision with
-  options and your recommendation, and the phases it blocks are marked. Don't bury a decision as a
-  placeholder inside a phase.
+  options, your recommendation and one line `Strongest case for <the other option>`, and the
+  phases it blocks are marked. A hard-to-reverse one (a migration, a public URL, API or stored
+  format, anything published or deleted): ask the owner's own view first, in one short question,
+  then give your recommendation. Don't bury a decision as a placeholder inside a phase.
 - **Recurring work.** Find work that will repeat: same-shape tasks in 3 or more phases, or work
   that goes on after the plan (one per release, per video, per endpoint). In the owner review
   (step 4), or in step 1's question batch when it is clear early, ask in Turkish:

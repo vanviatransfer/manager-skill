@@ -344,7 +344,9 @@ from those. The session was still running, so each count is as of its measuremen
   no resumed round measured, so `N` for a fix round is a guess; 100k against 125–150k is within
   the sample's noise. Small repositories would rotate earlier at their own break-even (about
   1.3 times `F`), which the orchestrator can't see. Not taken: `experimental.cacheTtl: 1h` on the
-  implementer (writes at 2 instead of 1.25; ignored on usage credits).
+  implementer (writes at 2 instead of 1.25; ignored on usage credits). Reversed 2026-12-05 (0.9.67,
+  item 84): resumed workers and implementers after a ~4-5 minute review re-wrote 60-95k of context
+  at the 5-minute lifetime; the owner chose 1h for the worker and implementer.
 - **Idle compaction.** [docs] Claude Code has one: `idleCompaction` (on by default, 2.1.290 or
   later) compacts a conversation left idle for about an hour, before the cache expires, when the
   session is a local interactive one (terminal, the VS Code panel, the desktop app's Code tab on
@@ -3381,7 +3383,8 @@ Adopted:
   sites only; `scan_guard.start_line` takes the scan clock (the test no longer patches
   `time.monotonic` process-wide).
 - README: cache lifetimes for owners (orchestrator one hour; `promptCacheTtl`, opt-in
-  `subagentPromptCacheTtl`, idle compaction). No agent frontmatter change.
+  `subagentPromptCacheTtl`, idle compaction). No agent frontmatter change (changed in 0.9.67:
+  item 84 gives the worker and implementer `experimental.cacheTtl: 1h`).
 
 Deferred or rejected:
 - Bash `updatedToolOutput` spill hook: deferred until the `large` line's data (since 0.9.57, ### 74:
@@ -3816,3 +3819,46 @@ Adopted:
   cloud test against `session-check.md`, the local path and no-attach line, the cloud attachment
   reference and must-attach line, the handoff attachment, the cloud full-contents fallback and the
   final fence, and that no marketplace, owner or plugin name from `marketplace.json` appears.
+
+### 84. Owner-side safeguards, reviewer evidence, 1h subagent cache (0.9.67)
+
+Why: owner-side safeguards (a decision shown with only its recommended side, a vague destructive
+instruction read as a class of actions, a chat instruction a compaction can drop, auto mode read
+as leave to skip questions), review verdicts whose acceptance lines carried no evidence or whose
+blockers were padded, and the cache cost of resumed workers and implementers, which re-wrote
+60-95k of context after a ~4-5 minute review at the 5-minute lifetime. The owner approved each
+change.
+
+Adopted:
+1. Manager `SKILL.md`: **Stop conditions** moves above **Run record**, which is now the last
+   section; step numbers and references unchanged.
+2. Two-sided decisions (`owner-decisions.md`, living-plan **Owner decisions**, the plan template):
+   options, one recommendation and one line `Strongest case for <the other option>`; a
+   hard-to-reverse decision asks the owner's own view first, then gives the recommendation.
+3. Living plan step 1: the first batch always asks for a known trap, constraint, invariant or
+   failure mode; answers go into acceptance criteria or binding decisions.
+4. `owner-decisions.md` **Vague destructive instruction**: "clean up", "delete", "close" with an
+   inexact scope → the exact action list, each target named, approved before any dispatch; one
+   approval covers one listed action, never a class.
+5. `establish-state.md` **Standing owner instructions**: each one a verbatim working-notes line
+   (`Owner standing: "<words>"`), so the compaction hook's notes print brings it back.
+6. Auto mode never replaces an owner question (manager **Talking to the owner**, living plan
+   step 1).
+7. `brief-review-format.md`: `Acceptance` lists each criterion `met` / `not met` with its
+   evidence; one that could not be checked goes under `Not checked`, never silently met.
+   `score.py` parses only the verdict and Blockers, so it is unaffected (checked on a sample).
+8. `reviewer-brief.md`: `Blockers: none` is a normal, expected result; no invented blockers.
+9. `agents/worker.md` and `agents/implementer.md`: `experimental: cacheTtl: 1h` (nested; Claude
+   Code 2.1.248 or later; ignored while a subscription draws on usage credits;
+   `subagentPromptCacheTtl` / `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL` override it,
+   `FORCE_PROMPT_CACHING_5M` overrides all). Reviewer, researcher and fallback unchanged. Since
+   the hour may be ignored, the resume nudge's cold age follows the target's last request: 3,600 s
+   when it wrote a 1-hour cache (`cache_creation.ephemeral_1h_input_tokens` above 0), else 300 s;
+   untimed stays cold. `dispatch.md` **Rotation** uses the agent's cache lifetime for the cold
+   threshold and the handoff-note window. `usage.py` already splits 5m and 1h writes and computes
+   no price, so it is unchanged. Reverses item 11's "Not taken"; item 73 points here.
+- Ceilings: manager `SKILL.md` 17,592 → 17,598 characters (the auto-mode sentence paid for by
+  three rewordings that drop no rule); reviewer brief 1,460 → 1,475 words; implementer brief
+  unchanged.
+- Tests: `Release0967Test` in `hooks/test_text_rules.py` pins each rule; `test_resume_nudge.py`
+  covers the 1-hour, 5-minute, no-split and untimed cases.

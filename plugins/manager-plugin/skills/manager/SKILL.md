@@ -65,7 +65,7 @@ Before the run's first dispatch, and again after a compaction, read `references/
 ## Model strategy — owner's choice, asked once per run
 
 No subagent is dispatched, no file is modified and no phase starts until the run has an
-owner-approved model strategy. You never pick one silently, and you never escalate past it.
+owner-approved model strategy. Never pick one silently or escalate past it.
 
 A **run** is one owner request to execute the plan, within one session, until its final report.
 Compaction does not end it, and the owner's answers to the final decision batch continue it. Each
@@ -90,7 +90,7 @@ flight, the in-flight phase's section as on its base SHA (loop step 1), your wor
 (the notes file, as the hook prints it) and every reference whose trigger still applies; never work
 from a summary of a file.
 
-Derive state from durable sources only — never from memory of an earlier context. At the start of
+Derive state from durable sources only, never from memory. At the start of
 a run (a new session included) and again after a compaction, read
 `references/establish-state.md`: the detail of items 1, 3 and 5.
 
@@ -122,7 +122,7 @@ or resuming one, read `references/plan-only-pr.md`.
 **Ready** = status `todo`, `in progress`, or `blocked` only by decisions that are now decided; every
 `Depends on` phase is `done` (parallel: once merged); and no unresolved decision blocks it.
 A phase that blocks (owner decision, tripped brake, refused landing, environment failure) blocks its
-transitive dependents only. A phase without a `Depends on` line is treated as depending on the phase
+transitive dependents only. A phase without a `Depends on` line depends on the phase
 before it, unless independence is plain from scope; record that ruling in one line. Always pick the
 lowest-numbered ready phase.
 
@@ -256,12 +256,7 @@ decision batch); before it only a blocker needing the owner now, a rule-required
 `/compact` hook line, answers to owner questions (an interrupted turn is one). A turn ending while
 waiting: at most one short line (what finished, what started), no summary, repeat or
 working-notes block; per-phase lines only if asked. Never withhold what an owner decision or safe
-execution needs.
-
-## Run record
-
-Step 0's retro switch prints `on …` → keep a run record: read `references/run-record.md` before
-its first write (the first phase outcome) and follow it. Otherwise no record and no `usage.py`.
+execution needs. Auto mode never replaces an owner question: ask it and wait.
 
 ## Stop conditions
 
@@ -275,3 +270,8 @@ no ready phase is left; say which:
 
 Before the final report, read `references/final-report.md`; with it, the **Run marker** rule.
 Self-training skills: before the decision batch, follow `references/self-training-due.md`.
+
+## Run record
+
+Step 0's retro switch prints `on …` → keep a run record: read `references/run-record.md` before
+its first write (the first phase outcome) and follow it. Otherwise no record and no `usage.py`.
