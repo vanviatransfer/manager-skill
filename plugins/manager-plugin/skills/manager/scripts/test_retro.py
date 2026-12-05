@@ -240,14 +240,17 @@ class RetroTextTest(unittest.TestCase):
     @needs_sh
     def test_the_retro_goes_on_with_records_written_before_the_switch_went_off(self):
         """Off stops new records, not the retro: it says so, then measures what was recorded
-        while the switch was on, and stops only when there is no dated record."""
+        while the switch was on, and stops with fewer than two dated records (0.9.62: the
+        threshold of step 1)."""
         body = " ".join(read(RETRO_SKILL).split())
         rule = body[body.index("- Anything else, or no arguments"):
                     body.index("- The switch never deletes a run record")]
         self.assertIn("run it with `status`. `on` → continue below. `off` → say that recording "
                       "is off, so manager runs record nothing", rule)
-        self.assertIn("none → stop; one or more → say how many there are and continue below "
-                      "with those records.", rule)
+        self.assertIn("fewer than two → say so and stop, offering pasted run audits instead; "
+                      "two or more → say how many and continue below.", rule)
+        self.assertNotIn("one or more", rule)  # 0.9.62: the same threshold as step 1
+        self.assertIn("With fewer than two dated records, say so and stop", body)
         self.assertNotIn("then stop", rule)
         listing = re.search(r"\(`(ls ~/\.claude/manager-runs/\S+)` through Bash\)", rule).group(1)
         self.assertIn("`cat %s`" % listing[len("ls "):], body)  # the files step 1 reads

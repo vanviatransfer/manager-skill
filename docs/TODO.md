@@ -3600,7 +3600,53 @@ Later:
   the steps. 0.9.61 lost two review rounds to it (moving the improvement pass, then the checkout
   switch, changed when each runs). One instance so far; if a retro sees it again, make it a rule
   (likely in the implementer brief or the orchestrator's brief-writing guidance).
-- `final-report.md` switch label: "After the plan records PR lands (or none is due)" leaves out
-  the case where a records PR is due but cannot be made and the final report is the record
-  (`owner-decisions.md`); a literal reading skips the switch there. Reword to cover the whole
-  plan-records step, without growing the file.
+
+### 79. Second text audit: create-vault order, branch steps, code-map and retro wording (0.9.62)
+
+Why: a second prose audit (self-training-skills, manager-retro, code-map, create-vault), each
+finding checked against the code by a reviewer, found steps that wrote files before the branch
+step, wording the scripts contradict, and two thresholds that disagreed. No script behavior changed.
+
+Adopted:
+- create-vault: the checkout check (dirty tree or unpushed commits → stop and report), fetch and
+  branch now come before any mode writes a page (top of **Modes**, after "The project's rules come
+  first", which replaces Landing's "Follow the project's rules first"); on a dispatch's or
+  session's designated branch it stays there. **Landing** keeps `build`, `rules-hint`, commit and
+  PR. Order: checkout check, fetch, branch, mode pages, map and rules
+  block, commit, PR, review, merge on request. The review check names the `code-map` skill's
+  `check` (it said `<code map> check`). Paid for by dropping "which the plugin's hook requires"
+  (an explanation) from the reviewer fallback and shortening the opening's "so agents read a page
+  instead of exploring the code again".
+- self-training-skills: Train step 7 starts with the same checkout, fetch and branch step, before
+  its edits (a dispatch's or the session's designated branch is kept); Create step 1 does it
+  (pointing to step 7) after looking for an existing tool and
+  before writing the skill. Train order: stats, resolve rows, read, measure, check effects,
+  propose and end the turn, then checkout check, branch, edits, `check`, land. The records path
+  names the vault the code-map skill's `detect` prints or project rules name; the tag trigger
+  counts only `changes-required`, `owner-bad` and `failed` rows (`BAD_OUTCOMES`); the copy of the
+  `disable-model-invocation` rule in Create step 2 is gone (`skill-template.md` keeps it).
+- agents: the code-map line says `query` finds a definition or a file and `explore <name>` a
+  symbol's source (`explore` takes names only).
+- code-map: `impact` follows resolved C and C++ includes too; `setup.md` step 2 counts a vault
+  request from create-vault as the owner's yes; `calls.md` says `calls` takes no `--budget`
+  (`explore` takes one too); SKILL.md names the skills-first exception to "does nothing
+  elsewhere", paid for by moving the block line's command details to `search-nudge.md`.
+- manager-retro: the switch step stops below two dated records, as **1. Collect** does (it went
+  on with one). Paid for by dropping "as the plugin's hook requires" from step 4.2.
+- `final-report.md`: the switch label reads "After the plan records step, landed or not", so it
+  also covers a due records PR that cannot be made or is blocked; `self-training-due.md` points
+  to it. The end-of-run order is unchanged.
+- Tests pin the create-vault and self-training branch order, the retro threshold and the label.
+
+Later:
+- Rules block `explore` wording (`setup.md` "The rules block", `codemap.py` `RULES_BLOCK` and its
+  test): ship with the next rules-block change (a bump re-prompts every repo and makes the next
+  manager run land a setup PR).
+- A cuts PR: the `cpp.md` parser pattern lists to `docs/cpp-parser.md`, keeping the miss cases and
+  the judge-the-output parts; `calls.md`'s coverage copy (about lines 76-83); code-map's "In the
+  manager" to a pointer; the hook mechanics and self-training's search-hook paragraph to
+  `search-nudge.md`; self-training's "In the living plan and the manager"; with the
+  `run-record.md` usage-glossary cut.
+- self-training Train steps 1-6 read whatever is checked out, while step 7 branches from a fresh
+  default branch: add a fetch at step 1 and read the records at the default branch head (or say
+  the checkout is behind). It did not fit the skill's ceiling in 0.9.62 without a cut.

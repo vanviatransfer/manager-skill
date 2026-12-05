@@ -8,6 +8,9 @@ search unexpectedly.
   empty marker file under the OS temp folder (`manager-plugin-search-nudge-<uid>`, mode 700, files
   600, entries older than 7 days are pruned), never inside the repository. The temp folder is the
   first existing one of `TMPDIR`, `TEMP`, `TMP` and the OS defaults, never the working directory.
+- The block line's `codemap.py query` command uses the Python the wrapper found and the plugin
+  folder from `CLAUDE_PLUGIN_ROOT`, quoted, with forward slashes on Windows; `--root` keeps
+  answers repo-wide from a subfolder.
 - Off: set `"search_nudge": false` in `.codemap.json` and commit it.
 - It fails open: no Python, no session id, invalid JSON, an unreadable or unwritable state folder
   (a symlink, one not owned by you alone on POSIX, or one that would fall inside any repository

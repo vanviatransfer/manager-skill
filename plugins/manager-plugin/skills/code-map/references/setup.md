@@ -9,10 +9,10 @@ The map comes with a vault and the rules block, in one PR:
 1. Run `detect` and show the owner the result. If it says `vault: none` (no vault found and none
    in `.codemap.json`), first create one with the `create-vault` skill in Create mode, on the same
    branch; its pages and review rules apply.
-2. If the owner agrees, run `build` (`build --redetect` when a `.codemap.json` without a `vault`
-   exists), and add a `[[map]]` line (or the map's file name) to the vault's index page. After
-   editing vault pages, run `build` again before review: the vault index holds word counts and
-   titles.
+2. If the owner agrees (from `create-vault`, the owner's vault request is that yes), run `build`
+   (`build --redetect` when a `.codemap.json` without a `vault` exists), and add a `[[map]]` line
+   (or the map's file name) to the vault's index page. After editing vault pages, run `build`
+   again before review: the vault index holds word counts and titles.
 3. Run `rules-hint`, so every session uses the map and the plugin's agents.
 4. Land `.codemap.json`, the map pages, the vault pages and the two rules files through a small
    reviewed PR. This works the same for a vault `create-vault` made, one made in another session,

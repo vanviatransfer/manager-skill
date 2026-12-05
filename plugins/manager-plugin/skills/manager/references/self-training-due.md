@@ -18,7 +18,7 @@ before the decision batch, and name the problems as an owner decision only when 
 review already raised them. Without Python, skip this and say so in the report.
 Run the grep, `due` and `check` only when the shared checkout's `HEAD` equals
 `origin/<default>` (the end-of-run switch, `references/final-report.md` "After the plan
-records PR lands", makes it so where allowed), so they read the default branch's state;
+records step", makes it so where allowed), so they read the default branch's state;
 otherwise skip them and say so. Say also that phase rows stay `pending-review` until a
 training resolves them, so for those only the 5-records trigger applies.
 Marked worker skills are not listed in the step-0 line's "disable for this repo if unneeded".

@@ -23,9 +23,9 @@ policy; owner quotes stay verbatim).
 ## Where files live
 
 - The worker skill and `lessons.md` live in `.claude/skills/<name>/`.
-- The records live at `<vault>/skills/<name>/records.md` when the project has a vault (found the
-  way the code-map skill says: `.codemap.json`'s `vault`, else `docs/vault/` or the path the
-  project rules name), otherwise at `.claude/skills/<name>/records.md`.
+- The records live at `<vault>/skills/<name>/records.md` when the project has a vault (the one
+  the code-map skill's `detect` prints or project rules name), otherwise at
+  `.claude/skills/<name>/records.md`.
 - The worker skill states its records path explicitly, in its `## Record` section.
 
 Formats: `references/skill-template.md`, `references/records-format.md`,
@@ -101,16 +101,13 @@ branch as before), apart from the code map's own one-time block, and `"search_nu
 2. **Create.**
    1. First look for what already does this job: the project's own skill-map, trigger-check or
       routing script, or a test that holds its skills. If there is one, use it, don't write
-      another; replacing it is an owner decision, offered with options. Write
-      the worker skill from `references/skill-template.md`, with the steps from the project's
-      rules, plan and vault (cite vault pages and route each `references/` file under
-      `## Knowledge`).
+      another; replacing it is an owner decision, offered with options. Check the checkout and
+      branch as in Train, step 7, then write the worker skill from `references/skill-template.md`,
+      with the steps from the project's rules, plan and vault (cite vault pages and route each
+      `references/` file under `## Knowledge`).
    2. Write an empty records file with its header, and `lessons.md` with its header and seed
-      lessons, each labelled `sourced` or `hypothesis` with its source.
-      - Use `disable-model-invocation: true` when the skill is used only through manager phases
-        (implementers read it as a file), so it costs no context. Use model-invoked only when the
-        owner will use it in conversation, with a short description.
-      - Add one line for the records to the vault index when there is a vault.
+      lessons, each labelled `sourced` or `hypothesis` with its source. Add one line for the
+      records to the vault index when there is a vault.
    3. Run `<cmd> check` on each new folder (it must print `ok:`) and `<cmd> rules-hint <repo
       root>`. With a code map, run its `build` and commit the result too. Then land through a
       reviewed PR (as in Train, step 8), or
@@ -130,8 +127,8 @@ branch as before), apart from the code map's own one-time block, and `"search_nu
    changes its vault index), it runs the map's `build` and commits the result too.
 
    Between trainings, manager-phase rows stay `pending-review` (Train resolves them), so for those
-   rows only the 5-records trigger of `training due` applies; the tag trigger sees only owner
-   verdicts and `failed` rows.
+   rows only the 5-records trigger of `training due` applies; the tag trigger counts only
+   `changes-required`, `owner-bad` and `failed` rows.
 5. **Train** (the owner asks, e.g. "skill'i eğit", or the manager's final report recommends it).
    1. Run `<cmd> stats <skill dir>` and read its summary, not the whole records file.
    2. Resolve `pending-review` rows from git and GitHub: the phase's PR in the plan's status line,
@@ -149,13 +146,16 @@ branch as before), apart from the code map's own one-time block, and `"search_nu
    6. Propose at most 3 changes. For each, give the evidence (record and lesson ids, counts), the
       smallest edit, the expected effect, and what would show it failed. Apply the evidence rules
       from `references/evidence-rules.md`. End the turn.
-   7. Apply only what the owner chose: append the resolved records rows, edit the skill, append the
-      lessons rows, and add a changelog entry `v<n> <date>: <change> — evidence: <ids> — records:
-      <n> — expect: <observable effect> — revert if: <signal>`, where `<n>` is the `records:` total
-      that `<cmd> stats` prints after the resolved rows are appended (the rows this training
-      consumed). If the owner chose no change, still append the resolved rows and add `v<n>
-      <date>: no change — records: <n> — reason: owner declined`, so `due` resets. Run `<cmd>
-      check`; with a code map, run its `build` and commit the result.
+   7. Check the checkout first: a dirty tree or local commits on no remote ref → never discard them;
+      stop and report. Then fetch and branch from the default branch; on a dispatch's or the
+      session's designated branch, stay on it. Apply only what the owner chose: append the resolved
+      records rows, edit the skill, append the lessons rows, and add a changelog entry `v<n> <date>:
+      <change> — evidence: <ids> — records: <n> — expect: <observable effect> — revert if:
+      <signal>`, where `<n>` is the `records:` total that `<cmd> stats` prints after the resolved
+      rows are appended (the rows this training consumed). If the owner chose no change, still
+      append the resolved rows and add `v<n> <date>: no change — records: <n> — reason: owner
+      declined`, so `due` resets. Run `<cmd> check`; with a code map, run its `build` and commit the
+      result.
    8. Land through a PR with an independent reviewer. Dispatch a new `manager-plugin:reviewer`
       (fallback `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with
       `[general-purpose: <reason>]` in its prompt, which the plugin's hook requires) for a manual

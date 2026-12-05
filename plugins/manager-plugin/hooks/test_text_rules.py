@@ -676,7 +676,7 @@ class Release0961Test(unittest.TestCase):
 
     def test_end_of_run_steps_come_before_the_report(self):
         final = self.texts["final-report.md"]
-        switch = final.index("After the plan records PR lands (or none is due): a clean shared")
+        switch = final.index("After the plan records step, landed or not: a clean shared")
         improve = final.index("Improvement pass on → read `references/improvement-pass.md`")
         audit = final.index("Light-checked changes with no full review")
         records = final.index("Plan records still unpersisted")
@@ -686,7 +686,7 @@ class Release0961Test(unittest.TestCase):
         self.assertLess(improve, final.index("Retro switch `on` and a run record written"))
         self.assertLess(improve, final.index("Final report, compact:"))
         self.assertIn("(the end-of-run switch, `references/final-report.md` \"After the plan "
-                      "records PR lands\", makes it so where allowed)",
+                      "records step\", makes it so where allowed)",
                       self.texts["self-training-due.md"])
         self.assertNotIn("End of run, first", final)
 
@@ -707,6 +707,67 @@ class Release0961Test(unittest.TestCase):
         self.assertIn("`<k>` counts every `round` line; an integration round posts `INTEGRATE`",
                       self.texts["review-round.md"])
         self.assertNotIn("counts every ledger line", self.texts["review-round.md"])
+
+
+class Release0962Test(unittest.TestCase):
+    """0.9.62: second text-audit fixes that could silently regress (step order, branch steps,
+    the retro's record threshold, the end-of-run switch label)."""
+
+    def read(self, *parts):
+        with open(os.path.join(SKILLS, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_create_vault_branches_before_any_page(self):
+        vault = self.read("create-vault", "SKILL.md")
+        check = vault.index("Before any mode writes a page, check the checkout: a dirty tree or "
+                            "local commits on no remote ref → never discard them; stop and report. "
+                            "Then fetch and branch from the default branch")
+        self.assertLess(vault.index("## Modes"), check)
+        self.assertLess(vault.index("The project's rules come first."), check)
+        self.assertIn("(`vault/<mode>-<date>`); on a dispatch's or session's designated branch, "
+                      "stay on it.", vault)  # a manager dispatch keeps its own branch
+        self.assertLess(check, vault.index("1. **Create** (no vault yet)"))
+        landing = vault[vault.index("## Landing"):vault.index("## How the manager uses it")]
+        self.assertTrue(landing.startswith("## Landing 1. Run the map's `build` after the pages "
+                                           "are final"), landing[:80])
+        self.assertNotIn("check the checkout", landing.lower())
+        self.assertNotIn("branch from the default branch", landing)
+        self.assertIn("with a map: the `code-map` skill's `check` passes;", landing)
+        self.assertNotIn("<code map>", vault)
+
+    def test_self_training_branches_before_its_edits(self):
+        skill = self.read("self-training-skills", "SKILL.md")
+        train = skill[skill.index("5. **Train**"):skill.index("## In the living plan")]
+        step7 = train.index("7. Check the checkout first: a dirty tree or local commits on no "
+                            "remote ref → never discard them; stop and report. Then fetch and "
+                            "branch from the default branch")
+        self.assertLess(train.index("6. Propose at most 3 changes."), step7)
+        self.assertLess(step7, train.index("on a dispatch's or the session's designated branch, "
+                                           "stay on it. Apply only what the owner chose"))
+        self.assertLess(train.index("Apply only what the owner chose"),
+                        train.index("8. Land through a PR"))
+        create = skill[skill.index("2. **Create.**"):skill.index("3. **Adopt.**")]
+        branch = create.index("Check the checkout and branch as in Train, step 7, then write the "
+                              "worker skill")
+        self.assertLess(create.index("First look for what already does this job"), branch)
+        self.assertLess(branch, create.index("2. Write an empty records file"))
+        self.assertIn("the code-map skill's `detect` prints or project rules name", skill)
+        self.assertIn("the tag trigger counts only `changes-required`, `owner-bad` and `failed` "
+                      "rows", skill)
+
+    def test_retro_switch_uses_the_collect_threshold(self):
+        retro = self.read("manager-retro", "SKILL.md")
+        switch = retro[retro.index("- Anything else, or no arguments"):
+                       retro.index("- The switch never deletes a run record")]
+        self.assertIn("fewer than two → say so and stop, offering pasted run audits instead; two "
+                      "or more → say how many and continue below.", switch)
+        self.assertNotIn("one or more", switch)
+        self.assertIn("With fewer than two dated records, say so and stop", retro)
+
+    def test_switch_label_covers_the_whole_records_step(self):
+        final = manager_texts()["final-report.md"]
+        self.assertIn("After the plan records step, landed or not: a clean shared checkout", final)
+        self.assertNotIn("PR lands (or none is due)", final)
 
 
 if __name__ == "__main__":

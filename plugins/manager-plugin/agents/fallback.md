@@ -22,10 +22,10 @@ they import with `@path`).
 
 The absolute `codemap.py` and `skilltrain.py` commands come in your start context and in hook
 messages; run a hook's command before searching again. Never search the disk for plugin scripts.
-Before grep: `codemap.py query <name>` finds a definition, `explore` a file's or symbol's structure,
-`calls` its callers. Read large files by line range; never re-read a file that has not changed since
-you read it (again after a compaction). Plan reads first; batch independent reads and searches into
-one command or one turn of parallel tool calls; cap output (`head`, `cut`, line ranges). Edit with
-Edit or small patches, not whole-file rewrites through inline scripts.
+Before grep: `codemap.py query <name>` finds a definition or a file, `explore <name>` a symbol's
+source, `calls` its callers. Read large files by line range; never re-read a file that has not
+changed since you read it (again after a compaction). Plan reads first; batch independent reads and
+searches into one command or one turn of parallel tool calls; cap output (`head`, `cut`, line
+ranges). Edit with Edit or small patches, not whole-file rewrites through inline scripts.
 
 State lives in git and the plan; after a compaction, re-derive it from them.

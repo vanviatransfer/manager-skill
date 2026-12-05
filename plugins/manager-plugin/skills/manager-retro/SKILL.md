@@ -30,9 +30,9 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
   sets `MANAGER_RETRO=on` among the environment's variables.
 - Anything else, or no arguments: run it with `status`. `on` → continue below. `off` → say that
   recording is off, so manager runs record nothing, and that `/manager-plugin:manager-retro on`
-  turns it on. Then look for
-  dated run records, written while it was on (`ls ~/.claude/manager-runs/[0-9]*.md` through
-  Bash): none → stop; one or more → say how many there are and continue below with those records.
+  turns it on. Then look for dated run records, written while it was on
+  (`ls ~/.claude/manager-runs/[0-9]*.md` through Bash): fewer than two → say so and stop,
+  offering pasted run audits instead; two or more → say how many and continue below.
 - The switch never deletes a run record, and you never delete a run record either: whatever is in
   `~/.claude/manager-runs/` stays, on or off.
 
@@ -120,7 +120,7 @@ skill: say so instead. Present the proposals numbered, with your recommendation,
    version in `plugins/manager-plugin/.claude-plugin/plugin.json`, commit.
 2. Independent review: dispatch a new `manager-plugin:reviewer` (if that type can't run here,
    `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with `[general-purpose:
-   <reason>]` in its prompt, as the plugin's hook requires) with: "manual review of the
+   <reason>]` in its prompt) with: "manual review of the
    manager-skill repository, there is no brief file; stay read-only (no checkout, commit, push or
    edits), spawn no subagents, answer in the verdict format of the manager's reviewer brief"; the
    base and candidate SHAs; the chosen proposals as acceptance; checks: the hard limits in the

@@ -15,7 +15,7 @@ validation stayed `not run`: still open, not reviewed (review-round.md **Unrun a
 Plan records still unpersisted (an owner's answer, a status correction) → first
 `references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR.
 
-After the plan records PR lands (or none is due): a clean shared checkout not at
+After the plan records step, landed or not: a clean shared checkout not at
 `origin/<default>` → `git switch --detach origin/<default>`, if the project rules allow switching
 it. Rules that forbid moving the shared checkout → skip it, say so in the final report and name
 the end-of-run steps that skipped with it (the self-training grep, `due` and `check`, which need

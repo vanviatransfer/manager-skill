@@ -102,15 +102,15 @@ Despite the rules block, sessions start with broad `grep` and glob searches. The
 `PreToolUse` hook on Grep, Glob and Bash (`hooks/codemap-search-nudge.sh`, logic in
 `scripts/search_nudge.py`) makes the first one a nudge:
 - It acts only in a repository (the session's working directory, up to the folder holding `.git`)
-  whose `.codemap.json` is a plain file with a `map`. Everywhere else it does nothing.
+  whose `.codemap.json` is a plain file with a `map`. Elsewhere it does nothing, except its
+  skills-first block (the first search of skill files in a repository with a marked self-training
+  skill, map or not).
 - The first broad search of a session is blocked once, with one line: run this skill's
   `query <term>` (or read the vault index or the map page) first, and if that doesn't answer it,
   repeat the search, which is then allowed, as is every later one in that session. The line
   names the runnable command, `<python> "<plugin>/skills/code-map/scripts/codemap.py" query
-  <term> --root "<repo top>"` (the Python the wrapper found; the plugin folder from
-  `CLAUDE_PLUGIN_ROOT`; quoted, forward slashes on Windows; `--root` keeps answers repo-wide
-  from a subfolder), so agents without the Skill tool can run it; when that path can't be
-  resolved it names the skill instead.
+  <term> --root "<repo top>"` (details: `references/search-nudge.md`), so agents without the
+  Skill tool can run it; when that path can't be resolved it names the skill instead.
 - A `codemap.py query` or `mentions` run earlier in the session counts as using the map: no block.
 
 Turning it off, its state files, how it fails open, what counts as broad and its known gaps (a
