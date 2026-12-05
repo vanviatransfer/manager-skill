@@ -117,7 +117,7 @@ environment failure for this phase: move on to independent work.
 ## The ledger and the notes
 
 The **review-ledger** PR comment: `review-ledger <run-id> round <k>: <verdict | INTEGRATE> at
-<sha>; blockers: <B<n> titles | none>[; same]`; `<k>` counts every ledger line; an integration
+<sha>; blockers: <B<n> titles | none>[; same]`; `<k>` counts every `round` line; an integration
 round posts `INTEGRATE` at the candidate it integrates. When a phase with a PR blocks (owner
 decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <Dn | reason>`,
 before its run-record row (`references/run-record.md`).
@@ -161,6 +161,5 @@ or, at the next run end, a new audit.
 **Fix phase.** A fix phase from a light-range note or an audit blocker is yours to add: put it in
 the living plan through `references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the
 new phase), then run it like any phase. If the run cannot go on to it, the final report names it
-to the owner as an open fix phase. An audit whose validation stays `not run` (**Validation `not
-run`** above) is reported so in the final report, never counted as a clean audit. Its range is
-named open, not reviewed (**Unrun audit**).
+to the owner as an open fix phase. How it reports an unrun audit and its range:
+`references/final-report.md`.

@@ -15,6 +15,15 @@ validation stayed `not run`: still open, not reviewed (review-round.md **Unrun a
 Plan records still unpersisted (an owner's answer, a status correction) → first
 `references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR.
 
+After the plan records PR lands (or none is due): a clean shared checkout not at
+`origin/<default>` → `git switch --detach origin/<default>`, if the project rules allow switching
+it. Rules that forbid moving the shared checkout → skip it, say so in the final report and name
+the end-of-run steps that skipped with it (the self-training grep, `due` and `check`, which need
+`HEAD` at `origin/<default>`).
+
+Improvement pass on → read `references/improvement-pass.md` and run the pass before
+writing the report, after the run-end audit, any fix phase it creates and the plan records PR.
+
 Before the final report, read the Risks section of a phase's report file only when its short
 return's `Risks:` line is not `none` (the working-notes line step 2 keeps).
 
@@ -32,7 +41,7 @@ no **Run marker** file, so no `orchestrator` line is due). It prints one line pe
 blocks the report until handled: fix each record line it names, through Bash, in this run's
 record only (never an earlier run's), and run it once more. `open-light-range` (light-checked
 or clean-integration rows at the record's end, and no run-end audit line naming their phases
-with its validation run) → the run-end audit first (top of this file); the range stays open
+with its validation run) → the run-end audit first (above); the range stays open
 (the owner ended the run, the audit's validation stayed `not run`, or it ended **no review**
 twice) → add `--open-range <base>..<end>` and name that range in the report as above. A ledger
 comment it names goes under unresolved risks (the brakes count those lines; post no second copy), as
@@ -57,13 +66,6 @@ decisions (with any dispatch held by `references/dispatch.md` **Dispatch fit che
 questions batched** says). Unless the owner asked for per-phase lines, the run sent at most one
 short line per waiting turn before this report or the decision batch (SKILL.md **Talking to the
 owner**), so the report accounts for every phase.
-Improvement pass on → read `references/improvement-pass.md` and run the pass before
-writing the report.
-
-End of run, first: a clean shared checkout not at `origin/<default>` → `git switch --detach
-origin/<default>`, if the project rules allow switching it. Rules that forbid moving the shared
-checkout → skip it, say so in the final report and name the end-of-run steps that skipped with it
-(the self-training grep, `due` and `check`, which need `HEAD` at `origin/<default>`).
 
 Ending a turn to wait for the owner (decision batch, final report), add one line: answering
 after more than about 50 minutes → run `/compact` now, or answer in a new session.

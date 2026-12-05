@@ -31,7 +31,7 @@ the plan edit from it; the reviewer gets the same file and judges that the draft
 no scope, decision or acceptance beyond it, gives every phase an objective, scope, `Depends on`,
 risk, acceptance and validation, has nothing in the specification without a source in the plan or
 the owner's words, and touches nothing else. You verify only facts (changed files are the plan). A
-resumed plan-only PR gets a fresh specification file. Models: the strategy's cheapest allowed
-choice. Otherwise the normal loop applies. A resumed plan-only PR keeps none of its own decision or
-model records: write its Plan change again from the plan on the default branch and this
-conversation's owner answers only.
+resumed plan-only PR gets a fresh specification file and keeps none of its own decision or model
+records: write its Plan change again from the plan on the default branch and this conversation's
+owner answers only. Models: the strategy's cheapest allowed choice. Otherwise the normal loop
+applies.

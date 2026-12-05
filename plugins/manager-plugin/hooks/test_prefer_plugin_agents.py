@@ -786,8 +786,8 @@ class PlanSectionCommandTest(unittest.TestCase):
             with open(os.path.join(refs, brief), encoding="utf-8") as fh:
                 text = " ".join(fh.read().split())
             self.assertIn("``` %s ``` `<plan.py>`: `../../living-plan/scripts/plan.py` from this "
-                          "file's folder; `<python>`: `python3`, else `python` or `py -3`. It also "
-                          "prints the open owner decisions and the model-strategy record. No "
+                          "file's folder; `<python>`: `python3`, else `python` or `py -3`. Also "
+                          "printed: open decisions and the model-strategy record. No "
                           "Python, or a section missing from the output → `brief-plan-read.md`."
                           % self.script, text, brief)
         with open(os.path.join(refs, "brief-plan-read.md"), encoding="utf-8") as fh:
