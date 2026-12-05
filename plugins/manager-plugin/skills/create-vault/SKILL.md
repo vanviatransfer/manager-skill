@@ -5,8 +5,8 @@ description: Create, adopt or refresh a project's knowledge vault (docs/vault/, 
 
 # Project vault
 
-The vault is the project's durable knowledge: what the code is and why, in short linked pages, so
-agents read a page instead of exploring the code again. It lives in the project repository at
+The vault is the project's durable knowledge: what the code is and why, in short linked pages
+agents read instead of exploring the code. It lives in the project repository at
 `docs/vault/` (or where the project already keeps one: `.codemap.json`'s `vault`, the path the
 project's rules name, or what the `code-map` skill's `detect` finds), tracked by git, and changes
 only through reviewed PRs. Never in the plugin repository.
@@ -50,9 +50,9 @@ standing policy and wins over that rule (owner quotes stay verbatim).
 
 ## Modes
 
-Before any mode writes a page, check the checkout: a dirty tree or local commits on no remote
-ref → never discard them; stop and report. Then fetch and branch from the default branch
-(`vault/<mode>-<date>`, or the session's designated branch).
+The project's rules come first. Before any mode writes a page, check the checkout: a dirty tree or
+local commits on no remote ref → never discard them; stop and report. Then fetch and branch from the
+default branch (`vault/<mode>-<date>`); on a dispatch's or session's designated branch, stay on it.
 
 1. **Create** (no vault yet). Read the project rules, README, docs, the code's layout, its entry
    points and how it is tested. Draft `index.md`, `glossary.md` and the few topic pages the code
@@ -79,7 +79,7 @@ report. The commit hooks are not part of this; they stay a separate owner choice
 ## Landing
 
 1. Run the map's `build` after the pages are final (the vault index holds titles and word
-   counts) and `rules-hint`; commit by path and open a PR. Follow the project's rules first.
+   counts) and `rules-hint`; commit by path and open a PR.
 2. Independent review: dispatch a new `manager-plugin:reviewer` (if that type can't run here,
    `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with `[general-purpose:
    <reason>]` in its prompt). Tell it this is a manual review of the vault with no brief file; it

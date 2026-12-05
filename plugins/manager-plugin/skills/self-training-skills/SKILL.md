@@ -23,8 +23,9 @@ policy; owner quotes stay verbatim).
 ## Where files live
 
 - The worker skill and `lessons.md` live in `.claude/skills/<name>/`.
-- The records live at `<vault>/skills/<name>/records.md` when the project has a vault (the vault
-  the code-map skill's `detect` prints), otherwise at `.claude/skills/<name>/records.md`.
+- The records live at `<vault>/skills/<name>/records.md` when the project has a vault (the one
+  the code-map skill's `detect` prints or project rules name), otherwise at
+  `.claude/skills/<name>/records.md`.
 - The worker skill states its records path explicitly, in its `## Record` section.
 
 Formats: `references/skill-template.md`, `references/records-format.md`,
@@ -145,15 +146,16 @@ branch as before), apart from the code map's own one-time block, and `"search_nu
    6. Propose at most 3 changes. For each, give the evidence (record and lesson ids, counts), the
       smallest edit, the expected effect, and what would show it failed. Apply the evidence rules
       from `references/evidence-rules.md`. End the turn.
-   7. Check the checkout first: a dirty tree or local commits on no remote ref → never discard
-      them; stop and report. Then fetch and branch from the default branch (or the session's
-      designated branch). Apply only what the owner chose: append the resolved records rows, edit
-      the skill, append the lessons rows, and add a changelog entry `v<n> <date>: <change> —
-      evidence: <ids> — records: <n> — expect: <observable effect> — revert if: <signal>`, where
-      `<n>` is the `records:` total that `<cmd> stats` prints after the resolved rows are appended
-      (the rows this training consumed). If the owner chose no change, still append the resolved
-      rows and add `v<n> <date>: no change — records: <n> — reason: owner declined`, so `due`
-      resets. Run `<cmd> check`; with a code map, run its `build` and commit the result.
+   7. Check the checkout first: a dirty tree or local commits on no remote ref → never discard them;
+      stop and report. Then fetch and branch from the default branch; on a dispatch's or the
+      session's designated branch, stay on it. Apply only what the owner chose: append the resolved
+      records rows, edit the skill, append the lessons rows, and add a changelog entry `v<n> <date>:
+      <change> — evidence: <ids> — records: <n> — expect: <observable effect> — revert if:
+      <signal>`, where `<n>` is the `records:` total that `<cmd> stats` prints after the resolved
+      rows are appended (the rows this training consumed). If the owner chose no change, still
+      append the resolved rows and add `v<n> <date>: no change — records: <n> — reason: owner
+      declined`, so `due` resets. Run `<cmd> check`; with a code map, run its `build` and commit the
+      result.
    8. Land through a PR with an independent reviewer. Dispatch a new `manager-plugin:reviewer`
       (fallback `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with
       `[general-purpose: <reason>]` in its prompt, which the plugin's hook requires) for a manual

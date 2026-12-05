@@ -3609,17 +3609,21 @@ step, wording the scripts contradict, and two thresholds that disagreed. No scri
 
 Adopted:
 - create-vault: the checkout check (dirty tree or unpushed commits → stop and report), fetch and
-  branch now come before any mode writes a page (top of **Modes**); **Landing** keeps `build`,
-  `rules-hint`, commit and PR. Order: checkout check, fetch, branch, mode pages, map and rules
+  branch now come before any mode writes a page (top of **Modes**, after "The project's rules come
+  first", which replaces Landing's "Follow the project's rules first"); on a dispatch's or
+  session's designated branch it stays there. **Landing** keeps `build`, `rules-hint`, commit and
+  PR. Order: checkout check, fetch, branch, mode pages, map and rules
   block, commit, PR, review, merge on request. The review check names the `code-map` skill's
   `check` (it said `<code map> check`). Paid for by dropping "which the plugin's hook requires"
-  (an explanation) from the reviewer fallback.
+  (an explanation) from the reviewer fallback and shortening the opening's "so agents read a page
+  instead of exploring the code again".
 - self-training-skills: Train step 7 starts with the same checkout, fetch and branch step, before
-  its edits; Create step 1 does it (pointing to step 7) after looking for an existing tool and
+  its edits (a dispatch's or the session's designated branch is kept); Create step 1 does it
+  (pointing to step 7) after looking for an existing tool and
   before writing the skill. Train order: stats, resolve rows, read, measure, check effects,
   propose and end the turn, then checkout check, branch, edits, `check`, land. The records path
-  names the vault the code-map skill's `detect` prints; the tag trigger counts only
-  `changes-required`, `owner-bad` and `failed` rows (`BAD_OUTCOMES`); the copy of the
+  names the vault the code-map skill's `detect` prints or project rules name; the tag trigger
+  counts only `changes-required`, `owner-bad` and `failed` rows (`BAD_OUTCOMES`); the copy of the
   `disable-model-invocation` rule in Create step 2 is gone (`skill-template.md` keeps it).
 - agents: the code-map line says `query` finds a definition or a file and `explore <name>` a
   symbol's source (`explore` takes names only).
@@ -3643,3 +3647,6 @@ Later:
   manager" to a pointer; the hook mechanics and self-training's search-hook paragraph to
   `search-nudge.md`; self-training's "In the living plan and the manager"; with the
   `run-record.md` usage-glossary cut.
+- self-training Train steps 1-6 read whatever is checked out, while step 7 branches from a fresh
+  default branch: add a fetch at step 1 and read the records at the default branch head (or say
+  the checkout is behind). It did not fit the skill's ceiling in 0.9.62 without a cut.

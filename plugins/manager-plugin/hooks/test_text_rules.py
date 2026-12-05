@@ -723,6 +723,9 @@ class Release0962Test(unittest.TestCase):
                             "local commits on no remote ref → never discard them; stop and report. "
                             "Then fetch and branch from the default branch")
         self.assertLess(vault.index("## Modes"), check)
+        self.assertLess(vault.index("The project's rules come first."), check)
+        self.assertIn("(`vault/<mode>-<date>`); on a dispatch's or session's designated branch, "
+                      "stay on it.", vault)  # a manager dispatch keeps its own branch
         self.assertLess(check, vault.index("1. **Create** (no vault yet)"))
         landing = vault[vault.index("## Landing"):vault.index("## How the manager uses it")]
         self.assertTrue(landing.startswith("## Landing 1. Run the map's `build` after the pages "
@@ -739,7 +742,8 @@ class Release0962Test(unittest.TestCase):
                             "remote ref → never discard them; stop and report. Then fetch and "
                             "branch from the default branch")
         self.assertLess(train.index("6. Propose at most 3 changes."), step7)
-        self.assertLess(step7, train.index("Apply only what the owner chose"))
+        self.assertLess(step7, train.index("on a dispatch's or the session's designated branch, "
+                                           "stay on it. Apply only what the owner chose"))
         self.assertLess(train.index("Apply only what the owner chose"),
                         train.index("8. Land through a PR"))
         create = skill[skill.index("2. **Create.**"):skill.index("3. **Adopt.**")]
@@ -747,6 +751,7 @@ class Release0962Test(unittest.TestCase):
                               "worker skill")
         self.assertLess(create.index("First look for what already does this job"), branch)
         self.assertLess(branch, create.index("2. Write an empty records file"))
+        self.assertIn("the code-map skill's `detect` prints or project rules name", skill)
         self.assertIn("the tag trigger counts only `changes-required`, `owner-bad` and `failed` "
                       "rows", skill)
 
