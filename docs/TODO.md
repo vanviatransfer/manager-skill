@@ -3772,3 +3772,47 @@ Adopted (characters before → after):
 - Tests: `Release0965Test` pins the stop-question list, the plan handover, the context check's
   Python rule, the whole-file `dispatch.md` read, the noted status command, the other plan
   warnings, the parallel order's section and the two idle-compaction gate lines.
+
+### 83. Session-handoff skill (0.9.66)
+
+Why: before a big plugin update or a long-context break the owner had to tell each session by
+hand what to carry over, and a new session neither loads the old one's conversation nor reads its
+`${CLAUDE_SESSION_ID}` notes file. A manager run itself needs no handoff (`model-strategy.md`:
+"devir notu gerekmez"; the plan, PRs and git are its state), so the file carries only what those
+lack: the owner's words, answered gate and session-check choices, the notes lines and half-done
+work outside a run.
+
+Adopted:
+- New `skills/session-handoff/SKILL.md` (5,059 characters), `disable-model-invocation: true`: 0.
+  update each installed plugin whose marketplace is in `claude plugin marketplace list` (`claude
+  plugin marketplace update`, `claude plugin update`); plugins from no listed marketplace
+  (`@synced`, `@builtin`) are skipped, since they have no marketplace folder (`claude plugin update
+  <plugin>@synced` exits 0 with "cannot be updated here"); a failing command → its error in one
+  line, go on; without `claude`, the owner types them with `!`; never uninstall. Compare the loaded
+  copy's `plugin.json` version with the same plugin's copy at its relative `source` folder in the
+  marketplace's `marketplace.json` (no listed marketplace, a marketplace added from a local folder,
+  a git or URL `source` or `metadata.pluginRoot`, or no copy → can't be compared, go on); older →
+  quit, reopen, `devam`, check once more (without that restart this session stays on its old copy).
+  1. Safe point: nothing new, nothing merged, wait for subagents. 2.
+  `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md`, outside every repository, each item with its
+  durable source, `ONLY HERE` for conversation-only items; a manager run's section copies the
+  strategy answer and notes lines verbatim, then removes the active marker and keeps the notes. 3.
+  The new-session prompt, with no prompt file (the owner's choice): the Turkish text fixed except a
+  `<FILE>` placeholder whose local and cloud forms are both given; in a local session
+  (`CLAUDE_CODE_REMOTE` not `true`, the test `session-check.md` uses) it names the handoff file's
+  full path, in a cloud session it refers to the attached file, since the next container won't have
+  the path. 4. The handoff file as an attachment with its path (in a cloud session without a
+  file-sending tool, also its full contents before the fence, for the owner to save and attach), one
+  line saying the owner need not attach it (local) or must attach it to the new session's first
+  message (cloud), then the prompt last in a four-backtick fence. The loaded copy is read through
+  `${CLAUDE_SKILL_DIR}/../..`, as `establish-state.md` item 1 does; the skill names no marketplace,
+  plugin or repository.
+- No existing skill, script or hook changed.
+- Tests: `Release0966Test` pins the frontmatter flag, the 5,059-character ceiling, no uninstall, the
+  update commands with the marketplace-list filter and the go-on-after-failure rule, the version
+  check through `source` and the cases it can't compare, the restart wording and `devam`, the safe
+  point, the handoff path and `ONLY HERE`, marker removal with the notes kept (and the paths against
+  `establish-state.md`), no prompt file and the full Turkish prompt with its `<FILE>` forms, the
+  cloud test against `session-check.md`, the local path and no-attach line, the cloud attachment
+  reference and must-attach line, the handoff attachment, the cloud full-contents fallback and the
+  final fence, and that no marketplace, owner or plugin name from `marketplace.json` appears.
