@@ -320,7 +320,10 @@ class RecordCheckTest(unittest.TestCase):
         self.assertIn("add `--no-marker` only when this run wrote no **Run marker** file, so no "
                       "`orchestrator` line is due", final)
         with open(os.path.join(REFS, "final-report.md"), encoding="utf-8") as fh:
-            self.assertIn("`orchestrator` line).\n\nFinal report, compact:", fh.read())
+            raw = fh.read()
+        # 0.9.68: the four-line header paragraph sits between the check and the report
+        self.assertIn("`orchestrator` line).\n\nOpen the final report and the decision batch", raw)
+        self.assertIn("The full report follows unchanged.\n\nFinal report, compact:", raw)
         self.assertIn("in this run's record only (never an earlier run's)", final)
         self.assertIn("At run close, `references/final-report.md` reconciles the ledger with "
                       "this file (every landed or blocked phase PR's row, through "

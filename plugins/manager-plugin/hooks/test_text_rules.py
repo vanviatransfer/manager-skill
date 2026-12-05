@@ -9,6 +9,7 @@ python3 -m unittest discover -s <this folder>"""
 import json
 import os
 import re
+import sys
 import unittest
 
 from test_manager_compaction import manager_texts
@@ -1194,6 +1195,112 @@ class Release0967Test(unittest.TestCase):
             nested = "\nexperimental:\n  cacheTtl: 1h\n" in front
             self.assertEqual(nested, name in ("worker", "implementer"), name)
             self.assertNotRegex(front, r"(?m)^cacheTtl:", name)
+
+
+class Release0968Test(unittest.TestCase):
+    """0.9.68: the four-line header of the final report and the decision batch, the
+    self-training Audit mode, and the 0.9.67 review notes, each pinned."""
+
+    def setUp(self):
+        self.texts = {k: " ".join(v.split()) for k, v in manager_texts().items()}
+
+    def read(self, *parts):
+        with open(os.path.join(SKILLS, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_four_line_header_opens_the_final_report(self):
+        final = self.texts["final-report.md"]
+        header = ("Open the final report and the decision batch with four lines, in the owner's "
+                  "language: awaiting you (the `D<n>` numbers, or none); goal (plan complete / N "
+                  "of M phases landed / blocked, with **Stop conditions**' reason); how (one "
+                  "line); went wrong (what and why, or none).")
+        self.assertIn(header, final)
+        self.assertLess(final.index(header), final.index("Final report, compact:"))
+        self.assertIn("The full report follows unchanged.", final)
+        self.assertIn("Mid-run messages keep their one short line.", final)
+
+    def test_went_wrong_line_is_tied_to_the_open_cases(self):
+        final = self.texts["final-report.md"]
+        self.assertIn("The went-wrong line names every case of the paragraph at the top of this "
+                      "file: an open fix phase the run cannot reach, an audit whose validation "
+                      "is `not run`, an audit that ended **no review** twice, a light range "
+                      "still open and not yet reviewed; never \"none\" while any of those "
+                      "holds.", final)
+        top = final[:final.index("Plan records still unpersisted")]
+        for case in ("A fix phase the run cannot reach", "open fix phase",
+                     "an audit whose validation is `not run`", "**no review** twice",
+                     "not yet reviewed"):
+            self.assertIn(case, top)
+
+    def test_the_batch_points_to_the_header(self):
+        owner = self.texts["owner-decisions.md"]
+        batch = owner[owner.index("## Asking the batch"):]
+        self.assertIn("The batch opens with the four-line header of `references/final-report.md` "
+                      "(awaiting you, goal, how, went wrong).", batch)
+
+    def test_audit_mode_line(self):
+        self.assertIn("6. **Audit** (owner asks): read `references/audit.md`.",
+                      self.read("self-training-skills", "SKILL.md"))
+
+    def test_audit_is_owner_invoked_and_propose_only(self):
+        audit = self.read("self-training-skills", "references", "audit.md")
+        for needle in ("runs only when the owner asks for it: it is never scheduled and is not "
+                       "part of `due`", "it changes nothing on its own",
+                       "Change nothing without the owner's approval of that item; an approval "
+                       "covers only the item it names.", "Approved changes land as in Train, "
+                       "step 8", "Never propose or apply a change that weakens a project rule",
+                       "One page of findings"):
+            self.assertIn(needle, audit)
+
+    def test_audit_calls_nothing_unused_without_records(self):
+        self.assertIn("Call nothing \"unused\" without records: only marked worker skills have "
+                      "records (`<cmd> stats`); for anything else, say there are no records to "
+                      "tell.", self.read("self-training-skills", "references", "audit.md"))
+
+    def test_audit_exclusions(self):
+        audit = " ".join(self.read("self-training-skills", "references", "audit.md").split())
+        self.assertIn("Out of scope, never read for findings or changed: plugin-owned text (the "
+                      "rules-hint line ending in `<!-- manager-plugin:self-training-skills -->`; "
+                      "the code-map block, every line from `<!-- manager-plugin:code-map:begin` "
+                      "through `<!-- manager-plugin:code-map:end -->`, and its single-line form "
+                      "`<!-- manager-plugin:code-map: the code-map block comes via @AGENTS.md -->`"
+                      "), plugin skills, personal `~/.claude` files, hooks and scheduled tasks.",
+                      audit)
+        self.assertIn("The code-map block is rewritten on the next map refresh, so an edit there "
+                      "is lost and a broken marker fails the refresh; a duplicate between it and "
+                      "a project rule is never fixed by deleting the project's copy.", audit)
+        # The markers named must be the ones codemap.py writes.
+        sys.path.insert(0, os.path.join(SKILLS, "code-map", "scripts"))
+        try:
+            import codemap
+        finally:
+            sys.path.pop(0)
+        for marker in (codemap.RULES_BEGIN_PREFIX, codemap.RULES_END, codemap.RULES_VIA_IMPORT):
+            self.assertIn("`%s" % marker, audit)
+
+    def test_audit_size_is_an_estimate(self):
+        audit = self.read("self-training-skills", "references", "audit.md")
+        self.assertIn("Flag one over about 14,000 characters: that is an estimate of the "
+                      "5,000-token cap on what is re-injected of a skill after a compaction, not "
+                      "a measurement, and the finding says so.", audit)
+        self.assertIn("A list, not a diff.", audit)
+        self.assertIn("summarized at compaction, not re-injected", audit)
+
+    def test_owner_standing_lines_carry_into_a_new_run(self):
+        self.assertIn("a new run starts it fresh, carrying its `Owner standing:` lines over "
+                      "verbatim", self.texts["establish-state.md"])
+
+    def test_cache_life_wording(self):
+        retro = self.read("manager-retro", "SKILL.md")
+        self.assertIn("a review over the implementer's cache life, 5 min or 1 h if its last "
+                      "request wrote one, makes the next fix round's resume cold", retro)
+        self.assertNotIn("subagent cache's 5 minutes", retro)
+        with open(os.path.join(SKILLS, "manager", "scripts", "resume_nudge.py"),
+                  encoding="utf-8") as fh:
+            nudge = " ".join(fh.read().split())
+        self.assertIn("# a last request that wrote no cache at all counts as 5 minutes, even for "
+                      "a 1-hour # agent: the safe direction (an early block, which a resend "
+                      "clears)", nudge)
 
 
 if __name__ == "__main__":

@@ -158,9 +158,9 @@ Once the strategy is settled (step 0 item 6), write the run id to this session's
 `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}`, only once (`[ -e <file> ] || echo <id> >
 <file>`; `mkdir -p` its folder; outside every repository; can't be written → go on without it). Keep
 your working-notes lines in `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`, written then
-(`mkdir -p`; a new run starts it fresh, a compaction keeps it); edit only the line that changed,
-never print the block. Can't be written → state each line once, when set or changed. The hooks read
-both.
+(`mkdir -p`; a new run starts it fresh, carrying its `Owner standing:` lines over verbatim; a
+compaction keeps it); edit only the line that changed, never print the block. Can't be written →
+state each line once, when set or changed. The hooks read both.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's

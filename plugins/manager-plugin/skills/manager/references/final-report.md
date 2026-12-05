@@ -47,6 +47,14 @@ twice) → add `--open-range <base>..<end>` and name that range in the report as
 comment it names goes under unresolved risks (the brakes count those lines; post no second copy), as
 does what still stays (no run marker: no `orchestrator` line).
 
+Open the final report and the decision batch with four lines, in the owner's language: awaiting
+you (the `D<n>` numbers, or none); goal (plan complete / N of M phases landed / blocked, with
+**Stop conditions**' reason); how (one line); went wrong (what and why, or none). The went-wrong
+line names every case of the paragraph at the top of this file: an open fix phase the run
+cannot reach, an audit whose validation is `not run`, an audit that ended **no review** twice, a
+light range still open and not yet reviewed; never "none" while any of those holds. Mid-run
+messages keep their one short line. The full report follows unchanged.
+
 Final report, compact: phases landed (PR, merged SHA; a batched PR names its merged phases, a
 plan-only split its new phases); phases blocked and why; the model strategy used and any model
 concerns; the plugin version (and its change during the run, if any); by the retro switch's line

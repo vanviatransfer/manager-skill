@@ -81,7 +81,8 @@ this batch waits for the next batch, or is asked as conditional on your recommen
 (`D3 = A ise: ...`). A deferred decision stays visible in the batch as a line of its own
 (`D4 sonraki turda (D3'e bağlı)`). A conditional names its condition by item number and D id
 (`1/D3 = A ise: ...`); when the answer fails that condition, the conditional lapses and is asked
-again in the next batch. A bare yes (`evet`) accepts every recommendation.
+again in the next batch. A bare yes (`evet`) accepts every recommendation. The batch opens with
+the four-line header of `references/final-report.md` (awaiting you, goal, how, went wrong).
 
 ```
 Devam etmek için <k> karar gerekiyor. Önerim köşeli parantezde.

@@ -264,7 +264,8 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
         state = " ".join(read(os.path.join(MANAGER, "references", "establish-state.md")).split())
         self.assertIn("Keep your working-notes lines in `%s`, written then (`mkdir -p`; a new run "
-                      "starts it fresh, a compaction keeps it); edit only the line that changed, "
+                      "starts it fresh, carrying its `Owner standing:` lines over verbatim; a "
+                      "compaction keeps it); edit only the line that changed, "
                       "never print the block. Can't be written → state each line once, when set "
                       "or changed." % NOTES, state)
         self.assertIn('notes="$HOME/.claude/manager-runs/notes/$id.md"\n', read(HOOK))
@@ -517,6 +518,11 @@ class SizeCeilingTest(unittest.TestCase):
         """9,108 characters at 0.9.10, after its rare paths moved to `references/`; 9,347 at
         0.9.11; 9,615 at 0.9.55 (the `calls` line names the other languages)."""
         self.assertLessEqual(len(read(os.path.join(SKILLS, "code-map", "SKILL.md"))), 9615)
+
+    def test_self_training_skill(self):
+        """12,660 characters at 0.9.68, with the Audit mode line."""
+        self.assertLessEqual(
+            len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 12660)
 
     def test_rare_path_pointers_resolve(self):
         """A rare-path block moved out of a SKILL.md leaves a pointer: every `references/<file>`

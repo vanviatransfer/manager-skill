@@ -175,6 +175,7 @@ command (repeated, allowed); how, and its switch:
 
       Accept only a verdict for the candidate SHA. Run fix rounds with a new reviewer, at most 3,
       then stop and report. Merge, pinned to the reviewed SHA, only on the owner's request.
+6. **Audit** (owner asks): read `references/audit.md`.
 
 ## Report
 
