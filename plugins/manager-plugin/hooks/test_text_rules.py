@@ -934,5 +934,55 @@ class Release0964Test(unittest.TestCase):
         self.assertNotIn("against the code at the default branch head", vault)
 
 
+class Release0965Test(unittest.TestCase):
+    """0.9.65 text-audit fixes, each pinned at its wording."""
+
+    def read(self, *parts):
+        with open(os.path.join(SKILLS, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_stop_conditions_name_every_blocking_question(self):
+        skill = self.read("manager", "SKILL.md")
+        self.assertIn("End the turn only for a question that blocks all work (the start-context "
+                      "question, the model-strategy gate, the code-map questions, the plan's "
+                      "location, a new plan's approval)", skill)
+
+    def test_living_plan_lands_before_the_handover(self):
+        plan = self.read("living-plan", "SKILL.md")
+        self.assertIn("(usually its own small PR) and land it. When the owner wants execution, "
+                      "hand over to the `manager` skill only after it has landed: the manager "
+                      "reads the plan only from the default branch.", plan)
+
+    def test_context_check_states_the_python_rule(self):
+        state = self.read("manager", "references", "establish-state.md")
+        self.assertIn("`<python>`: the first of `python3`, `python`, `py -3` whose `--version` "
+                      "exits 0 and prints `Python 3.8` or later", state)
+        self.assertNotIn("as `code-map-check.md` picks it", state)
+
+    def test_skill_reads_the_whole_dispatch_file(self):
+        skill = self.read("manager", "SKILL.md")
+        self.assertIn("read `references/dispatch.md` (the whole file, from **Ignored-data "
+                      "guard** to **Series mode**).", skill)
+
+    def test_review_round_notes_the_tracked_state(self):
+        review = self.read("manager", "references", "review-round.md")
+        self.assertIn("Note both values (`git rev-parse HEAD`, `git status --short "
+                      "--untracked-files=no`).", review)
+        self.assertIn("`git status --short --untracked-files=no` equals the noted tracked state",
+                      self.read("manager", "SKILL.md"))
+
+    def test_plan_check_fixes_every_other_warning(self):
+        plan = self.read("living-plan", "SKILL.md")
+        self.assertIn("- Any other `warning:` (a placeholder left in a required field, a "
+                      "`Validation` command piped so its exit code is hidden): fix it and check "
+                      "again.", plan)
+
+    def test_parallel_order_names_its_section(self):
+        dispatch = self.read("manager", "references", "dispatch.md")
+        self.assertIn("The lowest-numbered-ready order (**Phases and scheduling**) yields to the "
+                      "land order below only inside a wave.", dispatch)
+        self.assertNotIn("**Series mode**'s lowest-numbered-ready order", dispatch)
+
+
 if __name__ == "__main__":
     unittest.main()

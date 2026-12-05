@@ -3731,3 +3731,42 @@ Later:
   P3 and the id was reused with a new pending row; step 7 sees a pending latest row and appends
   the old use's verdict, which then hides the new use. Present before 0.9.64, not a regression.
   Fix: match on context and date (a resolved row keeps its use's date).
+
+### 82. Text-audit fixes: stop questions, plan handover, status compare, plan warnings (0.9.65)
+
+Why: a full text audit at 0.9.64, each finding checked by a reviewer (seven dropped), found text
+that disagreed with the step or file it describes. No script behavior changed.
+
+Adopted (characters before → after):
+- manager `SKILL.md` (17,597 → 17,592): **Stop conditions** listed only the gate, the vault
+  question, the plan's location and a new plan's approval; the start-context `over` question
+  (`establish-state.md`) and the Python question (`code-map-check.md`) also end the turn. The
+  list now names the start-context question and the code-map questions. The `dispatch.md` read
+  names "the whole file, from **Ignored-data guard** to **Series mode**" instead of four sections,
+  since the loop uses the rest too. Paid for by dropping ", not the working tree" after the
+  `git show origin/<default>:<path>` in step 0 item 3 (the command and "as on the default
+  branch" already say it).
+- living-plan `SKILL.md` (9,208 → 9,529): the plan is landed before the manager takes over,
+  since the manager reads it only from the default branch; any other `plan.py check` warning (a
+  placeholder, a piped `Validation` command) is fixed and checked again; the rules-file list
+  matches `establish-state.md` (`.claude/CLAUDE.md`, `.claude/rules/*.md`, `@path` imports).
+- `establish-state.md` (10,730 → 10,829): the context check runs before `code-map-check.md` is
+  read, so it states the Python rule itself (same rule, same result).
+- `review-round.md` (11,117 → 11,183): "Note both values" names the two commands, the status one
+  with `--untracked-files=no`, as the verdict check in `SKILL.md` compares. The reviewer's
+  `Checkout untouched` keeps plain `git status --short`: its untracked lines feed the separate
+  untracked-files check.
+- `dispatch.md` (17,148 → 17,162): the lowest-numbered-ready order is defined in **Phases and
+  scheduling**, not **Series mode**.
+- `model-strategy.md` (6,684 → 6,782): the gate template has a line for the idle-compaction
+  advice (`session-check.md` (d)).
+- `code-map-check.md` (5,037 → 5,055): **The rules block** is cited at
+  `code-map/references/setup.md`, where it lives.
+- `implementer-brief.md` (1,566 → 1,567 words): "No CI." → "Never trigger or await CI.", paid
+  for by "a relevant change" and "exit codes and failure summaries".
+- Rejected: cutting `run-record.md`'s "Retro switch"; changing the compaction hook text;
+  deduplicating the thin-coordinator or light-file lists; merging the retro "fewer than two"
+  lines; adding "then build" to `brief-integration.md`.
+- Tests: `Release0965Test` pins the stop-question list, the plan handover, the context check's
+  Python rule, the whole-file `dispatch.md` read, the noted status command, the other plan
+  warnings and the parallel order's section.

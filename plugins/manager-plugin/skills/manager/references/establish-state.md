@@ -38,8 +38,9 @@ dispatch; never after a compaction or on resume of the same run. One Bash call:
 <python> "${CLAUDE_SKILL_DIR}/scripts/context_watch.py" --start <session id>
 ```
 
-`<python>` as `code-map-check.md` picks it; `<session id>`: this session's id, the name of the
-**Run marker** file. It prints `start context | first <n> | latest <n> | growth <n> | over|under
+`<python>`: the first of `python3`, `python`, `py -3` whose `--version` exits 0 and prints
+`Python 3.8` or later (`code-map-check.md`'s rule); `<session id>`: this session's id, the name of
+the **Run marker** file. It prints `start context | first <n> | latest <n> | growth <n> | over|under
 40000`: the input tokens of this session's first request (its own floor: system prompt, tools,
 skills), of its latest, and the growth between them; the threshold is the script's `GROWTH`
 constant, 40,000 tokens. `over` → ask the owner once, in their language, before the gate, with

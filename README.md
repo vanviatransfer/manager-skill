@@ -300,6 +300,9 @@ Since 0.9.64 Train skips resolved records rows for phases whose latest row on it
 resolved, create-vault's Refresh checks pages against the checked-out code, and `calls.md` says when
 the `coverage:` line describes C/C++.
 
+Since 0.9.65 the manager's stop conditions name the start-context and code-map questions, the
+living plan lands before the manager takes over, and the plan check's other warnings get fixed.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

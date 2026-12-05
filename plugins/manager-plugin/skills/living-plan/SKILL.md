@@ -20,10 +20,10 @@ owner's standing policy and wins over that rule (owner quotes stay verbatim).
 ## 1. Understand before writing
 
 Ground yourself first, cheaply:
-- Read the project rules (`CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING`), the README, the vault's index
-  (or the code map's vault-pages table) if the project has one (`.codemap.json`'s `vault`, else
-  `docs/vault/` or the path the project's rules name), and any existing plan, roadmap, spec or issue
-  the owner points at.
+- Read the project rules (`CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`, `.claude/rules/*.md`, the
+  files they import with `@path`, `CONTRIBUTING`), the README, the vault's index (or the code map's
+  vault-pages table) if the project has one (`.codemap.json`'s `vault`, else `docs/vault/` or the
+  path the project's rules name), and any existing plan, roadmap, spec or issue the owner points at.
 - Look at the code's shape: stack, layout, how it's tested and validated, how PRs are merged.
 - `git log --oneline -20` and the open PRs for what's happening now (`gh pr list` when `gh` is
   authenticated, otherwise the GitHub MCP `list_pull_requests` tool, as in a cloud session).
@@ -108,6 +108,8 @@ Then check it, before the owner review and before the plan's PR:
 - A `warning:` line names two phases, neither done and neither depending on the other, whose
   Scope names the same path: make one depend on the other, make them one phase, or leave them
   when they don't touch the same thing.
+- Any other `warning:` (a placeholder left in a required field, a `Validation` command piped so
+  its exit code is hidden): fix it and check again.
 
 ## 4. Review with the owner
 
@@ -117,8 +119,9 @@ Ask the recurring-work question (step 2, **Recurring work**) here unless step 1 
 Ask for approval or changes. Approval of the plan is not authorization to execute it — unless the
 owner says to go, stop here.
 
-Commit the plan following the project's rules (usually its own small PR). When the owner wants
-execution, hand over to the `manager` skill.
+Commit the plan following the project's rules (usually its own small PR) and land it. When the
+owner wants execution, hand over to the `manager` skill only after it has landed: the manager
+reads the plan only from the default branch.
 
 ## Keeping it alive
 
