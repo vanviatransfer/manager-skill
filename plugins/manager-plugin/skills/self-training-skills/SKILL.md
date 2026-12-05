@@ -143,8 +143,9 @@ branch as before), apart from the code map's own one-time block, and `"search_nu
       training, never as a bulk step (`references/lessons-format.md`, **Old tables**).
    4. Measure: outcome counts since the last training, recurring tags and blocker classes, owner
       verdicts, stale lessons.
-   5. For each changelog entry since then, check whether its expected effect showed. A change that
-      didn't help becomes a revert candidate.
+   5. For each changelog entry since then, check whether its expected effect showed or its
+      trigger never occurred (not exercised: no revert candidate on that evidence; recheck at the
+      next training). A change that didn't help becomes a revert candidate.
    6. Propose at most 3 changes. For each, give the evidence (record and lesson ids, counts), the
       smallest edit, the expected effect, and what would show it failed. Apply the evidence rules
       from `references/evidence-rules.md`. End the turn.

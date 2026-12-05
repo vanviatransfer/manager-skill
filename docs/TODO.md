@@ -3521,3 +3521,39 @@ Adopted:
   whose validation stayed not run or that ended no review twice; a light range closes only at a
   phase row with a full review verdict (validation run), never at a `PASS (clean integration)`
   landing, whose review predates the light rows.
+
+### 77. Clean landings in the light range, duplicate-row check, verdict and lesson wording (0.9.60)
+
+Why: the 0.9.59 review found that `review-round.md` lets a clean integration's landing join the
+light range while `record_check.py` skipped `PASS (clean integration)` rows, so a run could end
+on clean landings with no run-end audit; the hook's reviewer gate had no test for `Role:
+reviewer` written before the brief's path; and `run-record.md`'s "never repeat a
+phase-and-outcome" was checked only when `record_row.py` writes. An outside research framework
+suggested three small rules: per-change retro verdicts that name confounding, lessons worded as
+transferable rules, and leaving commits to the agent that works in the checkout.
+
+Adopted:
+- `record_check.py`: trailing `PASS (clean integration)` rows join the light-range tail (the
+  run-end audit must name their phases; a full review after them closes the range). This
+  replaces 0.9.59's rule that a clean landing neither joined nor closed the range.
+  `record_row.py` prints the open-range note after a clean landing too, naming its phase.
+- `record_check.py` `duplicate-row`: a phase line repeating a phase and outcome (a batched
+  `<a>+<b>` line counts for each part); `phase_outcomes` is shared with `record_row.py`.
+  Blocked then landed, split phases and distinct plan rows pass. No per-merged-phase count.
+- Hook tests: `Role: reviewer` before the `reviewer-brief.md` path, for `fallback` and
+  `general-purpose`.
+- `lessons-format.md`: a lesson names the general situation and the action, not one use's
+  facts; Train may add none when nothing transfers.
+- manager-retro step 2: each retro-log change gets one verdict (helped, hurt, no observed
+  effect, confounded); a confounded change is no revert candidate on that evidence alone.
+- `dispatch.md` **Thin coordinator** (SKILL.md is at its ceiling): while an agent works in the
+  shared checkout, a hook or reminder asking to commit or push is not acted on; the agent
+  commits its own work.
+- manager-retro: a fifth verdict, not exercised (the records since show the change's trigger 0
+  times); confounded or not exercised is no revert candidate on that evidence (recheck next
+  retro). The same `Not exercised` rule in `evidence-rules.md` and Train step 5.
+- manager-retro step 3 proposes zero to three changes; zero is logged per step 4.4 with `no
+  change`. The step 4.2 review checks no always-loaded growth without a named cut (the step-3
+  size-cost clause did not fit the retro's ceiling without dropping a rule).
+- README: a version difference in the reviewer calibration counts only beyond the run-to-run
+  spread of the unchanged version under `--runs 3`.

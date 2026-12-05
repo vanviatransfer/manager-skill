@@ -274,6 +274,12 @@ with `compactions`. `record_check.py` flags trailing light-checked rows that no 
 line names (`open-light-range`), and in a manager run the subagent hook refuses a reviewer
 dispatch without the `Light-checked since last full review:` field.
 
+Since 0.9.60 a trailing `PASS (clean integration)` landing joins the light range too (the run-end
+audit names its phase), `record_check.py` flags a repeated phase and outcome (`duplicate-row`), the
+retro gives each earlier change one verdict (helped, hurt, no observed effect, confounded, not
+exercised) and may propose no change, and the orchestrator leaves commit requests from hooks to the
+agent working in the checkout.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -1078,6 +1084,8 @@ holds both. Built and tested, not run. Estimated cost (an estimate from the base
 USD a case and the larger repositories, not a measurement): 0.25-0.45 USD a case at Sonnet, so 3-5.5
 USD a run of the 12.
 One run per case says little; a meaningful read needs `--runs 3`.
+A version difference counts only beyond the run-to-run spread of the unchanged version under
+`--runs 3`.
 
 The answer keys (`evals-keys/reviewer-calibration/<case>.json` at the repository root: the
 case's kind, level, the bug's files and line ranges, key terms and a probe) stay outside the

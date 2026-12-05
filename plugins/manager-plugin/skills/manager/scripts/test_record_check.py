@@ -251,7 +251,9 @@ class RecordCheckTest(unittest.TestCase):
         record = GOOD.replace(USAGE % ("orchestrator", "main"),
                               row + "\n" + USAGE % ("orchestrator", "main"))
         self.assertIn(row, record)
-        self.assertEqual(self.rules(record), (0, []))
+        # 0.9.60: a trailing clean landing is an open light range; the row's format passes
+        self.assertEqual(self.rules(record), (1, ["open-light-range"]))
+        self.assertEqual(self.rules(record, "--open-range", "0123abc..89abcdef"), (0, []))
         with open(os.path.join(REFS, "run-record.md"), encoding="utf-8") as fh:
             rules = " ".join(fh.read().split())
         self.assertIn("A phase landed on a clean integration (`references/dispatch.md`) keeps its "
@@ -353,6 +355,67 @@ class RecordCheckTest(unittest.TestCase):
                          (1, ["columns"]))
         self.assertEqual(self.rules(mixed.replace(" | 1 | 3\n", " | 1 | x\n")), (1, ["integer"]))
 
+    def test_clean_landings_join_the_light_range(self):
+        """0.9.60: a trailing `PASS (clean integration)` landing joins the light range
+        (`references/review-round.md`), so it needs the run-end audit too."""
+        clean = "%s | standard | sonnet/opus | 1 | 1 | 2 | PASS, PASS (clean integration) | " \
+                "none | none | none"
+        light = "3 | standard | sonnet/none | 0 | 40000 | 0 | PASS (light check) | none | none " \
+                "| none"
+        reviewed = "9 | standard | sonnet/opus | 1 | 1 | 2 | PASS | none | none | none"
+        round_line = "review-ledger R2026-01-01-0900 round 2: PASS at 89abcdef; blockers: none"
+        audit = "Run-end audit of 0123abc..89abcdef (PRs #3, #8; phases %s); lands nothing."
+        record = self.light_record(clean % "8")
+        self.assertEqual(self.light_rules(record), (1, ["open-light-range"]))
+        self.assertEqual(self.light_rules(record, round_line, audit % "8"), (0, []))
+        both = self.light_record(light, clean % "8")
+        code, out = self.run_check(self.write("r.md", both))
+        self.assertEqual(code, 1)
+        self.assertIn("phases 3, 8", out[0])
+        self.assertEqual(self.light_rules(both, round_line, audit % "3"),
+                         (1, ["open-light-range"]))
+        self.assertEqual(self.light_rules(both, round_line, audit % "8"),
+                         (1, ["open-light-range"]))
+        self.assertEqual(self.light_rules(both, round_line, audit % "3, 8"), (0, []))
+        # a full review after them closes the range
+        self.assertEqual(self.light_rules(self.light_record(light, clean % "8", reviewed)),
+                         (0, []))
+        self.assertEqual(self.light_rules(self.light_record(clean % "8", reviewed)), (0, []))
+        with open(os.path.join(REFS, "review-round.md"), encoding="utf-8") as fh:
+            self.assertIn("its landing joins the **Light range** like a light-checked PR's",
+                          " ".join(fh.read().split()))
+        self.assertIn("a clean integration's landing joins the light range",
+                      " ".join(record_check.__doc__.split()))
+
+    def test_duplicate_rows(self):
+        """0.9.60: a phase line repeating a phase and outcome (run-record.md: never repeat a
+        phase-and-outcome) is `duplicate-row`; blocked then landed, split phases, a clean
+        integration and distinct plan rows pass."""
+        row = "%s | standard | sonnet/opus | 1 | 1 | 2 | %s | none | none | none"
+        landed, blocked = row % ("4", "PASS"), row % ("4", "CHANGES REQUIRED, blocked")
+        clean = row % ("5", "PASS, PASS (clean integration)")
+        fine = (blocked, landed, row % ("4a", "PASS"), row % ("4b", "PASS"), clean,
+                row % ("plan-1", "PASS"), row % ("plan-2", "PASS"))
+        self.assertEqual(self.rules(self.light_record(*fine)), (0, []))
+        for extra in (landed, blocked, row % ("3+4", "PASS"), row % ("5", "PASS"),
+                      row % ("plan-2", "PASS WITH NOTES")):
+            record = self.light_record(*(fine + (extra,)))
+            self.assertEqual(self.rules(record), (1, ["duplicate-row"]), extra)
+        code, out = self.run_check(self.write("r.md", self.light_record(landed, landed)))
+        self.assertEqual((code, line_no(out[0])), (1, "9"))
+        self.assertIn("phase 4 landed also at line 8", out[0])
+        # a batched row counts for each part; a blocked batch then a landed part passes
+        batch = row % ("6+7", "PASS (light check)")
+        self.assertEqual(self.rules(self.light_record(batch, row % ("7", "PASS"))),
+                         (1, ["duplicate-row"]))
+        self.assertEqual(self.rules(self.light_record(row % ("6+7", "blocked"),
+                                                      row % ("7", "PASS"))), (0, []))
+        self.assertEqual(record_check.phase_outcomes(record_check.fields(batch)),
+                         [("6", "landed"), ("7", "landed")])
+        with open(os.path.join(REFS, "run-record.md"), encoding="utf-8") as fh:
+            self.assertIn("never repeat a phase-and-outcome already listed",
+                          " ".join(fh.read().split()))
+
     def light_record(self, *rows):
         return GOOD.replace(USAGE % ("orchestrator", "main"),
                             "\n".join(rows + (USAGE % ("orchestrator", "main"),)))
@@ -393,7 +456,7 @@ class RecordCheckTest(unittest.TestCase):
         blocked = "7 | standard | sonnet/opus | 0 | 1 | unknown | blocked | none | none | none"
         self.assertEqual(self.light_rules(self.light_record(light % "3", blocked)),
                          (1, ["open-light-range"]))
-        # review fix: a clean-integration landing (its review predates the light rows) and a
+        # review fix: a clean-integration landing (since 0.9.60 it joins the range) and a
         # blocked row whose only review ran no validation leave the range open
         clean = "8 | standard | sonnet/opus | 1 | 1 | 2 | PASS, PASS (clean integration) | none " \
                 "| none | none"
@@ -402,11 +465,13 @@ class RecordCheckTest(unittest.TestCase):
         for row in (clean, unrun_row):
             self.assertEqual(self.light_rules(self.light_record(light % "3", row)),
                              (1, ["open-light-range"]), row)
-        # round-2 review: the clean row's review may postdate the light rows, but the row can't
-        # say so; the run-end audit (or --open-range) closes the range
+        # 0.9.60: the clean landing joins the range; the run-end audit must name it too
         audit3 = audit[1].replace("phases 3, 4a, 4b", "phases 3")
         self.assertEqual(self.light_rules(self.light_record(light % "3", clean), audit[0],
-                                          audit3), (0, []))
+                                          audit3), (1, ["open-light-range"]))
+        audit38 = audit[1].replace("phases 3, 4a, 4b", "phases 3, 8")
+        self.assertEqual(self.light_rules(self.light_record(light % "3", clean), audit[0],
+                                          audit38), (0, []))
         self.assertIn("the run-end audit or `--open-range` covers it",
                       " ".join(record_check.__doc__.split()))
         # INTEGRATE is no full review verdict: an integration round does not close the range

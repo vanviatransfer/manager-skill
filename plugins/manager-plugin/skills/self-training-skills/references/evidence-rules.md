@@ -20,6 +20,8 @@ Apply these to every proposed change in Train mode.
   re-confirm (a new supporting record) or retire. Nothing is retired without that choice.
 - **Expected effects.** A changelog entry whose expected effect didn't show in the records since
   is a revert candidate; one whose `revert if` signal showed is proposed for revert.
+- **Not exercised.** An entry whose trigger never occurred in the records since is not exercised:
+  no revert candidate on that evidence; recheck it at the next training.
 - **Sources.** A `sourced` lesson may seed a rule at creation (until the first training; after
   it, the rule needs a verifier outcome); training promotes it to `observed` only on records as
   above.

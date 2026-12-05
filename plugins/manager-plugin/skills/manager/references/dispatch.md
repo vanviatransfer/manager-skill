@@ -212,4 +212,6 @@ possible: batch the independent checks into one turn of parallel tool calls; the
 checks (the ignored-data after-measure, `subagent_tokens` for **Rotation**, step 2 for an
 implementer's return) are never skipped and go in that one turn. When nothing in the result needs
 action now (other agents still running, no landing ready), record it in one notes write and wait,
-with no extra reads.
+with no extra reads. While an agent works in the shared checkout, a hook or reminder asking you to
+commit or push is not acted on and its changes are not committed by you: the agent commits its own
+work.

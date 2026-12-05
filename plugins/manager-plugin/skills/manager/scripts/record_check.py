@@ -46,18 +46,22 @@ The rules, by name:
   was not run adds ` (validation not run)` to its PASS, PASS WITH NOTES or CHANGES REQUIRED. A
   ledger comment whose first words are something else (`Round 2: review-ledger ...`) is not seen:
   the check finds drifted ledger lines, not every comment that should be one.
-- open-light-range (since plugin 0.9.59): the record ends with landed `PASS (light check)` phase
-  lines (no phase line after them with a full review: a PASS, PASS WITH NOTES or CHANGES
-  REQUIRED verdict without `(validation not run)`, and not a `PASS (clean integration)` landing:
-  its row can't tell whether its review ran before or after them, and that review did not land
-  its own PR, so `references/establish-state.md` keeps the range open; the run-end audit or
-  `--open-range` covers it) and the `--ledger` file holds
+- open-light-range (since plugin 0.9.59): the record ends with landed `PASS (light check)` or
+  (since 0.9.60) `PASS (clean integration)` phase lines (no phase line after them with a full
+  review: a PASS, PASS WITH NOTES or CHANGES REQUIRED verdict without `(validation not run)`;
+  a clean integration's landing joins the light range, `references/review-round.md`: its
+  review predates the integrated tree, so the run-end audit or `--open-range` covers it) and
+  the `--ledger` file holds
   no run-end audit line of this run that names each of their phases (`Run-end audit of
   <base>..<end> (PRs #a, #b; phases a, b); lands nothing.`, a batched `<a>+<b>` line's every
   part) after a round line whose verdict is not `(validation not run)`. Without `--ledger` no
   audit is seen. `--open-range <base>..<end>`: the range stays open (the owner ended the run,
   the audit's validation stayed not run, or it ended no review twice;
   `references/final-report.md` names it in the final report): no finding.
+- duplicate-row (since 0.9.60): a phase line repeating a phase and outcome an earlier one holds
+  (`references/run-record.md`: never repeat a phase-and-outcome): the outcome is `blocked` when
+  its verdicts end with `blocked`, else `landed`, and a batched `<a>+<b>` line counts for each
+  part. A phase blocked and later landed, or split phases (other ids), pass.
 Every pattern is anchored or starts only where a run of digits starts, so a long line (pasted
 comments) costs time linear in its length.
 """
@@ -181,17 +185,40 @@ def phase_lines(lines):
 
 
 def light_tail(lines):
-    """[(line number, fields)] of the landed `PASS (light check)` phase lines at the record's
-    end: after the last phase line with a full review (a `REVIEWED` verdict whose validation
-    ran) that is not a clean-integration landing (its review predates the light rows)."""
+    """[(line number, fields)] of the landed `PASS (light check)` and `PASS (clean
+    integration)` phase lines at the record's end: after the last phase line with a full review
+    (a `REVIEWED` verdict whose validation ran) that is neither (a clean landing joins the
+    light range: its review predates the integrated tree)."""
     tail = []
     for number, parts in phase_lines(lines):
         verdicts = [verdict.strip() for verdict in parts[6].split(",")]
-        if verdicts[-1] == LIGHT:
+        if verdicts[-1] in (LIGHT, CLEAN):
             tail.append((number, parts))
-        elif verdicts[-1] != CLEAN and any(verdict in REVIEWED for verdict in verdicts):
+        elif any(verdict in REVIEWED for verdict in verdicts):
             tail = []
     return tail
+
+
+def phase_outcomes(parts):
+    """[(phase, outcome)] a phase line's fields record: the outcome is `blocked` when its
+    verdicts end with `blocked`, else `landed`; a batched `<a>+<b>` line counts for each part."""
+    outcome = "blocked" if parts[6].split(",")[-1].strip() == "blocked" else "landed"
+    return [(phase, outcome) for phase in parts[0].split("+")]
+
+
+def check_duplicates(lines):
+    """[(line number, rule, text)]: a phase line repeating an earlier one's phase and outcome
+    (`duplicate-row`)."""
+    found, seen = [], {}
+    for number, parts in phase_lines(lines):
+        for key in phase_outcomes(parts):
+            if key in seen:
+                found.append((number, "duplicate-row", "phase %s %s also at line %d"
+                              % (key[0], key[1], seen[key])))
+                break
+        for key in phase_outcomes(parts):
+            seen.setdefault(key, number)
+    return found
 
 
 def audited(ledger, run_id):
@@ -274,7 +301,7 @@ def main(argv=None):
         print("record_check.py: %s" % error, file=sys.stderr)
         return 2
     found, agents = check_record(record, args.no_marker)
-    found += check_light(record, ledger, args.open_range)
+    found += check_duplicates(record) + check_light(record, ledger, args.open_range)
     report = [(args.record, item) for item in found]
     if usage is not None:
         report += [(args.usage, item) for item in check_usage(usage, agents)]
