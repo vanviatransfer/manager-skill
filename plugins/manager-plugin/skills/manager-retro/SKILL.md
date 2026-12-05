@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Improve the manager skill from recorded runs
 
-Run this in a session working in the manager-skill source repository, on the machine where the
+Run this in a session in the manager-skill source repository, on the machine where the
 manager runs. Talk to the owner in Turkish unless they
 write otherwise. Before anything else: **The retro switch**.
 
@@ -33,7 +33,7 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
   turns it on. Then look for dated run records, written while it was on
   (`ls ~/.claude/manager-runs/[0-9]*.md` through Bash): fewer than two → say so and stop,
   offering pasted run audits instead; two or more → say how many and continue below.
-- The switch never deletes a run record, and you never delete a run record either: whatever is in
+- The switch never deletes a run record; you never delete a run record either: whatever is in
   `~/.claude/manager-runs/` stays, on or off.
 
 ## Hard limits (no retro changes these)
@@ -93,15 +93,16 @@ recheck next retro.
 From the `usage` lines (plugin 0.9.0 on; the record's `usage` column line names the fields, the
 manager's `references/run-record.md` **Usage lines** how to judge them; an agent's last line
 counts): what the orchestrator and each role spent, per run and per landed phase, with `input`,
-cache reads, cache writes and `output` kept apart (prices differ). The `orchestrator` line
+cache reads, cache writes and `output` kept apart. The `orchestrator` line
 counts only its run (from the run marker's time), not the whole session. A `model` ending
 in `!=<model>` (plugin 0.9.9 on): a request ran off the strategy's model; count those agents
 per role and run. For the
 manager's rotation thresholds: implementers' `warm resumes` and `cold resumes` against their
-`context at return`, and reviewers' `seconds` (a review over the subagent cache's 5 minutes
-makes the next fix round's resume cold). A subagent's resume counts hold only the
-requests a message to it started, never a wait on a long tool call; the orchestrator's also hold
-its waits for subagents and long commands: don't compare the two. Re-tune those
+`context at return`, and reviewers' `seconds` (a review over the implementer's cache life, 5 min
+or 1 h if its last request wrote one, makes the next fix round's resume cold).
+A subagent's resume counts hold only the requests a message to it started, never a wait on a long
+tool call; the orchestrator's also hold its waits for subagents and long commands: don't compare
+the two. Re-tune those
 thresholds from these figures, not from context sizes alone. Sum `large results` and `bash
 12k-30k` (0.9.57 on) per role and run, evidence for the spill-hook entry in `docs/TODO.md`.
 
@@ -111,8 +112,8 @@ Zero when the evidence supports none: say so and log it per step 4.4 with `no ch
 the evidence (numbers and how many runs and phases), the smallest change (file and section), the
 expected effect, its risk, and what in later records would show it failed. Prefer
 changes that cut fixed cost or repeated rework; never ones that remove a check. A pattern seen in
-one project only usually belongs in that project's rules, not in the
-skill: say so instead. Present the proposals numbered, with your recommendation, and end the turn.
+one project only usually belongs in that project's rules: say so
+instead. Present the proposals numbered, with your recommendation, and end the turn.
 
 ## 4. Apply what the owner chose
 

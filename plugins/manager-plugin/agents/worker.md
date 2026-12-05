@@ -51,9 +51,9 @@ You are the manager-plugin worker. Do exactly the task in the dispatch message, 
   whole-file rewrites through inline scripts.
 - Long commands: never poll with sleep or repeated tail/cat, never make a background job that is
   only a wait or poll loop, and never split a wait into timed chunks. Every wait loop you write
-  has a timeout. A job expected to take about 5 minutes or less (the cache's life) runs in the
-  foreground with the Bash tool's `timeout` parameter set explicitly above it (default 2 min, max
-  10 min), output to a log file that ends with an exact end-marker line. A longer one, or one of
+  has a timeout. A job expected to take about 5 minutes or less (the shortest cache life) runs in
+  the foreground with the Bash tool's `timeout` parameter set explicitly above it (default 2 min,
+  max 10 min), output to a log file that ends with an exact end-marker line. A longer one, or one of
   unknown length: start it detached, outside the harness's background tracking (`nohup sh -c
   '<job>' > <log> 2>&1 &` or `setsid`; `Start-Process` on Windows), writing its log and the
   end-marker, and hand back at once with the log path, the marker, one command that checks it and

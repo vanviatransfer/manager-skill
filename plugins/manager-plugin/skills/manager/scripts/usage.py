@@ -399,9 +399,10 @@ ignored, with a warning on standard error. No session, path, name, command or co
   no prompt or tool result after it: every session left alone, so in a window of old sessions
   near the session count (not only those left waiting on a background task or subagent).
 - subagent gaps: the subagents' gaps (as `--gaps` reads a main one; no compaction in them) of
-  5-60 minutes (from 300 seconds, the subagent cache's lifetime, to 3,600) and over an hour,
-  by type and by ender: `tool-result` (a long tool call returned) or `message` (a resume or
-  another message); only non-empty lines.
+  5-60 minutes (from 300 seconds, the shortest subagent cache life: 5 minutes, or 1 hour when
+  the agent's last request wrote one, to 3,600) and over an hour, by type and by ender:
+  `tool-result` (a long tool call returned) or `message` (a resume or another message); only
+  non-empty lines.
 
 A value that can't be read is `unknown`: every value of a missing transcript, the role without a
 `.meta.json`, the resumes and seconds of a transcript without timestamps.
@@ -2093,7 +2094,7 @@ LENGTHS = ((HOUR, "under 1h"), (2 * HOUR, "1-2h"), (4 * HOUR, "2-4h"), (8 * HOUR
 ENDERS = ("human", "peer", "task-notification", "tool-result", "other")
 FIXED = (2, 1, 332)  # the Claude Code release that fixed idle compaction for subscribers
 RELEASES = ("before 2.1.332", "2.1.332 and later", "unknown")
-SHORT = 300  # the subagents' cache lifetime: their gaps from 5 minutes on
+SHORT = 300  # the shortest subagent cache life (1 hour where one was written): gaps from 5 min on
 
 
 def utc(seconds):

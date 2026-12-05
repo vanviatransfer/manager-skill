@@ -59,7 +59,7 @@ class AgentRulesTest(unittest.TestCase):
                        "never make a background job that is only a wait or poll loop",
                        "never split a wait into timed chunks",
                        "Every wait loop you write has a timeout",
-                       "about 5 minutes or less (the cache's life) runs in the foreground with "
+                       "about 5 minutes or less (the shortest cache life) runs in the foreground with "
                        "the Bash tool's `timeout` parameter set explicitly above it (default 2 "
                        "min, max 10 min)", "exact end-marker line",
                        "start it detached, outside the harness's background tracking",

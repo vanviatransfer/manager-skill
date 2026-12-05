@@ -125,6 +125,8 @@ def last_return(path):
         name = record["message"].get("id")
         if found is None:
             key, stop = name, record["message"].get("stop_reason")
+            # a last request that wrote no cache at all counts as 5 minutes, even for a 1-hour
+            # agent: the safe direction (an early block, which a resend clears)
             life = HOUR_SECONDS if wrote_hour(record) else CACHE_SECONDS
             found = (size, usage.when(record))
             ended = isinstance(stop, str) and stop != "tool_use"
