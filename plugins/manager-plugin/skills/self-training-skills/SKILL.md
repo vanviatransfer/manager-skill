@@ -148,15 +148,15 @@ command (repeated, allowed); how, and its switch:
       from `references/evidence-rules.md`. End the turn.
    7. Check the checkout first: a dirty tree or local commits on no remote ref → never discard them;
       stop and report. On a dispatch's or the session's designated branch, stay on it; else fetch
-      and branch from the default branch. Of the resolved rows, append only those the branch's
-      records file lacks (a newer default branch head may hold some). Apply only what the owner
-      chose: append those rows, edit the skill, append the lessons rows, and add a changelog entry
-      `v<n> <date>: <change> — evidence: <ids> — records: <n> — expect: <observable effect> — revert
-      if: <signal>`, where `<n>` is the `records:` total that `<cmd> stats` prints after the
-      resolved rows are appended (the rows this training consumed). If the owner chose no change,
-      still append the resolved rows and add `v<n> <date>: no change — records: <n> — reason: owner
-      declined`, so `due` resets. Run `<cmd> check`; with a code map, run its `build` and commit the
-      result.
+      and branch from the default branch. Skip a resolved row whose `phase <id>` already has a row
+      other than `pending-review` in the branch's records file (a newer default branch head may hold
+      one). Apply only what the owner chose: append the remaining resolved rows, edit the skill,
+      append the lessons rows, and add a changelog entry `v<n> <date>: <change> — evidence: <ids> —
+      records: <n> — expect: <observable effect> — revert if: <signal>`, where `<n>` is the
+      `records:` total that `<cmd> stats` prints after the resolved rows are appended (the rows this
+      training consumed). If the owner chose no change, still append those rows and add `v<n>
+      <date>: no change — records: <n> — reason: owner declined`, so `due` resets. Run `<cmd>
+      check`; with a code map, run its `build` and commit the result.
    8. Land through a PR with an independent reviewer. Dispatch a new `manager-plugin:reviewer`
       (fallback `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with
       `[general-purpose: <reason>]` in its prompt, which the plugin's hook requires) for a manual

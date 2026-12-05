@@ -18,13 +18,13 @@ it blocked or allowed a search unexpectedly.
   `SKILL.md`, `lessons.md`, `*/skills/*`, `references/` when a marked skill has one, a marked
   skill's records file and its folder) is blocked once with the runnable `skilltrain.py query`
   command; repeated, it is allowed. This is apart from the map's own one-time block; with no
-  marked skill such a search goes to the map's branch.
+  marked skill such a search goes to the map's branch. Its switch: **Off** below.
 - Each subagent counts on its own: the state key is the hook input's `session_id`, its `agent_id`
   (set inside a subagent) and `transcript_path`, plus the repository's top folder. The state is an
   empty marker file under the OS temp folder (`manager-plugin-search-nudge-<uid>`, mode 700, files
   600, entries older than 7 days are pruned), never inside the repository. The temp folder is the
   first existing one of `TMPDIR`, `TEMP`, `TMP` and the OS defaults, never the working directory.
-- Off (both branches): set `"search_nudge": false` in `.codemap.json` and commit it.
+- **Off** (both branches): set `"search_nudge": false` in `.codemap.json` and commit it.
 - It fails open: no Python, no session id, invalid JSON, an unreadable or unwritable state folder
   (a symlink, one not owned by you alone on POSIX, or one that would fall inside any repository
   or the hook's working directory) or any
