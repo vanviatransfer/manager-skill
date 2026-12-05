@@ -6,6 +6,7 @@ environment-gated validation, exclusive resources, integrations and reviewer res
 and 0.9.35's dispatch fit check; and 0.9.37's question rounds, with 0.9.40's deferred and
 conditional items; and 0.9.40's context-cost doc.
 python3 -m unittest discover -s <this folder>"""
+import json
 import os
 import re
 import unittest
@@ -990,6 +991,133 @@ class Release0965Test(unittest.TestCase):
                       "itibaren)]", gate)
         self.assertIn("[`idleCompaction: false`/`DISABLE_AUTO_COMPACT` boşta sıkıştırmayı "
                       "kapalı tutuyor]", gate)
+
+
+class Release0966Test(unittest.TestCase):
+    """0.9.66 session-handoff skill: owner-invoked, each requirement pinned at its wording."""
+
+    def setUp(self):
+        with open(os.path.join(SKILLS, "session-handoff", "SKILL.md"), encoding="utf-8") as fh:
+            self.raw = fh.read()
+        self.text = " ".join(self.raw.split())
+
+    def test_owner_invoked_only(self):
+        front = self.raw.split("---")[1]
+        self.assertIn("\ndisable-model-invocation: true\n", front)
+        self.assertIn("\nname: session-handoff\n", front)
+
+    def test_ceiling(self):
+        self.assertLessEqual(len(self.raw), 5059)
+
+    def test_updates_plugins_and_never_uninstalls(self):
+        for needle in ("Never uninstall anything.",
+                       "Run `claude plugin list` and `claude plugin marketplace list`.",
+                       "For each installed plugin whose marketplace appears in the marketplace "
+                       "list run",
+                       "A command that fails → show its error in one line and go on.",
+                       "`claude plugin marketplace update <marketplace>` and `claude plugin "
+                       "update <plugin>@<marketplace>`",
+                       "`claude` not found → ask the owner to type those lines in the chat "
+                       "themselves, each starting with `!`, and wait for them."):
+            self.assertIn(needle, self.text)
+        self.assertNotIn("uninstall <", self.text)
+
+    def test_version_check_and_devam(self):
+        for needle in ("`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`",
+                       "with the updated copy of the same plugin: its `source` folder in "
+                       "`~/.claude/plugins/marketplaces/<marketplace>/.claude-plugin/"
+                       "marketplace.json`, then `<source>/.claude-plugin/plugin.json` under that "
+                       "marketplace folder; report both in one line.",
+                       "This skill's plugin from no listed marketplace, a marketplace added from "
+                       "a local folder (no folder under `marketplaces/`), a `source` that is not "
+                       "a relative path (a git or URL object, or `metadata.pluginRoot`), or no "
+                       "marketplace copy → say the version can't be compared and go on.",
+                       "Without that restart this session stays on its old copy; a new session "
+                       "loads the update either way.",
+                       "Loaded one older → tell the owner to quit the Claude app completely, "
+                       "reopen it and type `devam` in this same session; end the turn.",
+                       "On `devam` check again; still older → say so and go on.",
+                       "A version unreadable → say so and go on."):
+            self.assertIn(needle, self.text)
+        self.assertNotIn("this one keeps its old copy", self.text)
+
+    def test_safe_point(self):
+        self.assertIn("Start nothing new, merge nothing. A subagent running → wait for its "
+                      "result; note any you cannot wait for (role, PR, head SHA).", self.text)
+
+    def test_handoff_file_and_only_here(self):
+        for needle in ("Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md` (`mkdir -p`), "
+                       "outside every repository; never commit it.",
+                       "anything that exists only in this conversation is marked `ONLY HERE`.",
+                       "No secrets, tokens or passwords.",
+                       "The language the owner wants used with them (`ONLY HERE`)"):
+            self.assertIn(needle, self.text)
+
+    def test_marker_removed_and_notes_kept(self):
+        for needle in ("only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists",
+                       "`~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`",
+                       "Then remove the active marker file and keep the notes file."):
+            self.assertIn(needle, self.text)
+        with open(os.path.join(SKILLS, "manager", "references", "establish-state.md"),
+                  encoding="utf-8") as fh:
+            state = " ".join(fh.read().split())
+        self.assertIn("`~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}`", state)
+        self.assertIn("`~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`", state)
+
+    def test_no_prompt_file(self):
+        self.assertIn("No prompt file: the prompt goes only into the reply (step 4)", self.text)
+        self.assertNotIn("-prompt.md", self.text)
+        self.assertIn('"Bu oturum boyunca benimle Türkçe iletişim kur. <FILE> baştan sona '
+                      "oku ve işe oradan devam et. Handoff git, dosyalar ya "
+                      "da PR'larla çelişirse onlar geçerlidir; her çelişkiyi bana tek satırla "
+                      "söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma. "
+                      "Bir manager run'ı varsa manager skill'inin 0. adımını (Establish state) "
+                      'yürüt, sonra devam et; yoksa sıradaki adımı bana söyle ve onayımı bekle."',
+                      self.text)
+        self.assertIn("Turkish, exactly, with `<FILE>` replaced: local → `Handoff dosyasını "
+                      "(<path>)`; cloud → `Ekteki handoff dosyasını`.", self.text)
+        self.assertNotIn("Handoff dosyasını (<path>) baştan", self.text)
+
+    def test_cloud_test_matches_session_check(self):
+        rule = "A cloud session is one where `CLAUDE_CODE_REMOTE` is `true`; any other is local."
+        self.assertIn(rule, self.text)
+        with open(os.path.join(SKILLS, "manager", "references", "session-check.md"),
+                  encoding="utf-8") as fh:
+            check = " ".join(fh.read().split())
+        self.assertIn("a cloud session, where `CLAUDE_CODE_REMOTE` is `true`", check)
+
+    def test_local_names_the_path_and_needs_no_attach(self):
+        for needle in ("Local → the prompt names the handoff file by its full path;",
+                       "local → the owner need not attach the file, the new local session reads "
+                       "it from the path;"):
+            self.assertIn(needle, self.text)
+
+    def test_cloud_refers_to_the_attachment_and_must_attach(self):
+        for needle in ("cloud → it refers to the attached handoff file, with no path",
+                       "cloud → the owner must attach the handoff file to the new session's "
+                       "first message."):
+            self.assertIn(needle, self.text)
+
+    def test_handoff_attachment_and_final_fence(self):
+        for needle in ("Give the handoff file as a downloadable attachment (the session's "
+                       "file-sending tool, when it has one) and its full path; no such tool → "
+                       "the path only, and in a cloud session also the handoff's full contents "
+                       "before the fence, telling the owner to save them as a file and attach "
+                       "it.",
+                       "End the reply with only the prompt inside a four-backtick fence, "
+                       "nothing after it."):
+            self.assertIn(needle, self.text)
+
+    def test_names_no_marketplace_plugin_or_owner(self):
+        root = os.path.dirname(os.path.dirname(os.path.dirname(SKILLS)))
+        with open(os.path.join(root, ".claude-plugin", "marketplace.json"),
+                  encoding="utf-8") as fh:
+            market = json.load(fh)
+        names = [market["name"], market["owner"]["name"]]
+        names += [plugin["name"] for plugin in market["plugins"]]
+        for name in names:
+            self.assertNotIn(name.lower(), self.raw.lower())
+        self.assertNotRegex(self.raw, r"github\.com|[\w-]+/[\w-]+\.git\b")
 
 
 if __name__ == "__main__":
