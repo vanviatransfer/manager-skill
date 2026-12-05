@@ -3,11 +3,6 @@
 Read by the manager skill when no ready phase is left, before the final report (**Stop
 conditions**).
 
-End of run, first: a clean shared checkout not at `origin/<default>` → `git switch --detach
-origin/<default>`, if the project rules allow switching it. Rules that forbid moving the shared
-checkout → skip it, say so in the final report and name the end-of-run steps that skipped with it
-(the self-training grep, `due` and `check`, which need `HEAD` at `origin/<default>`).
-
 Light-checked changes with no full review after them → first the run-end audit
 (`references/review-round.md`, **Run-end audit**); a real defect it finds becomes a fix phase, so
 the run goes on (review-round.md **Fix phase**). A fix phase the run cannot reach is named to the
@@ -19,6 +14,12 @@ validation stayed `not run`: still open, not reviewed (review-round.md **Unrun a
 
 Plan records still unpersisted (an owner's answer, a status correction) → first
 `references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR.
+
+After the plan records PR lands (or none is due): a clean shared checkout not at
+`origin/<default>` → `git switch --detach origin/<default>`, if the project rules allow switching
+it. Rules that forbid moving the shared checkout → skip it, say so in the final report and name
+the end-of-run steps that skipped with it (the self-training grep, `due` and `check`, which need
+`HEAD` at `origin/<default>`).
 
 Improvement pass on → read `references/improvement-pass.md` and run the pass before
 writing the report, after the run-end audit, any fix phase it creates and the plan records PR.
@@ -40,7 +41,7 @@ no **Run marker** file, so no `orchestrator` line is due). It prints one line pe
 blocks the report until handled: fix each record line it names, through Bash, in this run's
 record only (never an earlier run's), and run it once more. `open-light-range` (light-checked
 or clean-integration rows at the record's end, and no run-end audit line naming their phases
-with its validation run) → the run-end audit first (top of this file); the range stays open
+with its validation run) → the run-end audit first (above); the range stays open
 (the owner ended the run, the audit's validation stayed `not run`, or it ended **no review**
 twice) → add `--open-range <base>..<end>` and name that range in the report as above. A ledger
 comment it names goes under unresolved risks (the brakes count those lines; post no second copy), as

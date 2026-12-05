@@ -676,17 +676,19 @@ class Release0961Test(unittest.TestCase):
 
     def test_end_of_run_steps_come_before_the_report(self):
         final = self.texts["final-report.md"]
-        switch = final.index("End of run, first: a clean shared checkout not at `origin/<default>`")
+        switch = final.index("After the plan records PR lands (or none is due): a clean shared")
         improve = final.index("Improvement pass on → read `references/improvement-pass.md`")
         audit = final.index("Light-checked changes with no full review")
         records = final.index("Plan records still unpersisted")
-        self.assertLess(switch, audit)
-        self.assertLess(audit, improve)
-        self.assertLess(records, improve)
+        self.assertLess(audit, records)
+        self.assertLess(records, switch)
+        self.assertLess(switch, improve)
         self.assertLess(improve, final.index("Retro switch `on` and a run record written"))
         self.assertLess(improve, final.index("Final report, compact:"))
-        self.assertIn("(the end-of-run switch, `references/final-report.md` \"End of run, "
-                      "first\", makes it so where allowed)", self.texts["self-training-due.md"])
+        self.assertIn("(the end-of-run switch, `references/final-report.md` \"After the plan "
+                      "records PR lands\", makes it so where allowed)",
+                      self.texts["self-training-due.md"])
+        self.assertNotIn("End of run, first", final)
 
     def test_the_handoff_trigger_skips_the_replacement_field(self):
         trigger = "a `Handoff: write the note to` message"

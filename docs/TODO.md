@@ -3565,9 +3565,10 @@ reviewer, found pointers to the wrong section, triggers that matched the wrong m
 wording that read against another rule. None changed a script's behavior.
 
 Adopted:
-- `final-report.md`: the end-of-run checkout switch and the improvement-pass paragraph moved to
-  the top, before the audit and the report list; `self-training-due.md` points to "End of run,
-  first" there (it named **Stop conditions**, which holds no switch).
+- `final-report.md`: end-of-run order is run-end audit, plan records PR, checkout switch
+  ("After the plan records PR lands"), improvement pass, then reconciliation and the report list;
+  `self-training-due.md` points to that switch (it named **Stop conditions**, which holds no
+  switch).
 - `reviewer-brief.md`: the validation re-run exception names a re-run the orchestrator asks for
   (the reviewer never reads SKILL.md); new trigger: an `Assumed (owner not yet asked)` Ruling →
   `brief-owner-choice.md`. Paid for by dropping two explanations (why the base SHA is read, why
