@@ -48,13 +48,13 @@ just after the last one landed (you know both at landing, `--match-head-commit`)
 range: <base>..<end> (PRs #a, #b)` as one working-notes line. Every reviewer dispatch until a
 full review clears it carries `Light-checked since last full review: <base>..<end> (PRs #a, #b)`
 (`none` when there is no range), and reads `brief-light-range.md`. In a manager run, the
-plugin's subagent hook refuses a dispatch that names `reviewer-brief.md` without that field. A
-reviewer's verdict you accept, its validation run, clears the range. A real defect it notes in the
-range (`light range:`
-note) becomes a fix phase, not a fix round of this PR. A required command that fails only by a
-change in the range (`fail, light range: <tests>`) counts so only when the same test also fails
-at `<end>` and the reviewer says so with that evidence: then it does not count against the
-current diff, and becomes a fix phase too. Otherwise it counts against the current diff.
+plugin's subagent hook refuses a reviewer dispatch that names `reviewer-brief.md` without that
+field. A reviewer's verdict you accept, its validation run, clears the range. A real defect it notes
+in the range (`light range:` note) becomes a fix phase, not a fix round of this PR. A required
+command that fails only by a change in the range (`fail, light range: <tests>`) counts so only when
+the same test also fails at `<end>` and the reviewer says so with that evidence: then it does not
+count against the current diff, and becomes a fix phase too. Otherwise it counts against the current
+diff.
 
 ## Before dispatch
 

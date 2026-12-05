@@ -383,9 +383,9 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual([line.split(" | ")[10] for line in lines[3:6]],
                          ["60100", "40100", "30100"])
         self.assertEqual([line.split(" | ")[-1] for line in lines[3:6]], ["3", "0", "0"])
-        self.assertEqual(lines[6].split(" | ")[4:6], ["60100+40100", "30100, 30100"])
+        self.assertEqual(lines[6].split(" | ")[4:6], ["60100+40100", "unknown, 30100"])
         self.assertIn("context from usage: impl 60100+40100 (typed 262000+343000 replaced); "
-                      "review 30100, 30100", err)
+                      "review unknown, 30100", err)
         self.assertEqual(err.count("context from usage:"), 1)
         self.assertNotIn("open light range", err)
         self.clean()
@@ -403,6 +403,23 @@ class RecordRowTest(unittest.TestCase):
         code, _, err = self.run_row("5", "--outcome", "landed", *two, "--session", "../x",
                                     "--impl-agent", "i1", "--review-agent", "v1", bare=True)
         self.assertEqual(code, 1)
+
+    def test_a_resumed_reviewer_fills_only_its_last_round(self):
+        """Review fix: `--review-agent v1` twice (resumed for round 2): its usage line holds
+        round 2's size, so round 1 keeps its typed value (or `unknown`), never round 2's."""
+        self.transcripts()
+        two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
+               "--line", L + "round 2: PASS at 0456def; blockers: none")
+        for typed, want in (("30000, 55100", "30000, 30100"), (None, "unknown, 30100")):
+            if os.path.exists(self.record):
+                os.remove(self.record)
+            extra = ("--review-context", typed) if typed else ()
+            code, _, err = self.run_row(
+                "3", "--outcome", "landed", "--header", HEADER, *two, "--session", SID,
+                "--impl-agent", "i1", "--review-agent", "v1", "--review-agent", "v1", *extra,
+                bare=True)
+            self.assertEqual(code, 0, err)
+            self.assertEqual(self.lines()[-1].split(" | ")[5], want, typed)
 
     def test_plugin_version_note(self):
         with open(record_row.PLUGIN_JSON, encoding="utf-8") as fh:

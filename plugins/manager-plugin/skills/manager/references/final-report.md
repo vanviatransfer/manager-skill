@@ -32,8 +32,9 @@ no **Run marker** file, so no `orchestrator` line is due). It prints one line pe
 blocks the report until handled: fix each record line it names, through Bash, in this run's
 record only (never an earlier run's), and run it once more. `open-light-range` (light-checked
 rows at the record's end, and no run-end audit line naming their phases with its validation run)
-→ the run-end audit first (top of this file); the owner ended the run with the range open → add
-`--open-range <base>..<end>` and name that range in the report. A ledger comment it names goes
+→ the run-end audit first (top of this file); the range stays open (the owner ended the run, the
+audit's validation stayed `not run`, or it ended **no review** twice) → add `--open-range
+<base>..<end>` and name that range in the report as above. A ledger comment it names goes
 under unresolved risks (the brakes count those lines; post no second copy), as does what still
 stays (no run marker: no `orchestrator` line).
 

@@ -31,12 +31,14 @@ their `usage` lines are written with the row, before it, in the same locked appe
 `context at return` (from those lines; without `--session`, from the record's last `usage` line
 of that id) then replaces a typed `--impl-context` (joined by `+`) or round's
 `--review-context`: a figure measured after a compaction is the real one, a typed one may be a
-size from before it. A part with no figure keeps its typed value when the typed field has one
-part per agent (per round), else `unknown`; a typed field that can't be aligned and leaves a part
-without a figure stays as typed. Notes on stderr: `context from usage: ...` when a figure was
-used; the record header's plugin version when it differs from this plugin's (`plugin.json`);
-after a `PASS (light check)` row, `open light range: phases <a>, <b>; the next reviewer dispatch
-carries Light-checked since last full review:` (the landed light rows at the record's end).
+size from before it. A repeated id (a resumed agent) gives its figure only to its last place;
+earlier places count as having none. A part with no figure keeps its typed value when the typed
+field has one part per agent (per round), else `unknown`; a typed field that can't be aligned and
+leaves a part without a figure stays as typed. Notes on stderr: `context from usage: ...` when a
+figure was used; the record header's plugin version when it differs from this plugin's
+(`plugin.json`); after a `PASS (light check)` row, `open light range: phases <a>, <b>; the next
+reviewer dispatch carries Light-checked since last full review:` (the landed light rows at the
+record's end).
 
 Before writing, the row is checked with `record_check.py`'s own rules; a row it would flag, a
 ledger line not in the ledger's form, a landed outcome whose last verdict is not a pass, or a
@@ -186,11 +188,19 @@ def merged(typed, values, joiner):
     return joiner.join(out)
 
 
+def last_only(lines, agents):
+    """Each agent's `context at return`, only at the last place of a repeated id (a resumed
+    agent's line holds its last round's size); earlier places get None."""
+    ids = [agent_id(agent) for agent in agents]
+    return [returned(lines, name) if name not in ids[i + 1:] else None
+            for i, name in enumerate(ids)]
+
+
 def fill(args, lines, rounds):
     """The contexts from the agents' `context at return` in `lines` (see the docstring); a note
     for stderr, or None when no figure was used."""
-    impl = [returned(lines, agent_id(agent)) for agent in args.impl_agent]
-    review = [returned(lines, agent_id(agent)) for agent in args.review_agent]
+    impl = last_only(lines, args.impl_agent)
+    review = last_only(lines, args.review_agent)
     if len(review) > rounds:
         raise Refused("%d --review-agent for %d review round(s)" % (len(review), rounds))
     said = []

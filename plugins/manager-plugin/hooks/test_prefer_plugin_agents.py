@@ -99,9 +99,8 @@ class ReviewerGateTest(unittest.TestCase):
         os.makedirs(active)
         open(os.path.join(active, "s1"), "w").close()
 
-    def gate(self, prompt, session="s1", **extra):
-        data = dict(spawn(subagent_type="manager-plugin:reviewer", prompt=prompt),
-                    session_id=session, **extra)
+    def gate(self, prompt, session="s1", agent="manager-plugin:reviewer", **extra):
+        data = dict(spawn(subagent_type=agent, prompt=prompt), session_id=session, **extra)
         p = subprocess.run(["sh", HOOK], input=json.dumps(data).encode(), capture_output=True,
                            env=dict(os.environ, HOME=self.home))
         return p.returncode, p.stderr.decode()
@@ -123,6 +122,24 @@ class ReviewerGateTest(unittest.TestCase):
         self.assertEqual(self.gate(brief, session="s2"), (0, ""))
         self.assertEqual(self.gate(brief, agent_id="a1"), (0, ""))
         self.assertEqual(self.gate(brief, session="../s1"), (0, ""))
+
+    @needs_sh
+    def test_only_reviewer_dispatches_are_gated(self):
+        """Review fix: an implementer, researcher or worker prompt naming the file passes; a
+        fallback agent in the reviewer role is gated like the reviewer."""
+        for agent, prompt in (
+                ("manager-plugin:implementer", "Trim references/reviewer-brief.md by 20 words."),
+                ("manager-plugin:researcher", "How does reviewer-brief.md word the verdict?"),
+                ("manager-plugin:worker", "Review this diff; reviewer-brief.md is the model."),
+                ("manager-plugin:fallback", "Read and follow reviewer-brief.md.\nRole: "
+                                            "implementer")):
+            self.assertEqual(self.gate(prompt, agent=agent), (0, ""), agent)
+        fallback = "Read and follow references/reviewer-brief.md.\nRole: reviewer\nPR #3."
+        self.assertEqual(self.gate(fallback, agent="manager-plugin:fallback")[0], 2)
+        self.assertEqual(self.gate(fallback + "\n" + self.FIELD,
+                                   agent="manager-plugin:fallback"), (0, ""))
+        self.assertEqual(self.gate("Role: reviewer, no brief", agent="manager-plugin:fallback"),
+                         (0, ""))
 
 
 class CodemapCommitCheckTest(unittest.TestCase):

@@ -3506,11 +3506,18 @@ Adopted:
   ledger `Run-end audit of <base>..<end> (PRs ...; phases ...)` line of the run whose
   validation ran; `--open-range <base>..<end>` accepts a range the owner closed otherwise.
   `final-report.md`: record_check runs before the report and a finding blocks it.
-- `prefer-plugin-agents.sh`: in a manager run (session marker), a `reviewer-brief.md` dispatch
-  without `Light-checked since last full review:` is refused; other prompts pass.
+- `prefer-plugin-agents.sh`: in a manager run (session marker), a reviewer dispatch
+  (`manager-plugin:reviewer`, or `manager-plugin:fallback` with `Role: reviewer`) naming
+  `reviewer-brief.md` without `Light-checked since last full review:` is refused; other agents
+  naming the file, and other prompts, pass.
 - `usage` lines end with `compactions` (17 fields; 16 and 14 still valid).
 - `dispatch.md` Rotation: the resume nudge reads context and time from the transcript; the run
   record is not the rotation measure.
 - `usage.py` minors from the 0.9.58 review: a manager run's skill load counts only as an
   `isMeta` record without an `origin.kind`, the `/manager` command not from a peer; a Read
   without a limit spans the tool's 2,000-line default; the compaction crossing lookup bisects.
+- Review fixes: a reviewer named for several rounds (resumed) fills only its last round's
+  context, earlier rounds keep the typed value or `unknown`; `--open-range` also covers an audit
+  whose validation stayed not run or that ended no review twice; a light range closes only at a
+  phase row with a full review verdict (validation run), never at a `PASS (clean integration)`
+  landing, whose review predates the light rows.

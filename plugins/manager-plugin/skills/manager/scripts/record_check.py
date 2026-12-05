@@ -47,12 +47,15 @@ The rules, by name:
   ledger comment whose first words are something else (`Round 2: review-ledger ...`) is not seen:
   the check finds drifted ledger lines, not every comment that should be one.
 - open-light-range (since plugin 0.9.59): the record ends with landed `PASS (light check)` phase
-  lines (no phase line with a review after them: `rounds` above 0) and the `--ledger` file holds
+  lines (no phase line after them with a full review: a PASS, PASS WITH NOTES or CHANGES
+  REQUIRED verdict without `(validation not run)`, and not a `PASS (clean integration)` landing,
+  whose review predates them) and the `--ledger` file holds
   no run-end audit line of this run that names each of their phases (`Run-end audit of
   <base>..<end> (PRs #a, #b; phases a, b); lands nothing.`, a batched `<a>+<b>` line's every
   part) after a round line whose verdict is not `(validation not run)`. Without `--ledger` no
-  audit is seen. `--open-range <base>..<end>`: the owner ended the run with that range still
-  open (`references/final-report.md` names it in the final report): no finding.
+  audit is seen. `--open-range <base>..<end>`: the range stays open (the owner ended the run,
+  the audit's validation stayed not run, or it ended no review twice;
+  `references/final-report.md` names it in the final report): no finding.
 Every pattern is anchored or starts only where a run of digits starts, so a long line (pasted
 comments) costs time linear in its length.
 """
@@ -89,6 +92,8 @@ LEDGER = re.compile(r"review-ledger \S+ (?:round \d+: (?:(?:(?:PASS|PASS WITH NO
                     r"[0-9a-f]{7,40}); blockers: \S.*?(?:; same)?|blocked: \S.*)$")
 PHASE_FIELDS, USAGE_FIELDS = 10, (17, 16, 14)
 LIGHT = "PASS (light check)"
+CLEAN = "PASS (clean integration)"
+REVIEWED = ("PASS", "PASS WITH NOTES", "CHANGES REQUIRED")  # a full review's verdicts
 AUDIT_LINE = re.compile(r"[\s>*_`#]*Run-end audit of \S+ \(PRs [^;)]*(?:; phases ([^)]*))?\)")
 RANGE = re.compile(r"\S+\.\.\S+$")
 
@@ -175,13 +180,14 @@ def phase_lines(lines):
 
 def light_tail(lines):
     """[(line number, fields)] of the landed `PASS (light check)` phase lines at the record's
-    end: after the last phase line with a review (`rounds` above 0)."""
+    end: after the last phase line with a full review (a `REVIEWED` verdict whose validation
+    ran) that is not a clean-integration landing (its review predates the light rows)."""
     tail = []
     for number, parts in phase_lines(lines):
         verdicts = [verdict.strip() for verdict in parts[6].split(",")]
         if verdicts[-1] == LIGHT:
             tail.append((number, parts))
-        elif parts[3].isdigit() and int(parts[3]) > 0:
+        elif verdicts[-1] != CLEAN and any(verdict in REVIEWED for verdict in verdicts):
             tail = []
     return tail
 

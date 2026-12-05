@@ -393,8 +393,20 @@ class RecordCheckTest(unittest.TestCase):
         blocked = "7 | standard | sonnet/opus | 0 | 1 | unknown | blocked | none | none | none"
         self.assertEqual(self.light_rules(self.light_record(light % "3", blocked)),
                          (1, ["open-light-range"]))
-        # the owner ended the run with the range open
+        # review fix: a clean-integration landing (its review predates the light rows) and a
+        # blocked row whose only review ran no validation leave the range open
+        clean = "8 | standard | sonnet/opus | 1 | 1 | 2 | PASS, PASS (clean integration) | none " \
+                "| none | none"
+        unrun_row = "9 | standard | sonnet/opus | 1 | 1 | 2 | CHANGES REQUIRED (validation not " \
+                    "run), blocked | none | none | none"
+        for row in (clean, unrun_row):
+            self.assertEqual(self.light_rules(self.light_record(light % "3", row)),
+                             (1, ["open-light-range"]), row)
+        # the owner ended the run with the range open, or its audit stayed unreviewed
         self.assertEqual(self.rules(record, "--open-range", "0123abc..89abcdef"), (0, []))
+        args = ("--ledger", self.write("l.txt", unrun + "\n" + audit[1] + "\n"),
+                "--open-range", "0123abc..89abcdef")
+        self.assertEqual(self.rules(record, *args), (0, []))
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             record_check.main([self.write("r.md", record), "--open-range", "0123abc"])
         with open(os.path.join(REFS, "review-round.md"), encoding="utf-8") as fh:
@@ -404,6 +416,8 @@ class RecordCheckTest(unittest.TestCase):
         with open(os.path.join(REFS, "final-report.md"), encoding="utf-8") as fh:
             final = " ".join(fh.read().split())
         self.assertIn("`--open-range <base>..<end>`", final)
+        self.assertIn("the audit's validation stayed `not run`, or it ended **no review** twice) "
+                      "→ add `--open-range", final)
 
 
 if __name__ == "__main__":

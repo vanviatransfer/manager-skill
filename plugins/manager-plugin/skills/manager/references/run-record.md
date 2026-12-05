@@ -38,7 +38,9 @@ for what the ledger lacks. Without ids it refuses, unless `--no-agents <why>` (a
 compaction). It writes those agents' `usage` lines and the row in one append, and takes each
 context from `context at return`: never typed, never summed across rounds, never a size from
 before a compaction (a typed `--impl-context` or `--review-context` is replaced, with one
-`context from usage:` note; it stays only for an agent without a figure). A note also names a
+`context from usage:` note; it stays only for an agent without a figure; a reviewer resumed
+for a later round, named once per round, gets its figure in its last round only, the earlier
+rounds keep the typed value or `unknown`). A note also names a
 header whose plugin version differs from the running one, and, after a light-checked row, the
 open light range (its phases) that the next reviewer dispatch carries. It takes `rounds` and
 `verdicts` from this run's ledger lines (not the run-end audit's: a round line holding `Run-end
