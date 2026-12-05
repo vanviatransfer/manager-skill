@@ -60,7 +60,7 @@ files; you send only the **dispatch fields** listed at the top of each file, pre
 One implementer and one reviewer per round; no extra advisors or audits but the run-end one.
 
 Before the run's first dispatch, and again after a compaction, read `references/dispatch.md`
-(**Ignored-data guard**, **Integration method**, **Rotation**, **Series mode**).
+(the whole file, from **Ignored-data guard** to **Series mode**).
 
 ## Model strategy — owner's choice, asked once per run
 
@@ -100,7 +100,7 @@ a run (a new session included) and again after a compaction, read
    absolute paths in every dispatch.
 2. `git fetch origin`; record the default branch head.
 3. Read the project rules and the living plan **as on the default branch** (`git show
-   origin/<default>:<path>`, not the working tree); of the plan, no phase's section before that
+   origin/<default>:<path>`); of the plan, no phase's section before that
    phase is scheduled (loop step 1).
    Overhead and session checks (read-only, once per run): `references/session-check.md`.
 4. **Reconcile decisions** (`references/owner-decisions.md`): a decision is decided only if the
@@ -265,8 +265,9 @@ its first write (the first phase outcome) and follow it. Otherwise no record and
 
 ## Stop conditions
 
-End the turn only for a question that blocks all work (the model-strategy gate, the vault
-question, the plan's location, a new plan's approval), or when no ready phase is left; say which:
+End the turn only for a question that blocks all work (the start-context question, the
+model-strategy gate, the code-map questions, the plan's location, a new plan's approval), or when
+no ready phase is left; say which:
 - the plan is complete;
 - every remaining phase is blocked (owner decisions, tripped brakes, refused landings);
 - the environment is persistently broken after one repair attempt, or the shared checkout holds

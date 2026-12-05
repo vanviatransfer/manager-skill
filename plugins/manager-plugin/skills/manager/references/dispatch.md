@@ -155,8 +155,8 @@ continues. Then, per wave:
 - At most 3 ready phases at once, each in its own clone or worktree, never the shared checkout (a
   worktree: the briefs' `brief-worktrees.md` rules), each dispatch's `Project` naming it. Each
   dispatch's `Rulings` list the paths the phase expects to touch; phases whose paths overlap run
-  one after another. **Series mode**'s lowest-numbered-ready order yields to the land order below
-  only inside a wave.
+  one after another. The lowest-numbered-ready order (**Phases and scheduling**) yields to the land
+  order below only inside a wave.
 - Each is a normal `manager-plugin:implementer` dispatch (never `manager-plugin:worker`) with the
   implementer brief's fields plus `Parallel: yes` (the reviewer's too; both briefs then read
   `brief-parallel.md`), its own branch and PR, and its own review (or light gate), exact-SHA

@@ -2,7 +2,7 @@
 
 Read by the manager skill at step 6 of every run (**Code map**), and again after a compaction while
 the check or a setup PR is still open. It covers the vault, the code map and the rules block
-(the `code-map` skill's **The rules block**); they are set up together, in one setup PR.
+(`code-map/references/setup.md`, **The rules block**); they are set up together, in one setup PR.
 
 The check runs before any dispatch, whatever the model strategy, and settles `Code map: <cmd> |
 none`. Its questions join the gate when
@@ -15,9 +15,9 @@ Keep one working-notes line, `Run <id>: code map <set up | setup PR #<n> | none 
   origin/<default>:AGENTS.md` holds `manager-plugin:code-map:begin v7`, or a higher version;
   `CLAUDE.md` holds it or the `manager-plugin:code-map:` import line). A block whose marker has a
   lower version is outdated and counts as missing. So does one whose marker has no version (plugin
-  0.8.2 and earlier), unless the lines between its markers equal the template's (the `code-map`
-  skill's **The rules block**): that block is current, needs no setup PR, and gets the versioned
-  marker when `rules-hint` next runs. Those committed files are the guard:
+  0.8.2 and earlier), unless the lines between its markers equal the template's
+  (`code-map/references/setup.md`, **The rules block**): that block is current, needs no setup PR,
+  and gets the versioned marker when `rules-hint` next runs. Those committed files are the guard:
   once they land, later runs only resolve the command and never ask again. The command is
   `<python> "<script>"`: the script is `${CLAUDE_SKILL_DIR}/../code-map/scripts/codemap.py` (quote
   the path: it may hold spaces); the Python is the first of `python3`, `python` and `py -3` whose

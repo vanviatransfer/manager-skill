@@ -95,7 +95,7 @@ their trigger holds (again after compaction):
    command only if this phase's diff matches it, re-judged each fix round or integration; list skips
    and why under Validation), output to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo
    $?`; long probes too; without `timeout`, plain `cmd`; plan or project limits win; 124/137 =
-   fail); only the exit code and failure summary enter context. Set the Bash tool's `timeout`
+   fail); only exit codes and failure summaries enter context. Set the Bash tool's `timeout`
    parameter above the command's own (max 10 min). Longer: background, log ending in an end-marker
    line; never end your turn while it runs (that kills it); when only waiting is left, one
    foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do sleep 15; done'` per call, never
@@ -112,8 +112,8 @@ their trigger holds (again after compaction):
    failures); rerun such a command at most once, naming them known flaky. Env-blocked (outside the
    phase's validation list, code and test file untouched by your diff, a stated host-environment
    cause) → `not run (env): <tests> — <reason>`, never a pass. Any other failure, or a listed test
-   whose covered code your diff touches, is real: fix it. Rerun the full set only after a change
-   affecting it. No CI.
+   whose covered code your diff touches, is real: fix it. Rerun the full set only after a relevant
+   change. Never trigger or await CI.
 6. **Leave** the shared checkout on your pushed head, tree clean (remove untracked files your
    validation created; commit or restore tracked ones it changed), after every round. Delete only
    paths you created in this dispatch, never recursively through a link.

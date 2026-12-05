@@ -68,8 +68,9 @@ candidate, `git status --short` empty), so the reviewer can validate there. If i
    reviewer a worktree if the project allows one; else don't dispatch: block that landing and
    record why as an unresolved risk.
 
-Note both values. The reviewer's dispatch fields also carry: a worktree location only if the
-project allows worktrees; the rulings and plan records the implementer got; `Validation env`.
+Note both values (`git rev-parse HEAD`, `git status --short --untracked-files=no`). The reviewer's
+dispatch fields also carry: a worktree location only if the project allows worktrees; the rulings
+and plan records the implementer got; `Validation env`.
 
 **Validation env.** Before the dispatch, settle whether each environment-gated required command
 (a DB, Docker, a service, credentials) can run here (e.g. `docker info`, the implementer's
