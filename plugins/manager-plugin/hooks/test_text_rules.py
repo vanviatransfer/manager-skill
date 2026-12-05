@@ -794,8 +794,16 @@ class Release0963Test(unittest.TestCase):
     def test_train_reads_the_default_branch_head(self):
         skill = self.read("self-training-skills", "SKILL.md")
         step1 = skill[skill.index("1. Fetch first;"):skill.index("2. Resolve `pending-review`")]
-        self.assertIn("with the checkout behind the default branch head, say so", step1)
+        self.assertIn("with the checkout behind or diverged from the default branch head (it "
+                      "lacks its commits: `git merge-base --is-ancestor origin/<default> HEAD` "
+                      "fails), say so", step1)
         self.assertIn("Run `<cmd> stats <skill dir>`", step1)
+
+    def test_create_vault_says_why_build_follows_page_edits(self):
+        vault = self.read("create-vault", "SKILL.md")
+        landing = vault[vault.index("## Landing"):vault.index("2. Independent review")]
+        self.assertIn("(the map's vault-pages table, not `index.md`, holds titles and word "
+                      "counts)", landing)
 
     def test_search_hook_detail_lives_in_search_nudge(self):
         nudge = self.read("code-map", "references", "search-nudge.md")
@@ -803,7 +811,7 @@ class Release0963Test(unittest.TestCase):
                       "`hooks/codemap-search-nudge.sh`, logic in `scripts/search_nudge.py`",
                       "A `codemap.py query` or `mentions` run earlier in the session counts as "
                       "using the map: no block.",
-                      "Skills branch: with a marked self-training skill",
+                      "**Skills branch**: with a marked self-training skill",
                       "`references/` when a marked skill has one, a marked skill's records file",
                       "with no marked skill such a search goes to the map's branch"):
             self.assertIn(words, nudge, words)
@@ -842,9 +850,14 @@ class Release0963Test(unittest.TestCase):
         cpp = self.read("code-map", "references", "cpp.md")
         for words in ("(`const_fn`) leaves the function unclassified",
                       "two files equally near leave the include unresolved",
-                      "Multi-line signatures are read up to 40 lines", "scan stopped at line N"):
+                      "Multi-line signatures are read up to 40 lines", "scan stopped at line N",
+                      "folders named `include`, `inc`, `src` or `Source`",
+                      "`Public/`, `Private/`, `Classes/`",
+                      "a single tracked file matching ignoring case",
+                      "the repository root only when the path's first folder is a top-level "
+                      "folder holding headers"):
             self.assertIn(words, cpp, words)
-        self.assertNotIn("`<fmt/core.h>`", cpp)
+        self.assertNotIn("`<lib/core.h>`", cpp)
         root = os.path.join(SKILLS, "..", "..", "..")
         with open(os.path.join(root, "docs", "cpp-parser.md"), encoding="utf-8") as fh:
             parser = " ".join(fh.read().split())

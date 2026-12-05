@@ -12,7 +12,7 @@ it blocked or allowed a search unexpectedly.
   so agents without the Skill tool can run it; when that path can't be resolved it names the
   skill instead. A `codemap.py query` or `mentions` run earlier in the session counts as using
   the map: no block.
-- Skills branch: with a marked self-training skill (map or not; no `.codemap.json`, or one
+- **Skills branch**: with a marked self-training skill (map or not; no `.codemap.json`, or one
   without a `map`, it still works), a session's first search of skill files (`.claude/skills/`,
   `SKILL.md`, `lessons.md`, `*/skills/*`, `references/` when a marked skill has one, a marked
   skill's records file and its folder) is blocked once with the runnable `skilltrain.py query`

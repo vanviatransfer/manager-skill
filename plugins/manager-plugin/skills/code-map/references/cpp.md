@@ -98,8 +98,12 @@ counted (never read). A repository without them gets no such line.
 
 ## Includes
 
-`#include "..."` and `#include <...>` are resolved to tracked files through include roots,
-the root nearest the including file first: two files equally near leave the include unresolved;
+`#include "..."` is resolved to a tracked file relative to the including file, then through
+include roots: folders named `include`, `inc`, `src` or `Source`, in Unreal a module's folder,
+`Public/`, `Private/`, `Classes/` and its `Build.cs` include paths, and the repository root. The
+root nearest the including file wins: two files equally near leave the include unresolved. Last,
+a single tracked file matching ignoring case. `#include <...>` uses the same roots, the repository
+root only when the path's first folder is a top-level folder holding headers (`<Phys/Phys.h>`).
 `Build.cs` include paths other than string literals and `Path.Combine(ModuleDirectory, "X")` are
 not read; a tracked header named like a system one (`include/string.h`) is taken for `<string.h>`.
 Resolved includes are imports: `query` paths, the page's "Most imported", `impact` and

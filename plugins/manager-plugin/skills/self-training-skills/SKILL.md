@@ -127,8 +127,10 @@ command (repeated, allowed); how, and its switch:
    rows only the 5-records trigger of `training due` applies; the tag trigger counts only
    `changes-required`, `owner-bad` and `failed` rows.
 5. **Train** (the owner asks, e.g. "skill'i eğit", or the manager's final report recommends it).
-   1. Fetch first; with the checkout behind the default branch head, say so (its records may miss
-      rows). Run `<cmd> stats <skill dir>` and read its summary, not the whole records file.
+   1. Fetch first; with the checkout behind or diverged from the default branch head (it lacks its
+      commits: `git merge-base --is-ancestor origin/<default> HEAD` fails), say so (its records
+      may miss rows). Run `<cmd> stats <skill dir>` and read its summary, not the whole records
+      file.
    2. Resolve `pending-review` rows from git and GitHub: the phase's PR in the plan's status line,
       its review-ledger comments, verdicts and blocker titles. Note one new row per resolved phase
       (the date of the use, not today; same context; the verdict as outcome; blocker classes as

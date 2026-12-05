@@ -13,7 +13,7 @@ only through reviewed PRs. Never in the plugin repository.
 
 The vault holds **knowledge**, not intent or status:
 - not the plan's goal, phases or progress (the living plan holds those);
-- not PR lists or test results (git and GitHub hold those);
+- not PR lists or test results;
 - not secrets, credentials or personal data.
 
 Talk to the owner in their language; write pages in English, whatever language the project's
@@ -69,8 +69,8 @@ session's designated branch, stay on it; else fetch and branch from the default 
 ## Map and rules block
 
 In every mode the same PR also sets up the code map and the rules block, without a separate
-question (the owner asking for a vault is the yes), as "Setting it up" in the `code-map` skill's
-`references/setup.md` says: `.codemap.json`, `build` (`build --redetect` when `.codemap.json` has
+question (the owner asking for a vault is the yes), per "Setting it up" in the `code-map` skill's
+`references/setup.md`: `.codemap.json`, `build` (`build --redetect` when `.codemap.json` has
 no `vault`), then `rules-hint`, which writes its marked block into `AGENTS.md` and `CLAUDE.md`
 (that file's **The rules block** says what else it may add: a new file's title, a blank line).
 No Python 3.8+ → offer the install (that skill's command for the OS); declined → the vault
@@ -79,8 +79,8 @@ report. The commit hooks are not part of this; they stay a separate owner choice
 
 ## Landing
 
-1. Run the map's `build` after the pages are final (the index holds their titles) and
-   `rules-hint`; commit by path and open a PR.
+1. Run the map's `build` after the pages are final (the map's vault-pages table, not
+   `index.md`, holds titles and word counts) and `rules-hint`; commit by path and open a PR.
 2. Independent review: dispatch a new `manager-plugin:reviewer` (if that type can't run here,
    `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with `[general-purpose:
    <reason>]` in its prompt). Tell it this is a manual review of the vault with no brief file; it
@@ -99,7 +99,7 @@ report. The commit hooks are not part of this; they stay a separate owner choice
 
    Accept a verdict only for the candidate SHA. Fix and review again with a new reviewer until it
    is PASS or PASS WITH NOTES without blockers. After three rounds, stop and report.
-3. Merge (pinned to the reviewed SHA) only if the owner asks for it.
+3. Merge (pinned to the reviewed SHA) only if the owner asks.
 
 ## How the manager uses it
 
