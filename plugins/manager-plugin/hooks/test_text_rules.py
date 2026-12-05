@@ -745,7 +745,8 @@ class Release0962Test(unittest.TestCase):
         train = skill[skill.index("5. **Train**"):skill.index("## Report")]
         step7 = train.index("7. Check the checkout first: a dirty tree or local commits on no "
                             "remote ref → never discard them; stop and report. " + BRANCH_STEP
-                            + ". Apply only what the owner chose")  # 0.9.63 order
+                            + ". Skip a resolved row whose `phase <id>` has a latest row other "
+                            "than `pending-review` in the branch's records file")  # 0.9.64
         self.assertLess(train.index("6. Propose at most 3 changes."), step7)
         self.assertLess(train.index("Apply only what the owner chose"),
                         train.index("8. Land through a PR"))
@@ -879,6 +880,58 @@ class Release0963Test(unittest.TestCase):
         calls = self.read("code-map", "references", "calls.md")
         self.assertNotIn("static Python calls only", calls)
         self.assertIn("an empty `callers:` means none was resolved, not that none exists", calls)
+
+
+class Release0964Test(unittest.TestCase):
+    """0.9.64 narrow-audit fixes, each pinned at its wording."""
+
+    def read(self, *parts):
+        with open(os.path.join(SKILLS, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_calls_names_the_cpp_coverage_line(self):
+        calls = self.read("code-map", "references", "calls.md")
+        self.assertIn("when every name is defined only in C/C++, the `coverage:` line describes "
+                      "C/C++ (nothing resolved)", calls)
+        self.assertNotIn("the `coverage:` line is unchanged", calls)
+
+    def test_code_map_question_only_without_a_vault(self):
+        codemap = self.read("code-map", "SKILL.md")
+        manager = codemap[codemap.index("## In the manager"):]
+        self.assertIn("rules block; with no vault, the owner's yes / not this time / never in "
+                      "this repo)", manager)
+
+    def test_train_appends_only_missing_records_rows(self):
+        skill = self.read("self-training-skills", "SKILL.md")
+        step = skill[skill.index("7. Check the checkout"):skill.index("8. Land through a PR")]
+        rows = ("Skip a resolved row whose `phase <id>` has a latest row other than "
+                "`pending-review` in the branch's records file")
+        self.assertIn(rows, step)
+        self.assertLess(step.index(BRANCH_STEP), step.index(rows))
+        self.assertLess(step.index(rows), step.index("Apply only what the owner chose: append "
+                                                     "the remaining resolved rows,"))
+        self.assertIn("If the owner chose no change, still append those rows and add", step)
+        self.assertNotIn("append the resolved rows", step)
+
+    def test_skills_branch_points_to_the_switch(self):
+        nudge = self.read("code-map", "references", "search-nudge.md")
+        skills = nudge[nudge.index("**Skills branch**"):nudge.index("- Each subagent")]
+        self.assertIn("goes to the map's branch. Its switch: **Off** below.", skills)
+        self.assertIn("- **Off** (both branches): set `\"search_nudge\": false` in "
+                      "`.codemap.json`", nudge)
+
+    def test_retro_names_the_review_context_column(self):
+        retro = self.read("manager-retro", "SKILL.md")
+        self.assertIn("`review context per round`", retro)
+        with open(os.path.join(SKILLS, "manager", "scripts", "record_check.py"),
+                  encoding="utf-8") as fh:
+            self.assertIn("| review context per round |", fh.read())
+
+    def test_refresh_checks_the_checked_out_code(self):
+        vault = self.read("create-vault", "SKILL.md")
+        refresh = vault[vault.index("3. **Refresh**"):]
+        self.assertIn("check its facts against the checked-out code", refresh)
+        self.assertNotIn("against the code at the default branch head", vault)
 
 
 if __name__ == "__main__":

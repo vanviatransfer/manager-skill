@@ -88,7 +88,8 @@ after `decorated`: `C/C++ not resolved: overloads, templates, macros, virtual di
 pointers and delegates`; how many lines in `#if 0` blocks were not listed; `bound to a delegate or
 timer at <k> places (called through it)`; and, for a `UFUNCTION`, `may be called by reflection or
 from Blueprints (assets are not read)`. Engine code and other projects outside the repository are
-never seen; the `coverage:` line is unchanged.
+never seen; when every name is defined only in C/C++, the `coverage:` line describes C/C++
+(nothing resolved).
 
 **JavaScript, TypeScript and the other line-pattern languages** (Go, Java, Kotlin, C#, Scala, Rust,
 PHP, Ruby, Swift; since 0.9.55), for a name with no Python or C/C++ definition (one with such a

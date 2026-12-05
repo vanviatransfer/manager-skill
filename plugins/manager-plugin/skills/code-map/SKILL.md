@@ -116,5 +116,6 @@ unexpectedly): read `references/search-nudge.md`.
 
 ## In the manager
 
-The manager's start-of-run check (vault, map, rules block; the owner's yes / not this time /
-never in this repo) and the `Code map: <cmd>` field: the manager skill's `code-map-check.md`.
+The manager's start-of-run check (vault, map, rules block; with no vault, the owner's yes /
+not this time / never in this repo) and the `Code map: <cmd>` field: the manager skill's
+`code-map-check.md`.

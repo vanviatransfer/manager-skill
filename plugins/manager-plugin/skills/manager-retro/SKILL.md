@@ -70,7 +70,7 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
 ## 2. Measure
 
 Aggregate by plugin version and model: phases; context sizes per phase for implementer and
-reviewer (`impl context` / `review context`, before plugin 0.8.3 `impl tokens` / `review
+reviewer (`impl context` / `review context per round`, before plugin 0.8.3 `impl tokens` / `review
 tokens`: an agent's context size at its last request, not cumulative usage);
 review rounds per phase and the share needing a second round; blocker classes with counts and in
 how many projects; skipped `when:` commands; fallback dispatches; compactions. Light rows (verdict
