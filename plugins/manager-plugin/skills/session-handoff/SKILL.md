@@ -11,18 +11,23 @@ Never uninstall anything.
 
 ## 0. Update plugins
 
-Run `claude plugin list`. For each installed plugin's marketplace run
-`claude plugin marketplace update <marketplace>` and `claude plugin update <plugin>@<marketplace>`
-(at least the marketplace and plugin this skill belongs to; take both names from the list, never
-assume them). Show the output in short. `claude` not found → ask the owner to type those lines in
-the chat themselves, each starting with `!`, and wait for them.
+Run `claude plugin list` and `claude plugin marketplace list`. For each installed plugin whose
+marketplace appears in the marketplace list run `claude plugin marketplace update <marketplace>` and
+`claude plugin update <plugin>@<marketplace>` (at least the marketplace and plugin this skill
+belongs to; take both names from the lists, never assume them). Show the output in short. A
+command that fails → show its error in one line and go on. `claude` not found → ask the owner to
+type those lines in the chat themselves, each starting with `!`, and wait for them.
 
 Then compare `version` in the loaded copy's
-`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json` with the updated marketplace copy's
-`plugin.json` under `~/.claude/plugins/marketplaces/<marketplace>/`; report both in one line.
-Loaded one older → tell the owner to quit the Claude app completely, reopen it and type `devam` in
-this same session; end the turn. On `devam` check again; still older → say so and go on. A version
-unreadable → say so and go on. The new session loads the update; this one keeps its old copy.
+`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json` with the updated copy of the same plugin:
+its `source` folder in
+`~/.claude/plugins/marketplaces/<marketplace>/.claude-plugin/marketplace.json`, then
+`<source>/.claude-plugin/plugin.json` under that marketplace folder; report both in one line.
+This skill's plugin from no listed marketplace, or no marketplace copy → say the version can't be
+compared and go on. Loaded one older → tell the owner to quit the Claude app completely, reopen it
+and type `devam` in this same session; end the turn. On `devam` check again; still older → say so
+and go on. A version unreadable → say so and go on. Without that restart this session stays on
+its old copy; a new session loads the update either way.
 
 ## 1. Safe point
 

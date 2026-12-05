@@ -3783,11 +3783,15 @@ lack: the owner's words, answered gate and session-check choices, the notes line
 work outside a run.
 
 Adopted:
-- New `skills/session-handoff/SKILL.md` (4,059 characters), `disable-model-invocation: true`:
-  0. update every installed plugin's marketplace and plugin (`claude plugin marketplace update`,
-  `claude plugin update`; without `claude`, the owner types them with `!`), never uninstall;
-  compare the loaded copy's `plugin.json` version with the marketplace copy's; older → quit, reopen,
-  `devam`, check once more. 1. Safe point: nothing new, nothing merged, wait for subagents.
+- New `skills/session-handoff/SKILL.md` (4,463 characters), `disable-model-invocation: true`:
+  0. update each installed plugin whose marketplace is in `claude plugin marketplace list`
+  (`claude plugin marketplace update`, `claude plugin update`; a `@synced` or `@builtin` plugin
+  has no marketplace folder and its update fails; a failing command → its error in one line, go
+  on; without `claude`, the owner types them with `!`), never uninstall; compare the loaded
+  copy's `plugin.json` version with the same plugin's copy at its `source` folder in the
+  marketplace's `marketplace.json` (no listed marketplace or copy → can't be compared, go on);
+  older → quit, reopen, `devam`, check once more (without that restart this session stays on
+  its old copy). 1. Safe point: nothing new, nothing merged, wait for subagents.
   2. `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md`, outside every repository, each item with
   its durable source, `ONLY HERE` for conversation-only items; a manager run's section copies the
   strategy answer and notes lines verbatim, then removes the active marker and keeps the notes.
@@ -3795,8 +3799,9 @@ Adopted:
   a four-backtick fence. The loaded copy is read through `${CLAUDE_SKILL_DIR}/../..`, as
   `establish-state.md` item 1 does; the skill names no marketplace, plugin or repository.
 - No existing skill, script or hook changed.
-- Tests: `Release0966Test` pins the frontmatter flag, the 4,059-character ceiling, no uninstall,
-  the update commands, the version check and `devam`, the safe point, the handoff path and
-  `ONLY HERE`, marker removal with the notes kept (and the paths against `establish-state.md`),
-  the prompt file, the attachments and final fence, and that no marketplace, owner or plugin name
-  from `marketplace.json` appears.
+- Tests: `Release0966Test` pins the frontmatter flag, the 4,463-character ceiling, no uninstall, the
+  update commands with the marketplace-list filter and the go-on-after-failure rule, the version
+  check through `source`, the restart wording and `devam`, the safe point, the handoff path and
+  `ONLY HERE`, marker removal with the notes kept (and the paths against `establish-state.md`), the
+  prompt file, the attachments and final fence, and that no marketplace, owner or plugin name from
+  `marketplace.json` appears.

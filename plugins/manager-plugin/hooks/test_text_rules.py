@@ -1007,10 +1007,14 @@ class Release0966Test(unittest.TestCase):
         self.assertIn("\nname: session-handoff\n", front)
 
     def test_ceiling(self):
-        self.assertLessEqual(len(self.raw), 4059)
+        self.assertLessEqual(len(self.raw), 4463)
 
     def test_updates_plugins_and_never_uninstalls(self):
-        for needle in ("Never uninstall anything.", "Run `claude plugin list`.",
+        for needle in ("Never uninstall anything.",
+                       "Run `claude plugin list` and `claude plugin marketplace list`.",
+                       "For each installed plugin whose marketplace appears in the marketplace "
+                       "list run",
+                       "A command that fails → show its error in one line and go on.",
                        "`claude plugin marketplace update <marketplace>` and `claude plugin "
                        "update <plugin>@<marketplace>`",
                        "`claude` not found → ask the owner to type those lines in the chat "
@@ -1020,12 +1024,20 @@ class Release0966Test(unittest.TestCase):
 
     def test_version_check_and_devam(self):
         for needle in ("`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`",
-                       "`~/.claude/plugins/marketplaces/<marketplace>/`; report both in one line.",
+                       "with the updated copy of the same plugin: its `source` folder in "
+                       "`~/.claude/plugins/marketplaces/<marketplace>/.claude-plugin/"
+                       "marketplace.json`, then `<source>/.claude-plugin/plugin.json` under that "
+                       "marketplace folder; report both in one line.",
+                       "This skill's plugin from no listed marketplace, or no marketplace copy → "
+                       "say the version can't be compared and go on.",
+                       "Without that restart this session stays on its old copy; a new session "
+                       "loads the update either way.",
                        "Loaded one older → tell the owner to quit the Claude app completely, "
                        "reopen it and type `devam` in this same session; end the turn.",
                        "On `devam` check again; still older → say so and go on.",
                        "A version unreadable → say so and go on."):
             self.assertIn(needle, self.text)
+        self.assertNotIn("this one keeps its old copy", self.text)
 
     def test_safe_point(self):
         self.assertIn("Start nothing new, merge nothing. A subagent running → wait for its "
