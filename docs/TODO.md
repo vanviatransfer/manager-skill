@@ -3596,3 +3596,11 @@ Later:
 - Cut `run-record.md`'s usage glossary together with the manager-retro SKILL.md pointer to it.
 - A second prose audit, in this order: self-training-skills, manager-retro, code-map,
   create-vault.
+- Watch item: a brief that moves instruction text should state the resulting execution order of
+  the steps. 0.9.61 lost two review rounds to it (moving the improvement pass, then the checkout
+  switch, changed when each runs). One instance so far; if a retro sees it again, make it a rule
+  (likely in the implementer brief or the orchestrator's brief-writing guidance).
+- `final-report.md` switch label: "After the plan records PR lands (or none is due)" leaves out
+  the case where a records PR is due but cannot be made and the final report is the record
+  (`owner-decisions.md`); a literal reading skips the switch there. Reword to cover the whole
+  plan-records step, without growing the file.
