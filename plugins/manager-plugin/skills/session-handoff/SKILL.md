@@ -18,16 +18,17 @@ belongs to; take both names from the lists, never assume them). Show the output 
 command that fails → show its error in one line and go on. `claude` not found → ask the owner to
 type those lines in the chat themselves, each starting with `!`, and wait for them.
 
-Then compare `version` in the loaded copy's
-`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json` with the updated copy of the same plugin:
-its `source` folder in
+Then compare `version` in the loaded copy's `${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`
+with the updated copy of the same plugin: its `source` folder in
 `~/.claude/plugins/marketplaces/<marketplace>/.claude-plugin/marketplace.json`, then
-`<source>/.claude-plugin/plugin.json` under that marketplace folder; report both in one line.
-This skill's plugin from no listed marketplace, or no marketplace copy → say the version can't be
-compared and go on. Loaded one older → tell the owner to quit the Claude app completely, reopen it
-and type `devam` in this same session; end the turn. On `devam` check again; still older → say so
-and go on. A version unreadable → say so and go on. Without that restart this session stays on
-its old copy; a new session loads the update either way.
+`<source>/.claude-plugin/plugin.json` under that marketplace folder; report both in one line. This
+skill's plugin from no listed marketplace, a marketplace added from a local folder (no folder under
+`marketplaces/`), a `source` that is not a relative path (a git or URL object, or
+`metadata.pluginRoot`), or no marketplace copy → say the version can't be compared and go on. Loaded
+one older → tell the owner to quit the Claude app completely, reopen it and type `devam` in this
+same session; end the turn. On `devam` check again; still older → say so and go on. A version
+unreadable → say so and go on. Without that restart this session stays on its old copy; a new
+session loads the update either way.
 
 ## 1. Safe point
 
@@ -59,19 +60,25 @@ already says instead of copying it. No secrets, tokens or passwords. Sections:
 - Work outside any manager run that is half done, with enough to resume it.
 - The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.
 
-## 3. New-session prompt file
+## 3. New-session prompt
 
-Write the prompt to `~/.claude/handoffs/handoff-<same stamp>-prompt.md`, in the owner's language,
-naming the handoff file's full path. Turkish (when they talk Turkish), exactly, with the path:
+No prompt file: the prompt goes only into the reply (step 4), in the owner's language. A cloud
+session is one where `CLAUDE_CODE_REMOTE` is `true`; any other is local. Local → the prompt names
+the handoff file by its full path; cloud → it refers to the attached handoff file, with no path
+(the next container won't have it). Turkish (when they talk Turkish), exactly, with the file
+reference as follows, local `Handoff dosyasını (<path>) baştan sona oku`, cloud `Ekteki handoff
+dosyasını baştan sona oku`:
 
-"Bu oturum boyunca benimle Türkçe iletişim kur. Ekteki handoff dosyasını (<path>) baştan sona
-oku ve işe oradan devam et. Handoff git, dosyalar ya da PR'larla çelişirse onlar geçerlidir;
-her çelişkiyi bana tek satırla söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden
-sorma. Bir manager run'ı varsa manager skill'inin 0. adımını (Establish state) yürüt, sonra
-devam et; yoksa sıradaki adımı bana söyle ve onayımı bekle."
+"Bu oturum boyunca benimle Türkçe iletişim kur. Handoff dosyasını (<path>) baştan sona oku ve
+işe oradan devam et. Handoff git, dosyalar ya da PR'larla çelişirse onlar geçerlidir; her
+çelişkiyi bana tek satırla söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma.
+Bir manager run'ı varsa manager skill'inin 0. adımını (Establish state) yürüt, sonra devam et;
+yoksa sıradaki adımı bana söyle ve onayımı bekle."
 
 ## 4. Hand over
 
-Give both files as downloadable attachments (the session's file-sending tool, when it has one) and
-their full paths; no such tool → the paths only. End the reply with only the prompt inside a
+Give the handoff file as a downloadable attachment (the session's file-sending tool, when it has
+one) and its full path; no such tool → the path only. Then one line: local → the owner need not
+attach the file, the new local session reads it from the path; cloud → the owner must attach the
+handoff file to the new session's first message. End the reply with only the prompt inside a
 four-backtick fence, nothing after it.

@@ -1007,7 +1007,7 @@ class Release0966Test(unittest.TestCase):
         self.assertIn("\nname: session-handoff\n", front)
 
     def test_ceiling(self):
-        self.assertLessEqual(len(self.raw), 4463)
+        self.assertLessEqual(len(self.raw), 5118)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1028,8 +1028,10 @@ class Release0966Test(unittest.TestCase):
                        "`~/.claude/plugins/marketplaces/<marketplace>/.claude-plugin/"
                        "marketplace.json`, then `<source>/.claude-plugin/plugin.json` under that "
                        "marketplace folder; report both in one line.",
-                       "This skill's plugin from no listed marketplace, or no marketplace copy → "
-                       "say the version can't be compared and go on.",
+                       "This skill's plugin from no listed marketplace, a marketplace added from "
+                       "a local folder (no folder under `marketplaces/`), a `source` that is not "
+                       "a relative path (a git or URL object, or `metadata.pluginRoot`), or no "
+                       "marketplace copy → say the version can't be compared and go on.",
                        "Without that restart this session stays on its old copy; a new session "
                        "loads the update either way.",
                        "Loaded one older → tell the owner to quit the Claude app completely, "
@@ -1062,16 +1064,43 @@ class Release0966Test(unittest.TestCase):
         self.assertIn("`~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}`", state)
         self.assertIn("`~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`", state)
 
-    def test_prompt_file(self):
-        for needle in ("Write the prompt to `~/.claude/handoffs/handoff-<same stamp>-prompt.md`",
-                       "Ekteki handoff dosyasını (<path>) baştan sona oku",
-                       "ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma.",
-                       "manager skill'inin 0. adımını (Establish state) yürüt"):
+    def test_no_prompt_file(self):
+        self.assertIn("No prompt file: the prompt goes only into the reply (step 4)", self.text)
+        self.assertNotIn("-prompt.md", self.text)
+        self.assertIn('"Bu oturum boyunca benimle Türkçe iletişim kur. Handoff dosyasını '
+                      "(<path>) baştan sona oku ve işe oradan devam et. Handoff git, dosyalar ya "
+                      "da PR'larla çelişirse onlar geçerlidir; her çelişkiyi bana tek satırla "
+                      "söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma. "
+                      "Bir manager run'ı varsa manager skill'inin 0. adımını (Establish state) "
+                      'yürüt, sonra devam et; yoksa sıradaki adımı bana söyle ve onayımı bekle."',
+                      self.text)
+
+    def test_cloud_test_matches_session_check(self):
+        rule = "A cloud session is one where `CLAUDE_CODE_REMOTE` is `true`; any other is local."
+        self.assertIn(rule, self.text)
+        with open(os.path.join(SKILLS, "manager", "references", "session-check.md"),
+                  encoding="utf-8") as fh:
+            check = " ".join(fh.read().split())
+        self.assertIn("a cloud session, where `CLAUDE_CODE_REMOTE` is `true`", check)
+
+    def test_local_names_the_path_and_needs_no_attach(self):
+        for needle in ("Local → the prompt names the handoff file by its full path;",
+                       "local `Handoff dosyasını (<path>) baştan sona oku`",
+                       "local → the owner need not attach the file, the new local session reads "
+                       "it from the path;"):
             self.assertIn(needle, self.text)
 
-    def test_attachments_and_final_fence(self):
-        for needle in ("Give both files as downloadable attachments",
-                       "no such tool → the paths only.",
+    def test_cloud_refers_to_the_attachment_and_must_attach(self):
+        for needle in ("cloud → it refers to the attached handoff file, with no path",
+                       "cloud `Ekteki handoff dosyasını baştan sona oku`",
+                       "cloud → the owner must attach the handoff file to the new session's "
+                       "first message."):
+            self.assertIn(needle, self.text)
+
+    def test_handoff_attachment_and_final_fence(self):
+        for needle in ("Give the handoff file as a downloadable attachment (the session's "
+                       "file-sending tool, when it has one) and its full path; no such tool → "
+                       "the path only.",
                        "End the reply with only the prompt inside a four-backtick fence, "
                        "nothing after it."):
             self.assertIn(needle, self.text)

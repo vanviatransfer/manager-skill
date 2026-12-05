@@ -3783,25 +3783,34 @@ lack: the owner's words, answered gate and session-check choices, the notes line
 work outside a run.
 
 Adopted:
-- New `skills/session-handoff/SKILL.md` (4,463 characters), `disable-model-invocation: true`:
-  0. update each installed plugin whose marketplace is in `claude plugin marketplace list`
-  (`claude plugin marketplace update`, `claude plugin update`; a `@synced` or `@builtin` plugin
-  has no marketplace folder and its update fails; a failing command → its error in one line, go
-  on; without `claude`, the owner types them with `!`), never uninstall; compare the loaded
-  copy's `plugin.json` version with the same plugin's copy at its `source` folder in the
-  marketplace's `marketplace.json` (no listed marketplace or copy → can't be compared, go on);
-  older → quit, reopen, `devam`, check once more (without that restart this session stays on
-  its old copy). 1. Safe point: nothing new, nothing merged, wait for subagents.
-  2. `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md`, outside every repository, each item with
-  its durable source, `ONLY HERE` for conversation-only items; a manager run's section copies the
-  strategy answer and notes lines verbatim, then removes the active marker and keeps the notes.
-  3. A prompt file next to it (the Turkish text fixed). 4. Both as attachments, the prompt last in
-  a four-backtick fence. The loaded copy is read through `${CLAUDE_SKILL_DIR}/../..`, as
-  `establish-state.md` item 1 does; the skill names no marketplace, plugin or repository.
+- New `skills/session-handoff/SKILL.md` (5,118 characters), `disable-model-invocation: true`: 0.
+  update each installed plugin whose marketplace is in `claude plugin marketplace list` (`claude
+  plugin marketplace update`, `claude plugin update`); plugins from no listed marketplace
+  (`@synced`, `@builtin`) are skipped, since they have no marketplace folder (`claude plugin update
+  <plugin>@synced` exits 0 with "cannot be updated here"); a failing command → its error in one
+  line, go on; without `claude`, the owner types them with `!`; never uninstall. Compare the loaded
+  copy's `plugin.json` version with the same plugin's copy at its relative `source` folder in the
+  marketplace's `marketplace.json` (no listed marketplace, a marketplace added from a local folder,
+  a git or URL `source` or `metadata.pluginRoot`, or no copy → can't be compared, go on); older →
+  quit, reopen, `devam`, check once more (without that restart this session stays on its old copy).
+  1. Safe point: nothing new, nothing merged, wait for subagents. 2.
+  `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md`, outside every repository, each item with its
+  durable source, `ONLY HERE` for conversation-only items; a manager run's section copies the
+  strategy answer and notes lines verbatim, then removes the active marker and keeps the notes. 3.
+  The new-session prompt, with no prompt file (the owner's choice): the Turkish text fixed except
+  the file reference; in a local session (`CLAUDE_CODE_REMOTE` not `true`, the test
+  `session-check.md` uses) it names the handoff file's full path, in a cloud session it refers to
+  the attached file, since the next container won't have the path. 4. The handoff file as an
+  attachment with its path, one line saying the owner need not attach it (local) or must attach it
+  to the new session's first message (cloud), then the prompt last in a four-backtick fence. The
+  loaded copy is read through `${CLAUDE_SKILL_DIR}/../..`, as `establish-state.md` item 1 does; the
+  skill names no marketplace, plugin or repository.
 - No existing skill, script or hook changed.
-- Tests: `Release0966Test` pins the frontmatter flag, the 4,463-character ceiling, no uninstall, the
+- Tests: `Release0966Test` pins the frontmatter flag, the 5,118-character ceiling, no uninstall, the
   update commands with the marketplace-list filter and the go-on-after-failure rule, the version
-  check through `source`, the restart wording and `devam`, the safe point, the handoff path and
-  `ONLY HERE`, marker removal with the notes kept (and the paths against `establish-state.md`), the
-  prompt file, the attachments and final fence, and that no marketplace, owner or plugin name from
-  `marketplace.json` appears.
+  check through `source` and the cases it can't compare, the restart wording and `devam`, the safe
+  point, the handoff path and `ONLY HERE`, marker removal with the notes kept (and the paths against
+  `establish-state.md`), no prompt file and the full Turkish prompt, the cloud test against
+  `session-check.md`, the local path and no-attach line, the cloud attachment reference and
+  must-attach line, the handoff attachment and final fence, and that no marketplace, owner or plugin
+  name from `marketplace.json` appears.
