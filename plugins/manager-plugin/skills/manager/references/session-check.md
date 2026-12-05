@@ -42,4 +42,4 @@ that variable (the environment, and the `env` block of the settings files above)
 keeps idle compaction off. It doesn't replace the final report's `/compact` line: don't count on
 it in a cloud session, below the threshold, on a five-minute cache or on a computer that sleeps.
 Put these recommendations in the model-strategy question when you ask it, otherwise in the final
-report, once per run.
+report, once per run, none that the `/session-handoff` file records as applied or declined.

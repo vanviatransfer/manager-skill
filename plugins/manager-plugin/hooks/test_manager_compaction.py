@@ -600,7 +600,12 @@ class ReferencePointerTest(unittest.TestCase):
             self.assertRegex(self.texts[name], r"^# [^#]+? Read by the manager skill ", name)
 
     def test_section_names_the_references_cite_resolve_in_the_skill(self):
-        for name in ("Rotation", "Series mode", "Ignored-data guard", "Integration method",
+        # Series mode and Ignored-data guard are dispatch.md sections; SKILL.md reads that whole
+        # file (0.9.69).
+        dispatch = read(os.path.join(REFS, "dispatch.md"))
+        for name in ("Series mode", "Ignored-data guard"):
+            self.assertIn("**%s.**" % name, dispatch)
+        for name in ("Rotation", "Integration method",
                      "Which strategy applies", "Asking", "Applying", "Not enough model",
                      "Plan records", "Plan-only PR", "Brakes", "Stop conditions",
                      "Sequential phases", "Phases and scheduling", "Owner decisions",

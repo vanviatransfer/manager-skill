@@ -83,7 +83,8 @@ it was last written, including:
 - `Run <id>: model strategy ...`, `Run <id>: code map ...` and `Run <id>: improvement pass: ...`;
 - `Plugin version: ...`, `Start context: ...`, `Next: ...` and `Dead ends: ...`;
 - `Light range: ...`, `Light checks: ...`, `Landing method: ...`, `Parallel phases: ...`,
-  `Merge approval PR #<n>: ...`, each `Assumed <phase>: ...` and `Review <phase> r<k>: ...` line;
+  `Merge approval PR #<n> at <sha>: ...`, each `Assumed <phase>: ...` and
+  `Review <phase> r<k>: ...` line;
 - the `Project rules` paths and the Rulings added to every dispatch;
 - each `D<n> → <answer>: "<owner's words>"` line (an owner answer not yet persisted) and the plan
   records still to be written;

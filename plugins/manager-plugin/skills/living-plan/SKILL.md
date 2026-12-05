@@ -119,14 +119,14 @@ Then check it, before the owner review and before the plan's PR:
 ## 4. Review with the owner
 
 Show a short summary, not the whole file: goal, number of phases with their titles, the first two
-or three in a line each, and the open decisions with your recommendations.
+or three in a line each, and the open decisions with your recommendations (a hard-to-reverse
+one: its question only, no bracketed recommendation; a bare `evet` does not answer it).
 Ask the recurring-work question (step 2, **Recurring work**) here unless step 1 already asked it.
-Ask for approval or changes. Approval of the plan is not authorization to execute it — unless the
-owner says to go, stop here.
-
-Commit the plan following the project's rules (usually its own small PR) and land it. When the
-owner wants execution, hand over to the `manager` skill only after it has landed: the manager
-reads the plan only from the default branch.
+Ask for approval or changes. After approval, commit the plan following the project's rules
+(usually its own small PR) and land it. Approval of the plan is not authorization to execute it —
+unless the owner says to go, stop there, with the plan landed. When the owner wants execution,
+hand over to the `manager` skill only after the plan has landed: the manager reads the plan only
+from the default branch.
 
 ## Keeping it alive
 

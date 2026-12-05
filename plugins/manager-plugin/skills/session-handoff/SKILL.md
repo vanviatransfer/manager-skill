@@ -24,10 +24,10 @@ with the updated copy of the same plugin: its `source` folder in
 skill's plugin from no listed marketplace, a marketplace added from a local folder (no folder under
 `marketplaces/`), a `source` that is not a relative path (a git or URL object, or
 `metadata.pluginRoot`), or no marketplace copy → say the version can't be compared and go on. Loaded
-one older → tell the owner to quit the Claude app completely, reopen it and type `devam` in this
-same session; end the turn. On `devam` check again; still older → say so and go on. A version
-unreadable → say so and go on. Without that restart this session stays on its old copy; a new
-session loads the update either way.
+one older → after step 1, tell the owner to quit the Claude app completely, reopen it and type
+`devam` in this same session; end the turn. On `devam` check again; still older → say so and go
+on. A version unreadable → say so and go on. Without that restart this session stays on its old
+copy; a new session loads the update either way.
 
 ## 1. Safe point
 
@@ -61,9 +61,9 @@ already says instead of copying it. No secrets, tokens or passwords. Sections:
 
 ## 3. New-session prompt
 
-No prompt file: the prompt goes only into the reply (step 4), in the owner's language. A cloud
-session is one where `CLAUDE_CODE_REMOTE` is `true`; any other is local. Local → the prompt names
-the handoff file by its full path; cloud → it refers to the attached handoff file, with no path.
+No prompt file: the prompt goes only into the reply (step 4). A cloud session is one where
+`CLAUDE_CODE_REMOTE` is `true`; any other is local. Local → the prompt names the handoff file by
+its full path; cloud → it refers to the attached handoff file, with no path.
 Turkish, exactly, with `<FILE>` replaced: local → `Handoff dosyasını (<path>)`; cloud → `Ekteki
 handoff dosyasını`.
 
