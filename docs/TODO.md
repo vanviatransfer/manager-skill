@@ -3557,3 +3557,41 @@ Adopted:
   size-cost clause did not fit the retro's ceiling without dropping a rule).
 - README: a version difference in the reviewer calibration counts only beyond the run-to-run
   spread of the unchanged version under `--runs 3`.
+
+### 78. Text-audit fixes: end-of-run order, brief triggers, status and round wording (0.9.61)
+
+Why: an independent prose audit of the manager skill, checked finding by finding by a second
+reviewer, found pointers to the wrong section, triggers that matched the wrong message, and
+wording that read against another rule. None changed a script's behavior.
+
+Adopted:
+- `final-report.md`: the end-of-run checkout switch and the improvement-pass paragraph moved to
+  the top, before the audit and the report list; `self-training-due.md` points to "End of run,
+  first" there (it named **Stop conditions**, which holds no switch).
+- `reviewer-brief.md`: the validation re-run exception names a re-run the orchestrator asks for
+  (the reviewer never reads SKILL.md); new trigger: an `Assumed (owner not yet asked)` Ruling →
+  `brief-owner-choice.md`. Paid for by dropping two explanations (why the base SHA is read, why
+  the map pages are left out of the diff) and shortening the `plan.py` output sentence, shared
+  with the implementer brief.
+- `implementer-brief.md` and `brief-handoff.md`: the trigger is a `Handoff: write the note to`
+  message, so a replacement implementer's `Handoff: <path>` field no longer sends it to write a
+  note over its predecessor's. Paid for by the same `plan.py` sentence and "non-blocking" before
+  notes in the fix round (notes are non-blocking by definition).
+- `manager-run-compact.sh`: the no-notes-file fallback list reads as non-exhaustive and names the
+  missing working-notes line kinds.
+- SKILL.md: CI is never triggered or awaited, and the light gate reads it once (it said "don't
+  wait for or poll CI", against the light gate's CI read). Paid for by dropping the "e.g. a
+  secret scan" example from the landing paragraph.
+- `improvement-pass.md` points to model-strategy.md **Improvement pass**, not **Applying**.
+- `plan-template.md`: `blocked (<reason>)` for brakes, refused landings and environment blocks
+  beside `blocked (Dn)`; `verify-candidate.md` and `refused-landing.md` use it.
+- `review-round.md`: `<k>` counts every `round` line; the fix-phase paragraph points to
+  `final-report.md` for an unrun audit instead of repeating its rule.
+- `plan-only-pr.md`: the two "A resumed plan-only PR" sentences merged; `agents/fallback.md`: the
+  implementer gets its usual tools plus the GitHub backend's.
+- Tests pin the end-of-run order, the handoff trigger and the round-line wording.
+
+Later:
+- Cut `run-record.md`'s usage glossary together with the manager-retro SKILL.md pointer to it.
+- A second prose audit, in this order: self-training-skills, manager-retro, code-map,
+  create-vault.

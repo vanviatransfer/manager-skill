@@ -37,6 +37,7 @@ after compaction):
   `.claude/skills/` → `brief-skill-records.md`;
 - a Worktree dir → `brief-worktrees.md`;
 - a `Light-checked` range → `brief-light-range.md`;
+- an `Assumed (owner not yet asked)` Ruling → `brief-owner-choice.md`;
 - `Parallel: yes` → `brief-parallel.md`.
 
 **Shared checkout: read-only.** There only: fetch `<default>` and `<branch>` by refspec (`git
@@ -47,7 +48,7 @@ given. No checkout, switch, reset, rebase, stash, commit, push or edits. Read th
 (`gh pr diff <n>` / MCP `pull_request_read get_diff`) only if the candidate can't be fetched, and
 say so. GitHub backend read-only: no comments, reviews or merges.
 
-**Read at the base SHA** (the candidate may have edited them): the `Project rules` files (`git
+**Read at the base SHA**: the `Project rules` files (`git
 show <base-sha>:<path>`) and, of the plan, only this phase's section, the constraints, the binding
 decisions and the `## Phases` preamble (status values, fix-round limit):
 
@@ -56,12 +57,12 @@ git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>
 ```
 
 `<plan.py>`: `../../living-plan/scripts/plan.py` from this file's folder; `<python>`: `python3`,
-else `python` or `py -3`. It also prints the open owner decisions and the model-strategy record.
+else `python` or `py -3`. Also printed: open decisions and the model-strategy record.
 No Python, or a section missing from the output → `brief-plan-read.md`.
 
 A cited entry (`D<n>`) → `grep -n` it. **Read at the candidate:** the full
-`git diff <base>...<candidate>` (with a `Code map` command, without the generated map pages,
-which `check` covers: add the pathspecs `:!<map>` and `:!<map dir>/`; `<map>`: `.codemap.json`'s
+`git diff <base>...<candidate>` (with a `Code map` command, without the generated map pages:
+add the pathspecs `:!<map>` and `:!<map dir>/`; `<map>`: `.codemap.json`'s
 `map` at the candidate, `<map dir>`: it without `.md`); the surrounding
 code its correctness depends on. Diff: `--stat` first, then every hunk by path; resume
 after a compaction from notes outside the repo (findings, files done). Not PR comments or
@@ -93,7 +94,7 @@ filled) (`unknown (resumed)`: any such change).
 
 **Validate independently:** run every validation command the plan and project require at the
 candidate (with a `Code map` command, `<code map> check` too, except for a plan-only PR: stale is a
-failure), once each (SKILL.md's retry after an invalid run excepted), under `timeout -k 30 1800`
+failure), once each (a re-run the orchestrator asks for excepted), under `timeout -k 30 1800`
 where `timeout` exists (plan or project limits win; 124/137 = fail); output to a file outside
 the repo, only the exit code and failure summary into context. A test command that exits 0 while
 its log shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`,

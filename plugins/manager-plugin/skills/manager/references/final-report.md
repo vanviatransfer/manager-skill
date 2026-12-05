@@ -3,6 +3,14 @@
 Read by the manager skill when no ready phase is left, before the final report (**Stop
 conditions**).
 
+End of run, first: a clean shared checkout not at `origin/<default>` → `git switch --detach
+origin/<default>`, if the project rules allow switching it. Rules that forbid moving the shared
+checkout → skip it, say so in the final report and name the end-of-run steps that skipped with it
+(the self-training grep, `due` and `check`, which need `HEAD` at `origin/<default>`).
+
+Improvement pass on → read `references/improvement-pass.md` and run the pass before
+writing the report.
+
 Light-checked changes with no full review after them → first the run-end audit
 (`references/review-round.md`, **Run-end audit**); a real defect it finds becomes a fix phase, so
 the run goes on (review-round.md **Fix phase**). A fix phase the run cannot reach is named to the
@@ -57,13 +65,6 @@ decisions (with any dispatch held by `references/dispatch.md` **Dispatch fit che
 questions batched** says). Unless the owner asked for per-phase lines, the run sent at most one
 short line per waiting turn before this report or the decision batch (SKILL.md **Talking to the
 owner**), so the report accounts for every phase.
-Improvement pass on → read `references/improvement-pass.md` and run the pass before
-writing the report.
-
-End of run, first: a clean shared checkout not at `origin/<default>` → `git switch --detach
-origin/<default>`, if the project rules allow switching it. Rules that forbid moving the shared
-checkout → skip it, say so in the final report and name the end-of-run steps that skipped with it
-(the self-training grep, `due` and `check`, which need `HEAD` at `origin/<default>`).
 
 Ending a turn to wait for the owner (decision batch, final report), add one line: answering
 after more than about 50 minutes → run `/compact` now, or answer in a new session.

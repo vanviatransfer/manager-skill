@@ -623,7 +623,7 @@ class ReferencePointerTest(unittest.TestCase):
                 ("Never restore or remove anything on a tree that was dirty before the review",
                  "review-round.md"),
                 ("resume the **same** reviewer", "review-round.md"),
-                ("`<k>` counts every ledger line", "review-round.md"),
+                ("`<k>` counts every `round` line", "review-round.md"),
                 ("never a fix round of their own", "review-round.md"),
                 ("never abandon a sound approach over them", "approach-check.md"),
                 ("a design change is an owner decision", "approach-check.md"),
@@ -875,9 +875,8 @@ class LightReviewTierTest(unittest.TestCase):
                       "yours to add: put it in the living plan through "
                       "`references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the new "
                       "phase), then run it like any phase. If the run cannot go on to it, the "
-                      "final report names it to the owner as an open fix phase. An audit whose "
-                      "validation stays `not run` (**Validation `not run`** above) is reported so "
-                      "in the final report, never counted as a clean audit.", self.round)
+                      "final report names it to the owner as an open fix phase. How it reports an "
+                      "unrun audit and its range: `references/final-report.md`.", self.round)
         self.assertIn("A fix phase the run cannot reach is named to the owner as an open fix "
                       "phase; an audit whose validation is `not run` is reported so, never as "
                       "clean.", self.texts["final-report.md"])
@@ -913,8 +912,6 @@ class LightReviewTierTest(unittest.TestCase):
                       "or, at the next run end, a new audit.", self.round)
         self.assertIn("A reviewer's verdict you accept, its validation run, clears the range.",
                       self.round)
-        self.assertIn("never counted as a clean audit. Its range is named open, not reviewed "
-                      "(**Unrun audit**).", self.round)
         self.assertIn("So is the range of an audit whose validation stayed `not run`: still "
                       "open, not reviewed (review-round.md **Unrun audit**).",
                       self.texts["final-report.md"])

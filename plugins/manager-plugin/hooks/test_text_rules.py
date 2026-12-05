@@ -131,7 +131,7 @@ class ReviewerValidationTest(unittest.TestCase):
         for needle in ("You are a new, independent reviewer of exactly the Candidate SHA",
                        "**Validate independently:** run every validation command the plan and "
                        "project require at the candidate",
-                       "once each (SKILL.md's retry after an invalid run excepted)",
+                       "once each (a re-run the orchestrator asks for excepted)",
                        "exits 0 while its log shows zero tests run",
                        "Known-flaky list = the project's documented list **at the base SHA**",
                        "Any other failure, or a listed test whose covered code the diff "
@@ -665,6 +665,36 @@ class Release0960Test(unittest.TestCase):
         self.assertIn("one sentence naming the general situation it applies to and the action to "
                       "take, not this use's facts. Train may add no lesson when nothing "
                       "transfers.", lessons)
+
+
+
+class Release0961Test(unittest.TestCase):
+    """0.9.61: text-audit fixes that could silently regress."""
+
+    def setUp(self):
+        self.texts = manager_texts()
+
+    def test_end_of_run_steps_come_before_the_report(self):
+        final = self.texts["final-report.md"]
+        switch = final.index("End of run, first: a clean shared checkout not at `origin/<default>`")
+        improve = final.index("Improvement pass on → read `references/improvement-pass.md`")
+        self.assertLess(switch, final.index("Light-checked changes with no full review"))
+        self.assertLess(improve, final.index("Final report, compact:"))
+        self.assertIn("(the end-of-run switch, `references/final-report.md` \"End of run, "
+                      "first\", makes it so where allowed)", self.texts["self-training-due.md"])
+
+    def test_the_handoff_trigger_skips_the_replacement_field(self):
+        trigger = "a `Handoff: write the note to` message"
+        self.assertIn("- %s → `brief-handoff.md`;" % trigger, self.texts["implementer-brief.md"])
+        self.assertNotIn("a `Handoff:` message", self.texts["implementer-brief.md"])
+        self.assertIn("Read on %s" % trigger, self.texts["brief-handoff.md"])
+        self.assertIn("- an `Assumed (owner not yet asked)` Ruling → `brief-owner-choice.md`;",
+                      self.texts["reviewer-brief.md"])
+
+    def test_round_numbers_count_round_lines(self):
+        self.assertIn("`<k>` counts every `round` line; an integration round posts `INTEGRATE`",
+                      self.texts["review-round.md"])
+        self.assertNotIn("counts every ledger line", self.texts["review-round.md"])
 
 
 if __name__ == "__main__":

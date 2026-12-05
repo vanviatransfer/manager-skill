@@ -1,6 +1,6 @@
 # Handoff
 
-Read on a `Handoff:` message (implementer, at a rotation).
+Read on a `Handoff: write the note to` message (implementer, at a rotation).
 
 Message: `Handoff: write the note to <path>.` Write it there (facts from git, GitHub; others
 under Unverified); return only the path (none: the note):

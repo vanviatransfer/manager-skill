@@ -39,9 +39,9 @@ End the turn only as **Stop conditions** says; a message never ends it.
   coordinator**). Read source, diffs or logs only for a decision, only the part that decides it.
 - **GitHub backend.** `gh` when `gh auth status` succeeds, otherwise the GitHub MCP tools
   (`references/github-backends.md`).
-- **GitHub CI is not a gate.** Don't trigger, wait for or poll CI. The gate: the project's
-  validation, run by the reviewer, plus the review. A merge refused over required checks →
-  `references/refused-landing.md`.
+- **GitHub CI is not a gate.** Never trigger or await it; the light gate reads it once. The gate:
+  the project's validation, run by the reviewer, plus the review. A merge refused over required
+  checks → `references/refused-landing.md`.
 - **Sequential phases.** Phases run one at a time on the shared checkout (owner-ordered parallel
   phases: `references/dispatch.md`). A blocked phase doesn't stop the run: the next ready phase
   follows. Exception: with a single designated push branch, a phase that blocks after pushing
@@ -196,8 +196,8 @@ Land only a validated, reviewed tree. Right before landing:
      phases: **Clean integration**, `references/dispatch.md`). An integration round (its own cap,
      **Brakes**).
 
-Land as the project's rules prescribe, after any pre-landing check they require (e.g. a secret
-scan), always pinned to the reviewed SHA. Default, when the rules name no other way: `gh pr merge
+Land as the project's rules prescribe, after any pre-landing check they require, always
+pinned to the reviewed SHA. Default, when the rules name no other way: `gh pr merge
 <n> --<squash|merge|rebase> --match-head-commit <reviewed-sha>` (MCP: `expectedHeadSha`; never omit
 the pin). A fast-forward-only project → `references/landing.md`. Then confirm MERGED, `git
 fetch`, check `git diff --quiet <reviewed-sha> <merge-commit>`: a different tree → at once

@@ -38,7 +38,7 @@ their trigger holds (again after compaction):
   `brief-skill-records.md`;
 - an `Integrate` message, or step 3's branch lacks the base SHA → `brief-integration.md`;
 - you create, work in or remove a git worktree → `brief-worktrees.md`;
-- a `Handoff:` message → `brief-handoff.md`;
+- a `Handoff: write the note to` message → `brief-handoff.md`;
 - `Parallel: yes` → `brief-parallel.md`.
 
 1. **Read** only the `Project rules` files (no such field: `CLAUDE.md`, `AGENTS.md`), any
@@ -48,7 +48,7 @@ their trigger holds (again after compaction):
    git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>
    ```
    `<plan.py>`: `../../living-plan/scripts/plan.py` from this file's folder; `<python>`: `python3`,
-   else `python` or `py -3`. It also prints the open owner decisions and the model-strategy record.
+   else `python` or `py -3`. Also printed: open decisions and the model-strategy record.
    No Python, or a section missing from the output → `brief-plan-read.md`. Read the phase's
    knowledge paths and cited `D<n>` entries (`grep -n`). With a `Code map` command, `<code map>
    query <term>` and the vault index precede broad searches. Locate, then read (`<code map> explore
@@ -162,5 +162,5 @@ Report: <Report file path>
 Message: `Fix round: …`; blockers in full: the review file it names. For a behavioural
 blocker whose finding gives a reproduction, first add a test that reaches it, see it fail, then
 fix (no test seam the suite can reach → one line under Risks). Fix them, re-run full validation.
-Fold in trivial in-scope non-blocking notes only. A wrong or owner-level finding → Deviations /
+Fold in trivial in-scope notes only. A wrong or owner-level finding → Deviations /
 Blocker; don't work around it.

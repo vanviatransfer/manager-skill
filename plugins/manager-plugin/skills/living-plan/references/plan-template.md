@@ -41,7 +41,8 @@ Model strategy: <...> — scope: standing — owner: "<quote>" (<date>)[; improv
 
 ## Phases
 
-Status values: `todo` · `in progress (PR #n)` · `done (PR #n)` · `blocked (Dn)`
+Status values: `todo` · `in progress (PR #n)` · `done (PR #n)` · `blocked (Dn)` (owner decision)
+· `blocked (<reason>)` (tripped brake, refused landing, environment)
 Fix-round limit per phase: 5
 
 ### P1. <title>

@@ -1,9 +1,10 @@
 # Improvement pass
 
 Read by the manager skill before the final report when the run's improvement pass is on
-(`references/model-strategy.md`, **Applying**; pointed to by `references/final-report.md`), and
-again after a compaction until that report: when the pass runs, its dispatch, where its output
-goes. The pass's suffix on the strategy lines is defined in `references/model-strategy.md`.
+(`references/model-strategy.md`, **Improvement pass**; pointed to by
+`references/final-report.md`), and again after a compaction until that report: when the pass
+runs, its dispatch, where its output goes. The pass's suffix on the strategy lines is defined
+in `references/model-strategy.md`.
 
 The pass is one read-only Opus reviewer agent that looks at everything the run landed and suggests
 improvements. It is opt-in and off by default; off → nothing here applies, and the final report
