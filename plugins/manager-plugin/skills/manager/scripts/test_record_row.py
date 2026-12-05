@@ -476,6 +476,14 @@ class RecordRowTest(unittest.TestCase):
         self.assertIn(note % "5", err)
         _, _, err = self.run_row("5", "--outcome", "landed", *light)  # already recorded
         self.assertNotIn("open light range", err)
+        # 0.9.60: a clean integration's landing joins the range and the note names it
+        clean = ("--line", L + "round 2: PASS at 0456def; blockers: none", "--line",
+                 L + "round 3: INTEGRATE at 0789abc; blockers: none", "--line",
+                 L + "round 4: PASS (clean integration) at 0789abc; reviewed 0456def; "
+                     "blockers: none")
+        _, _, err = self.run_row("6", "--outcome", "landed", *clean)
+        self.assertIn(note % "5, 6", err)
+        self.assertIn("record_check.phase_outcomes", " ".join(record_row.__doc__.split()))
 
     def test_audit_line_with_phases_is_still_left_out(self):
         path = os.path.join(self.tmp.name, "pr.txt")

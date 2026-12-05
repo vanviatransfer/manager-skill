@@ -140,6 +140,13 @@ class ReviewerGateTest(unittest.TestCase):
                                    agent="manager-plugin:fallback"), (0, ""))
         self.assertEqual(self.gate("Role: reviewer, no brief", agent="manager-plugin:fallback"),
                          (0, ""))
+        # 0.9.60: `Role: reviewer` before the brief's path is gated too
+        first = "Role: reviewer\nRead and follow references/reviewer-brief.md.\nPR #3."
+        code, err = self.gate(first, agent="manager-plugin:fallback")
+        self.assertEqual(code, 2)
+        self.assertIn("Light-checked since last full review:", err)
+        self.assertEqual(self.gate(first + "\n" + self.FIELD, agent="manager-plugin:fallback"),
+                         (0, ""))
 
     @needs_sh
     def test_general_purpose_and_bare_reviewer_are_gated(self):
@@ -161,6 +168,13 @@ class ReviewerGateTest(unittest.TestCase):
         self.assertIn("Light-checked since last full review:", err)
         self.assertEqual(self.gate("Review PR #3 per reviewer-brief.md.\n" + self.FIELD,
                                    agent="reviewer"), (0, ""))
+        # 0.9.60: `Role: reviewer` before the brief's path is gated too
+        first = hatch + "Role: reviewer\nRead and follow references/reviewer-brief.md.\nPR #3."
+        code, err = self.gate(first, agent="general-purpose")
+        self.assertEqual(code, 2)
+        self.assertIn("Light-checked since last full review:", err)
+        self.assertEqual(self.gate(first + "\n" + self.FIELD, agent="general-purpose"),
+                         (0, ""))
         for role in ("implementer", "worker"):
             prompt = hatch + "Trim reviewer-brief.md by 20 words.\nRole: %s" % role
             self.assertEqual(self.gate(prompt, agent="general-purpose"), (0, ""), role)

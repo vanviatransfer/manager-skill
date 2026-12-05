@@ -42,13 +42,15 @@ before a compaction (a typed `--impl-context` or `--review-context` is replaced,
 for a later round, named once per round, gets its figure in its last round only, the earlier
 rounds keep their typed part or `unknown`; a measured figure is never dropped). A note also
 names a header whose plugin version differs from the running one, and, after a light-checked
-row, the open light range (its phases) that the next reviewer dispatch carries. It takes `rounds`
+or clean-integration row, the open light range (its phases) that the next reviewer dispatch
+carries. It takes `rounds`
 and `verdicts` from this run's ledger lines (not the run-end audit's: a round line holding `Run-end
 audit of`, or followed by a line starting with it), refuses (exit 1, writes
 nothing) a row `scripts/record_check.py` would flag, and appends atomically. It first skips a
 phase-and-outcome already listed, whatever its other fields (a row's outcome: `blocked` when its
 verdicts end with `blocked`, else landed; a batched `<a>+<b>` row lists `a` and `b`), so a row
-written by `printf` is not repeated. Exit 2: a usage error; exit 3: a file error or a held lock.
+written by `printf` is not repeated (`record_check.py` flags a repeat: `duplicate-row`). Exit 2:
+a usage error; exit 3: a file error or a held lock.
 For a blocked phase, post its `blocked:` ledger comment first, then run the helper. A
 plan-only PR's line has phase id `plan-<PR number>`. A blocked phase's verdicts end with `blocked`
 (`CHANGES REQUIRED, CHANGES REQUIRED, blocked`). Append a `summary:` line when the run stops,

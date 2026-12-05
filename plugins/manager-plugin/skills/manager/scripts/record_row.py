@@ -36,21 +36,22 @@ earlier places count as having none. A part with no figure keeps its typed value
 field has one part per agent (per round), else `unknown`; a measured figure is never dropped (a
 typed field that can't be aligned stays as typed only when no part has a figure). Notes on
 stderr: `context from usage: ...` when a figure was used; the record header's plugin version when it
-differs from this plugin's (`plugin.json`); after a `PASS (light check)` row, `open light range:
-phases <a>, <b>; the next reviewer dispatch carries Light-checked since last full review:` (the
-landed light rows at the record's end).
+differs from this plugin's (`plugin.json`); after a `PASS (light check)` or (since 0.9.60) `PASS
+(clean integration)` row, `open light range: phases <a>, <b>; the next reviewer dispatch
+carries Light-checked since last full review:` (the landed light and clean-integration rows at
+the record's end).
 
 Before writing, the row is checked with `record_check.py`'s own rules; a row it would flag, a
 ledger line not in the ledger's form, a landed outcome whose last verdict is not a pass, or a
-missing record without `--header` is refused (exit 1, nothing written). A phase and outcome
-already in the record is not written again (exit 0, `already recorded:`), whatever its other
-fields: a row's outcome is `blocked` when its verdicts end with `blocked`, else `landed`, and a
-batched row `<a>+<b>+<c>` holds each of its parts. This lookup runs first, so a re-run or the
-run-close reconcile (`references/final-report.md`) with no options is safe. The lookup and the
-append run under a lock file beside the record (`<record>.lock`; one older than 120 s is stale and
-moved aside atomically before removal), and the row is one appended write, so two calls close
-together never interleave or duplicate. Exit 2: a usage error (argparse's own); exit 3: a file
-error (unreadable record or ledger, a lock held over 20 s).
+missing record without `--header` is refused (exit 1, nothing written). A phase and outcome already
+in the record is not written again (exit 0, `already recorded:`), whatever its other fields: a
+row's outcome is `blocked` when its verdicts end with `blocked`, else `landed`, and a batched row
+`<a>+<b>+<c>` holds each of its parts (`record_check.phase_outcomes`). This lookup runs first, so a
+re-run or the run-close reconcile (`references/final-report.md`) with no options is safe. The
+lookup and the append run under a lock file beside the record (`<record>.lock`; one older than 120
+s is stale and moved aside atomically before removal), and the row is one appended write, so two
+calls close together never interleave or duplicate. Exit 2: a usage error (argparse's own); exit 3:
+a file error (unreadable record or ledger, a lock held over 20 s).
 Standard library only; prints one line: `appended: <row>` or `already recorded: <row>`; notes
 go to stderr.
 """
@@ -233,7 +234,8 @@ def version_note(header):
 
 
 def light_note(lines):
-    """The open light range note for the record's lines, or None."""
+    """The open light range note for the record's lines (light and clean-integration rows),
+    or None."""
     tail = record_check.light_tail(lines)
     if not tail:
         return None
@@ -273,18 +275,12 @@ def validate(row, header):
 
 
 def same_phase(lines, phase, outcome):
-    """The row already recorded for this phase and outcome, else None: its outcome is `blocked`
-    when its verdicts end with `blocked`, else `landed`; a batched `<a>+<b>` row holds `a`."""
-    for line in lines[1:]:
-        old = record_check.fields(line)
-        if (len(old) != record_check.PHASE_FIELDS or old[0] in ("usage", "summary:")
-                or line in record_check.COLUMNS):
-            continue
-        if phase != old[0] and phase not in old[0].split("+"):
-            continue
-        last = old[6].split(",")[-1].strip()
-        if ("blocked" if last == "blocked" else "landed") == outcome:
-            return line
+    """The row already recorded for this phase and outcome, else None (record_check's
+    `phase_outcomes`: a batched `<a>+<b>` row holds `a`)."""
+    for number, old in record_check.phase_lines(lines):
+        held = record_check.phase_outcomes(old)
+        if number > 1 and held[0][1] == outcome and phase in [old[0]] + [p for p, _ in held]:
+            return lines[number - 1]
     return None
 
 
@@ -462,7 +458,8 @@ def main(argv=None):
     notes = [said, version_note(header)] if status == "appended" else []
     notes += ["note: no transcript of agent %s in session %s" % (name, args.session)
               for name in missing]
-    if status == "appended" and verdicts[-1:] == ["PASS (light check)"]:
+    if status == "appended" and verdicts[-1:] in (["PASS (light check)"],
+                                                  ["PASS (clean integration)"]):
         notes.append(light_note(after))
     for note in notes:
         if note:

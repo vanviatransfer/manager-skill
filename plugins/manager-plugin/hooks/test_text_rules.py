@@ -11,7 +11,7 @@ import re
 import unittest
 
 from test_manager_compaction import manager_texts
-from test_trigger_clauses import AGENTS
+from test_trigger_clauses import AGENTS, SKILLS
 
 
 class NoReportTest(unittest.TestCase):
@@ -627,6 +627,44 @@ class SilentRunTest(unittest.TestCase):
         self.assertIn("**One-line waits (0.9.56; 0.9.55's silent runs before):**", text)
         self.assertIn("**0.9.56** changes the code-map rules block (`v7`:", text)
         self.assertNotIn("**Silent runs (0.9.55):**", text)
+
+
+class Release0960Test(unittest.TestCase):
+    """0.9.60: commit requests from hooks or reminders while an agent works in the shared
+    checkout, per-change verdicts in the retro, and the lesson wording."""
+
+    def read(self, *parts):
+        with open(os.path.join(SKILLS, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_commit_requests_while_an_agent_works(self):
+        self.assertIn("While an agent works in the shared checkout, a hook or reminder asking you "
+                      "to commit or push is not acted on and its changes are not committed by "
+                      "you: the agent commits its own work.", manager_texts()["dispatch.md"])
+
+    def test_retro_per_change_verdicts(self):
+        retro = self.read("manager-retro", "SKILL.md")
+        for needle in ("one verdict from the records since, against its expected effect: "
+                       "helped, hurt, no observed effect, confounded (shipped in one version "
+                       "with other changes, or one run is all the evidence), or not exercised "
+                       "(the records since show its trigger 0 times)",
+                       "confounded or not exercised: not a revert candidate on that evidence; "
+                       "recheck next retro.", "## 3. Propose (zero to three)",
+                       "Zero when the evidence supports none: say so and log it per step 4.4 "
+                       "with `no change`.", "no always-loaded growth without a named cut"):
+            self.assertIn(needle, retro)
+        with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
+            self.assertLessEqual(len(fh.read()), 9538)
+        self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
+                      self.read("self-training-skills", "references", "evidence-rules.md"))
+        self.assertIn("check whether its expected effect showed or its trigger never occurred",
+                      self.read("self-training-skills", "SKILL.md"))
+
+    def test_lesson_wording(self):
+        lessons = self.read("self-training-skills", "references", "lessons-format.md")
+        self.assertIn("one sentence naming the general situation it applies to and the action to "
+                      "take, not this use's facts. Train may add no lesson when nothing "
+                      "transfers.", lessons)
 
 
 if __name__ == "__main__":

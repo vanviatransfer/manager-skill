@@ -9,7 +9,8 @@ above it is allowed. Header and separator:
 ```
 
 - `id`: `L1`, `L2`, ... in order, never reused.
-- `lesson`: one sentence.
+- `lesson`: one sentence naming the general situation it applies to and the action to take,
+  not this use's facts. Train may add no lesson when nothing transfers.
 - `label`, one of:
   - `owner-reported`: an owner verdict (quote it in `evidence`);
   - `observed`: measured here (cite the record dates and contexts);
