@@ -3724,3 +3724,10 @@ Adopted (characters before → after):
 - Tests: `Release0964Test` pins the calls, code-map, Train, retro and Refresh wording and
   `search-nudge.md`'s pointer to its switch ("Its switch: **Off** below.", "**Off** (both
   branches)"); `Release0962Test`'s step-7 order pin now includes the dedupe sentence.
+
+Later:
+- Train step 7 matches resolved rows by `phase <id>` only. Rare case: Train runs from a stale
+  checkout whose `phase P3` row is pending, while on the default branch an earlier Train resolved
+  P3 and the id was reused with a new pending row; step 7 sees a pending latest row and appends
+  the old use's verdict, which then hides the new use. Present before 0.9.64, not a regression.
+  Fix: match on context and date (a resolved row keeps its use's date).
