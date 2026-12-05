@@ -745,8 +745,8 @@ class Release0962Test(unittest.TestCase):
         train = skill[skill.index("5. **Train**"):skill.index("## Report")]
         step7 = train.index("7. Check the checkout first: a dirty tree or local commits on no "
                             "remote ref → never discard them; stop and report. " + BRANCH_STEP
-                            + ". Skip a resolved row whose `phase <id>` already has a row "
-                            "other than `pending-review`")  # 0.9.64 order
+                            + ". Skip a resolved row whose `phase <id>`'s latest row in the "
+                            "branch's records file is not `pending-review`")  # 0.9.64 order
         self.assertLess(train.index("6. Propose at most 3 changes."), step7)
         self.assertLess(train.index("Apply only what the owner chose"),
                         train.index("8. Land through a PR"))
@@ -904,14 +904,21 @@ class Release0964Test(unittest.TestCase):
     def test_train_appends_only_missing_records_rows(self):
         skill = self.read("self-training-skills", "SKILL.md")
         step = skill[skill.index("7. Check the checkout"):skill.index("8. Land through a PR")]
-        rows = ("Skip a resolved row whose `phase <id>` already has a row other than "
-                "`pending-review` in the branch's records file")
+        rows = ("Skip a resolved row whose `phase <id>`'s latest row in the branch's records "
+                "file is not `pending-review`")
         self.assertIn(rows, step)
         self.assertLess(step.index(BRANCH_STEP), step.index(rows))
         self.assertLess(step.index(rows), step.index("Apply only what the owner chose: append "
                                                      "the remaining resolved rows,"))
         self.assertIn("If the owner chose no change, still append those rows and add", step)
         self.assertNotIn("append the resolved rows", step)
+
+    def test_skills_branch_points_to_the_switch(self):
+        nudge = self.read("code-map", "references", "search-nudge.md")
+        skills = nudge[nudge.index("**Skills branch**"):nudge.index("- Each subagent")]
+        self.assertIn("goes to the map's branch. Its switch: **Off** below.", skills)
+        self.assertIn("- **Off** (both branches): set `\"search_nudge\": false` in "
+                      "`.codemap.json`", nudge)
 
     def test_retro_names_the_review_context_column(self):
         retro = self.read("manager-retro", "SKILL.md")

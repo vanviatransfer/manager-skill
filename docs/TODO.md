@@ -3703,14 +3703,15 @@ Adopted (characters before → after):
 - code-map `SKILL.md` (7,957 → 7,972): "In the manager" read as if the yes / not this time /
   never question always comes; `code-map-check.md` asks it only with no vault. It now says
   "with no vault".
-- self-training-skills `SKILL.md` (12,447 → 12,606): Train step 7 fetches and branches from the
+- self-training-skills `SKILL.md` (12,447 → 12,597): Train step 7 fetches and branches from the
   default branch, whose newer head may already hold some resolved records rows; appending all of
-  them would duplicate rows. Step 7 now skips a resolved row whose `phase <id>` already has a
-  row other than `pending-review` on the branch (matched by phase, not by note), and the
-  no-change branch appends the same filtered rows.
+  them would duplicate rows. Step 7 now skips a resolved row whose `phase <id>`'s latest row on
+  the branch is not `pending-review` (matched by phase, not by note; the latest row, as `stats`
+  reads it, so a reused phase id with an old verdict still gets its new one), and the no-change
+  branch appends the same filtered rows.
   Order: 6 proposes and ends the turn; 7 checks the checkout, stays on a designated branch or
-  fetches and branches, skips rows for phases already resolved there, then applies the owner's
-  choices, `check` and `build`; 8 lands through a reviewed PR.
+  fetches and branches, skips rows for phases whose latest row there is resolved, then applies the
+  owner's choices, `check` and `build`; 8 lands through a reviewed PR.
 - manager-retro `SKILL.md` (9,522 → 9,532): the column is `review context per round`
   (`run-record.md`, `record_check.py`), not `review context`.
 - `search-nudge.md` (3,843 → 3,797): the block command's description is one bullet; "turns both
