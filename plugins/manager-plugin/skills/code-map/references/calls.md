@@ -116,7 +116,7 @@ those calls are not resolved. Import-based caller resolution for JavaScript and 
 built yet.
 
 **Cap.** Each section of a name shows at most 40 lines, then `… <k> more (rerun with --all)`.
-The `text:`, `not parsed:` and `coverage:` lines are never cut. `--budget` is `query` only.
+The `text:`, `not parsed:` and `coverage:` lines are never cut. `calls` takes no `--budget`.
 
 **Limits.** Name resolution is by name and import only, with no types:
 - a method called on an instance (`obj.name()`) is never confident;

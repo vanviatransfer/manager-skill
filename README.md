@@ -286,6 +286,11 @@ switch, improvement pass, then the report; the reviewer reads
 handoff trigger no longer matches a replacement's `Handoff:` field, the compaction hook's fallback
 names every working-notes line kind, and `blocked (<reason>)` joins the plan's status values.
 
+Since 0.9.62 create-vault and self-training-skills check the checkout and branch before writing
+any page or skill file, the retro's switch step stops below two dated records as its Collect step
+does, the end-of-run switch runs after the plan records step whether or not its PR landed, and
+the agents' code-map line says `explore` takes a name.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

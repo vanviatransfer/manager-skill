@@ -24,11 +24,12 @@ class AgentRulesTest(unittest.TestCase):
         for name in MAP_AGENTS:
             text = body(name)
             for needle in ("`codemap.py query <name>` finds a definition",
-                           "`explore` a file's or symbol's structure", "`calls` its callers",
+                           "or a file, `explore <name>` a symbol's source", "`calls` its callers",
                            "Before grep", "by line range",
                            "never re-read a file that has not changed since you read it (again "
                            "after a compaction)"):
                 self.assertIn(needle, text, name)
+            self.assertNotIn("`explore` a file's", text, name)  # explore takes a name
 
     def test_request_economy(self):
         """0.9.31: one wording in every agent, the implementer brief and the rules block (the

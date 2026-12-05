@@ -50,6 +50,10 @@ standing policy and wins over that rule (owner quotes stay verbatim).
 
 ## Modes
 
+Before any mode writes a page, check the checkout: a dirty tree or local commits on no remote
+ref → never discard them; stop and report. Then fetch and branch from the default branch
+(`vault/<mode>-<date>`, or the session's designated branch).
+
 1. **Create** (no vault yet). Read the project rules, README, docs, the code's layout, its entry
    points and how it is tested. Draft `index.md`, `glossary.md` and the few topic pages the code
    clearly supports; add a decision record only for a decision the repo or the owner documents.
@@ -74,17 +78,14 @@ report. The commit hooks are not part of this; they stay a separate owner choice
 
 ## Landing
 
-1. Check the checkout first: a dirty tree or local commits on no remote ref → never discard them;
-   stop and report. Then fetch, branch from the default branch (`vault/<mode>-<date>`, or the
-   session's designated branch), run the map's `build` after the pages are final (the vault index
-   holds titles and word counts) and `rules-hint`; commit by path and open a PR. Follow the
-   project's rules first.
+1. Run the map's `build` after the pages are final (the vault index holds titles and word
+   counts) and `rules-hint`; commit by path and open a PR. Follow the project's rules first.
 2. Independent review: dispatch a new `manager-plugin:reviewer` (if that type can't run here,
    `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with `[general-purpose:
-   <reason>]` in its prompt, which the plugin's hook requires). Tell it this is a manual review of
-   the vault with no brief file; it stays read-only, spawns no subagents and answers in the verdict
-   format of `${CLAUDE_SKILL_DIR}/../manager/references/reviewer-brief.md` (resolve the path first).
-   Give it the repo path, the PR number, the base and candidate SHAs and these checks:
+   <reason>]` in its prompt). Tell it this is a manual review of the vault with no brief file; it
+   stays read-only, spawns no subagents and answers in the verdict format of
+   `${CLAUDE_SKILL_DIR}/../manager/references/reviewer-brief.md` (resolve the path first). Give it
+   the repo path, the PR number, the base and candidate SHAs and these checks:
    - every fact matches the code at the candidate;
    - every source exists;
    - no plan content, status, secrets or personal data;
@@ -92,7 +93,7 @@ report. The commit hooks are not part of this; they stay a separate owner choice
      a new file's one-line title and blank line, or the blank line (or missing final newline)
      before an appended block;
    - the index lists every page, and every hand-written page ends with a `Verified` line;
-   - with a code map: `<code map> check` passes;
+   - with a map: the `code-map` skill's `check` passes;
    - validation: the project's docs checks if it has any, else `not required: docs-only diff`.
 
    Accept a verdict only for the candidate SHA. Fix and review again with a new reviewer until it

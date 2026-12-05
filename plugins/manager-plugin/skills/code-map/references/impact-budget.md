@@ -8,7 +8,8 @@ compared with the working tree, as `mentions` takes them; `--depth <n>`, default
 map parses, compact and in a fixed order:
 - `imported by`: the files that import it; `depth 2` and further: the files importing those, up
   to `--depth` levels, each file once. Import-based: local Python, JavaScript and TypeScript
-  imports only (`imports: not parsed for <language>` otherwise).
+  imports and resolved C and C++ includes (`references/cpp.md`) only (`imports: not parsed for
+  <language>` otherwise).
 - `tests`: the test files among those importers; `tests by name`: test files of its language
   named after it (`test_<name>`, `<name>_test`, ...) that don't import it.
 - `referenced: <definition>: <files>`: per top-level definition (the first 20), the other source
