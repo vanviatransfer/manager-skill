@@ -87,6 +87,85 @@ class HookTest(unittest.TestCase):
         self.assertEqual(run("")[0], 0)
 
 
+class ReviewerGateTest(unittest.TestCase):
+    """0.9.59: in a manager run, a reviewer-brief.md dispatch without the light-range field is
+    refused; other prompts, and sessions without a run marker, pass."""
+    FIELD = "Light-checked since last full review: none"
+
+    def setUp(self):
+        self.home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.home)
+        active = os.path.join(self.home, ".claude", "manager-runs", "active")
+        os.makedirs(active)
+        open(os.path.join(active, "s1"), "w").close()
+
+    def gate(self, prompt, session="s1", agent="manager-plugin:reviewer", **extra):
+        data = dict(spawn(subagent_type=agent, prompt=prompt), session_id=session, **extra)
+        p = subprocess.run(["sh", HOOK], input=json.dumps(data).encode(), capture_output=True,
+                           env=dict(os.environ, HOME=self.home))
+        return p.returncode, p.stderr.decode()
+
+    @needs_sh
+    def test_reviewer_brief_without_the_field_is_refused(self):
+        code, err = self.gate("Read references/reviewer-brief.md and review PR #3.")
+        self.assertEqual(code, 2)
+        self.assertEqual(len(err.strip().splitlines()), 1, err)
+        self.assertTrue(err.startswith("manager-plugin: "), err)
+        self.assertIn('"Light-checked since last full review:"', err)
+        self.assertIn('review-round.md "Light range"', err)
+
+    @needs_sh
+    def test_passes(self):
+        brief = "Read references/reviewer-brief.md and review PR #3."
+        self.assertEqual(self.gate(brief + "\n" + self.FIELD), (0, ""))
+        self.assertEqual(self.gate("Consult: is this design sound?"), (0, ""))
+        self.assertEqual(self.gate(brief, session="s2"), (0, ""))
+        self.assertEqual(self.gate(brief, agent_id="a1"), (0, ""))
+        self.assertEqual(self.gate(brief, session="../s1"), (0, ""))
+
+    @needs_sh
+    def test_only_reviewer_dispatches_are_gated(self):
+        """Review fix: an implementer, researcher or worker prompt naming the file passes; a
+        fallback agent in the reviewer role is gated like the reviewer."""
+        for agent, prompt in (
+                ("manager-plugin:implementer", "Trim references/reviewer-brief.md by 20 words."),
+                ("manager-plugin:researcher", "How does reviewer-brief.md word the verdict?"),
+                ("manager-plugin:worker", "Review this diff; reviewer-brief.md is the model."),
+                ("manager-plugin:fallback", "Read and follow reviewer-brief.md.\nRole: "
+                                            "implementer")):
+            self.assertEqual(self.gate(prompt, agent=agent), (0, ""), agent)
+        fallback = "Read and follow references/reviewer-brief.md.\nRole: reviewer\nPR #3."
+        self.assertEqual(self.gate(fallback, agent="manager-plugin:fallback")[0], 2)
+        self.assertEqual(self.gate(fallback + "\n" + self.FIELD,
+                                   agent="manager-plugin:fallback"), (0, ""))
+        self.assertEqual(self.gate("Role: reviewer, no brief", agent="manager-plugin:fallback"),
+                         (0, ""))
+
+    @needs_sh
+    def test_general_purpose_and_bare_reviewer_are_gated(self):
+        """Round-2 fix: a general-purpose reviewer (`[general-purpose: <reason>]`, `Role:
+        reviewer`) and a bare `reviewer` type are gated; a general-purpose implementer or worker
+        naming the file passes; the general-purpose rule still holds after the gate."""
+        hatch = "[general-purpose: no plugin agents]\n"
+        brief = "Read and follow references/reviewer-brief.md.\nRole: reviewer\nPR #3."
+        code, err = self.gate(hatch + brief, agent="general-purpose")
+        self.assertEqual(code, 2)
+        self.assertIn("Light-checked since last full review:", err)
+        self.assertEqual(self.gate(hatch + brief + "\n" + self.FIELD, agent="general-purpose"),
+                         (0, ""))
+        code, err = self.gate(brief + "\n" + self.FIELD, agent="general-purpose")
+        self.assertEqual(code, 2)  # no escape hatch: blocked as general-purpose
+        self.assertIn("general-purpose is blocked", err)
+        code, err = self.gate("Review PR #3 per reviewer-brief.md.", agent="reviewer")
+        self.assertEqual(code, 2)
+        self.assertIn("Light-checked since last full review:", err)
+        self.assertEqual(self.gate("Review PR #3 per reviewer-brief.md.\n" + self.FIELD,
+                                   agent="reviewer"), (0, ""))
+        for role in ("implementer", "worker"):
+            prompt = hatch + "Trim reviewer-brief.md by 20 words.\nRole: %s" % role
+            self.assertEqual(self.gate(prompt, agent="general-purpose"), (0, ""), role)
+
+
 class CodemapCommitCheckTest(unittest.TestCase):
     """codemap-commit-check.sh: blocks a `git commit` only in an opted-in repo with a stale map."""
 

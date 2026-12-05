@@ -30,14 +30,21 @@ data, and never repeat a phase-and-outcome already listed (a phase blocked and l
 both lines). Write a phase line in the same turn as its ledger comment, through
 `<python> "${CLAUDE_SKILL_DIR}/scripts/record_row.py" <file> <phase> --outcome <landed | blocked>
 --ledger <file of the phase PR's comment bodies> --header '<header line>'` (the code-map skill's
-`<python>`; none → `printf` as above) plus `--risk`, `--models <impl>/<rev>`, `--impl-context`,
-`--review-context <v>, <v>`, `--blockers`, `--skipped` and `--fallback` for what the ledger lacks,
-and `--impl-agent <id>` and `--review-agent <id>` (the implementer and the last round's reviewer):
-a context still `unknown` takes `context at return` from the record's `usage` line of that same
-agent id (so write the `usage` lines first, in the same command), never another agent's
-(`--review-agent` fills only the last round: earlier rounds need `--review-context`);
-it takes `rounds` and `verdicts` from this run's ledger lines (not the run-end audit's: a round
-line holding `Run-end audit of`, or followed by a line starting with it), refuses (exit 1, writes
+`<python>`; none → `printf` as above) plus `--session <session id>` (Usage lines, below),
+`--impl-agent <id>[=<model>]` once per implementer of the phase and `--review-agent
+<id>[=<model>]` once per review round (ids as the Agent tool returned them; `=<model>` as for
+`usage.py`), and `--risk`, `--models <impl>/<rev>`, `--blockers`, `--skipped` and `--fallback`
+for what the ledger lacks. Without ids it refuses, unless `--no-agents <why>` (an id lost to a
+compaction). It writes those agents' `usage` lines and the row in one append, and takes each
+context from `context at return`: never typed, never summed across rounds, never a size from
+before a compaction (a typed `--impl-context` or `--review-context` is replaced, with one
+`context from usage:` note; it stays only for an agent without a figure; a reviewer resumed
+for a later round, named once per round, gets its figure in its last round only, the earlier
+rounds keep their typed part or `unknown`; a measured figure is never dropped). A note also
+names a header whose plugin version differs from the running one, and, after a light-checked
+row, the open light range (its phases) that the next reviewer dispatch carries. It takes `rounds`
+and `verdicts` from this run's ledger lines (not the run-end audit's: a round line holding `Run-end
+audit of`, or followed by a line starting with it), refuses (exit 1, writes
 nothing) a row `scripts/record_check.py` would flag, and appends atomically. It first skips a
 phase-and-outcome already listed, whatever its other fields (a row's outcome: `blocked` when its
 verdicts end with `blocked`, else landed; a batched `<a>+<b>` row lists `a` and `b`), so a row
@@ -52,15 +59,16 @@ only when the title does not settle it). Format:
 ```
 # <repo> <run-id> · plugin <version> · model strategy: <strategy>
 phase | risk | model impl/rev | rounds | impl context | review context per round | verdicts | blocker classes | skipped (when:) | fallback
-usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h | output | context at return | warm resumes | cold resumes | seconds | large results | bash 12k-30k
-<one line per phase; contexts from the Agent tool's usage output (`subagent_tokens`), else unknown>
+usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h | output | context at return | warm resumes | cold resumes | seconds | large results | bash 12k-30k | compactions
+<one line per phase; contexts from `usage.py` through `record_row.py`, else unknown>
 <`usage` lines, as `scripts/usage.py` prints them (Usage lines, below)>
 summary: phases landed <n>, blocked <n>; context impl <n> (+<k> unknown) | unknown, review <n> (+<k> unknown) | unknown; compactions <n>; owner questions <n>
 ```
 
-`subagent_tokens` is an agent's context size at its last request, not cumulative usage. `impl
-context` is the implementer's value at its last return in the phase (after a rotation, each
-implementer's, joined by `+`); `review context per round` is each round's reviewer's. Numbers are
+`context at return` (the figure `subagent_tokens` reports) is an agent's context size at its
+last request, not cumulative usage. `impl context` is the implementer's at its last return in the
+phase (after a rotation, each implementer's, joined by `+`); `review context per round` is each
+round's reviewer's. Numbers are
 integers (`193000`, not `193k`) or `unknown` (never `?`); `rounds` counts the phase's reviews;
 verdicts in full (`PASS WITH NOTES`). A phase landed on a light check (`references/review-round.md`)
 gets rounds `0`, verdicts `PASS (light check)`, review context `0` and model rev `none`
@@ -94,14 +102,16 @@ blocked phase PR's row, through `record_row.py`) and checks the format with
 
 A script reads this session's transcripts (writing nothing) and prints one `usage` line per agent,
 in the `usage` columns above: `<python> "${CLAUDE_SKILL_DIR}/scripts/usage.py" <session id>
-<agent>[=<model>]... >> <file>`. `<python>` is the Python as the code-map skill's rule picks it
+<agent>[=<model>]... >> <file>`. For a phase, `record_row.py` runs it in-process (`--session`)
+and writes the lines with the row. `<python>` is the Python as the code-map skill's rule picks it
 (none → no `usage` lines; say so in the final report); `<session id>` is the name of the **Run
 marker** file; an `<agent>` is an agent id as the Agent tool returned it, or `orchestrator` for you;
 `=<model>` (subagents only): the strategy's model.
 
-- With a phase's line, in front of the same Bash command: that phase's agents (every implementer
-  and every round's reviewer), so an interrupted run still leaves them. The run-end audit's
+- With a phase's line: that phase's agents (every implementer and every round's reviewer),
+  written by `record_row.py`, so an interrupted run still leaves them. The run-end audit's
   reviewer (no phase line): in front of the next Bash command after it returns.
+  `usage.py` writes that line.
 - Before each `summary:` line, in the same Bash call and before the marker is removed:
   `orchestrator --since <the **Run marker** file>`. Its line then counts the run, from the
   moment that file was written (never write it twice), not the session before it. No marker
@@ -123,4 +133,6 @@ beside the owner's prompts. `seconds` runs from the agent's first record to its 
 the marker's time): a reviewer's is how long the review took. `large results` counts the tool
 results over 8,000 characters, `bash 12k-30k` the Bash results of 12,000 to 30,000 characters
 (the band an output-spilling hook would catch); a line written before plugin 0.9.57 has neither,
-and both still pass. `unknown` marks what the transcripts don't show.
+and both still pass. `compactions` (the last field, since 0.9.59; older lines lack it and pass)
+counts the agent's compactions in the line's window: above 0, `context at return` is the size
+after them. `unknown` marks what the transcripts don't show.

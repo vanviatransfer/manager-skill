@@ -3486,3 +3486,38 @@ Adopted:
 
 Deferred: the spill hook and keep-warm decisions (### 73), until the owner pastes the 0.9.58
 breakdowns.
+
+### 76. Usage lines written by record_row, light-range checks, compactions column (plugin 0.9.59)
+
+Why: one run's delta retro reported "rotation skipped" although the implementer had been
+rotated: the run record's typed `context at return` summed contexts across rounds and kept a
+size from before a compaction, and the dispatch rules still told the manager to note the
+context and time at each return. The same run closed with light-checked rows that no run-end
+audit covered, and a reviewer dispatch went out without the light-range field.
+
+Adopted:
+- `record_row.py --session SID` writes the phase's `usage` lines (from `usage.py`) and the row
+  in one write; the contexts come from those lines (a typed value is replaced and the stderr
+  note says so). `--impl-agent` / `--review-agent` (one per implementer and per round, the
+  last rounds) are required unless `--no-agents <reason>`. Notes on standard error: a record
+  header's plugin version older than the running one, a missing transcript, and an open light
+  range after a light row.
+- `record_check.py`: `open-light-range` for trailing `PASS (light check)` rows not named by a
+  ledger `Run-end audit of <base>..<end> (PRs ...; phases ...)` line of the run whose
+  validation ran; `--open-range <base>..<end>` accepts a range the owner closed otherwise.
+  `final-report.md`: record_check runs before the report and a finding blocks it.
+- `prefer-plugin-agents.sh`: in a manager run (session marker), a reviewer dispatch
+  (`manager-plugin:reviewer`, or `manager-plugin:fallback` with `Role: reviewer`) naming
+  `reviewer-brief.md` without `Light-checked since last full review:` is refused; other agents
+  naming the file, and other prompts, pass.
+- `usage` lines end with `compactions` (17 fields; 16 and 14 still valid).
+- `dispatch.md` Rotation: the resume nudge reads context and time from the transcript; the run
+  record is not the rotation measure.
+- `usage.py` minors from the 0.9.58 review: a manager run's skill load counts only as an
+  `isMeta` record without an `origin.kind`, the `/manager` command not from a peer; a Read
+  without a limit spans the tool's 2,000-line default; the compaction crossing lookup bisects.
+- Review fixes: a reviewer named for several rounds (resumed) fills only its last round's
+  context, earlier rounds keep the typed value or `unknown`; `--open-range` also covers an audit
+  whose validation stayed not run or that ended no review twice; a light range closes only at a
+  phase row with a full review verdict (validation run), never at a `PASS (clean integration)`
+  landing, whose review predates the light rows.

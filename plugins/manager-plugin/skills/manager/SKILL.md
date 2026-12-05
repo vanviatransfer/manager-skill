@@ -228,7 +228,7 @@ only. At a round boundary: **Rotation**.
 ### 5. Close the phase
 The implementer's PR marks the phase done in the plan (parallel phases: the
 wave's plan-only PR); the merge records it. With a designated branch, reconcile it for the next
-phase (`references/github-backends.md`, "Designated branch"). Run-record row: `record_row.py`
+phase (`references/github-backends.md`, "Designated branch"). Row: `record_row.py`, agent ids
 (**Run record**). Then schedule the next ready phase.
 
 **Recurring blocker class.** Reviewers report the same class of defect in two phases of a run →

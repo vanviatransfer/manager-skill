@@ -3,16 +3,19 @@ accepts; idempotent, refuses a bad row, safe under concurrent calls.
 python3 -m unittest discover -s <this folder>"""
 import contextlib
 import io
+import json
 import os
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 import record_check
 import record_row
 
 HEADER = "# shop R2026-01-01-0900 · plugin 0.9.54 · model strategy: balanced"
 L = "review-ledger R2026-01-01-0900 "
+SID = "5e55a1d0-0000-4000-8000-000000000001"
 CLOSE = ["usage | orchestrator | main | sonnet | 1 | 1 | 1 | 1 | 0 | 1 | 1 | 0 | 0 | 1",
          "summary: phases landed 1, blocked 0; context impl unknown, review unknown; "
          "compactions 0; owner questions 0"]
@@ -25,7 +28,11 @@ class RecordRowTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.record = os.path.join(self.tmp.name, "run.md")
 
-    def run_row(self, *argv):
+    def run_row(self, *argv, bare=False):
+        """`bare`: as given; else `--no-agents` is added when no agent option is."""
+        named = ("--impl-agent", "--review-agent", "--no-agents")
+        if not bare and not any(arg in named for arg in argv):
+            argv += ("--no-agents", "a fixture")
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = record_row.main([self.record] + list(argv))
@@ -57,35 +64,55 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual(self.lines(), [HEADER] + list(record_check.COLUMNS) + [row])
         self.clean()
 
-    def test_unknown_context_from_the_same_agents_usage_line(self):
+    def test_context_from_the_same_agents_usage_line(self):
+        """Without --session, the record's own `usage` lines give the figures (0.9.58); since
+        0.9.59 they replace a typed context."""
         usage = "usage | %s | %s | m | 3 | 1 | 1 | 1 | 0 | 1 | %s | 0 | 0 | 9 | 0 | 0"
         with open(self.record, "w", encoding="utf-8") as fh:
             fh.write("\n".join([HEADER] + list(record_check.COLUMNS) + [
                 usage % ("a1", "implementer", "150000"), usage % ("r1", "reviewer", "90000"),
                 usage % ("a2", "implementer", "unknown"),
-                usage % ("r2", "reviewer", "70000")]) + "\n")
+                usage % ("r2", "reviewer", "70000") + " | 2"]) + "\n")
         one = "--line", L + "round 1: PASS at 0123abc; blockers: none"
-        code, out, _ = self.run_row("1", "--outcome", "landed", *one, "--impl-agent", "a1",
-                                    "--review-agent", "r1")
+        code, out, err = self.run_row("1", "--outcome", "landed", *one, "--impl-agent", "a1",
+                                      "--review-agent", "r1")
         self.assertEqual((code, out.split(" | ")[4:6]), (0, ["150000", "90000"]))
-        # a mismatched id (or one whose line has no number) stays unknown; a given value stays
-        code, out, _ = self.run_row("2", "--outcome", "landed", *one, "--impl-agent", "zz",
-                                    "--review-agent", "a1x")
+        self.assertIn("context from usage: impl 150000; review 90000", err)
+        # an id without a line (or a line without a number): unknown, or the typed value
+        code, out, err = self.run_row("2", "--outcome", "landed", *one, "--impl-agent", "zz",
+                                      "--review-agent", "a1x")
         self.assertEqual((code, out.split(" | ")[4:6]), (0, ["unknown", "unknown"]))
+        self.assertNotIn("context from usage", err)
         code, out, _ = self.run_row("3", "--outcome", "landed", *one, "--impl-agent", "a2",
                                     "--impl-context", "5", "--review-agent", "r2",
                                     "--review-context", "6")
-        self.assertEqual(out.split(" | ")[4:6], ["5", "6"])
-        code, out, _ = self.run_row("4", "--outcome", "landed", *one, "--impl-agent", "a2")
-        self.assertEqual(out.split(" | ")[4], "unknown")
-        # two rounds: only a given last `unknown` is filled, never a missing list
+        self.assertEqual(out.split(" | ")[4:6], ["5", "70000"])  # typed 6 replaced
+        # two rounds, one reviewer named: the last round; the first from the typed list
         two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
                "--line", L + "round 2: PASS at 0456def; blockers: none")
-        code, out, _ = self.run_row("5", "--outcome", "landed", *two, "--review-agent", "r2")
-        self.assertEqual(out.split(" | ")[5], "unknown")
-        code, out, _ = self.run_row("6", "--outcome", "landed", *two, "--review-agent", "r2",
-                                    "--review-context", "80000, unknown")
+        code, out, _ = self.run_row("5", "--outcome", "landed", *two, "--impl-agent", "a1",
+                                    "--review-agent", "r2")
+        self.assertEqual(out.split(" | ")[5], "unknown, 70000")
+        code, out, _ = self.run_row("6", "--outcome", "landed", *two, "--impl-agent", "a1",
+                                    "--review-agent", "r2", "--review-context", "80000, 1")
         self.assertEqual(out.split(" | ")[5], "80000, 70000")
+        code, out, _ = self.run_row("7", "--outcome", "landed", *two, "--impl-agent", "a1",
+                                    "--impl-agent", "a2", "--impl-context", "262000+343000",
+                                    "--review-agent", "r1", "--review-agent", "r2")
+        self.assertEqual(out.split(" | ")[4:6], ["150000+343000", "90000, 70000"])
+        code, out, _ = self.run_row("8", "--outcome", "landed", *two, "--impl-agent", "a1",
+                                    "--impl-agent", "a2", "--impl-context", "262000",
+                                    "--review-agent", "r1", "--review-agent", "r2")
+        # can't be aligned: the measured figure is kept, the other part unknown
+        self.assertEqual(out.split(" | ")[4], "150000+unknown")
+        code, out, _ = self.run_row("8b", "--outcome", "landed", *two, "--impl-agent", "a2",
+                                    "--impl-agent", "zz", "--impl-context", "262000",
+                                    "--review-agent", "r1", "--review-agent", "r2")
+        self.assertEqual(out.split(" | ")[4], "262000")  # nothing measured: stays as typed
+        code, _, err = self.run_row("9", "--outcome", "landed", *one, "--impl-agent", "a1",
+                                    "--review-agent", "r1", "--review-agent", "r2")
+        self.assertEqual(code, 1)
+        self.assertIn("2 --review-agent for 1 review round", err)
         self.clean()
 
     def test_light_check_and_plan_only_rows(self):
@@ -276,8 +303,9 @@ class RecordRowTest(unittest.TestCase):
 
         def one(phase):
             codes.append(record_row.main([self.record, phase, "--outcome", "landed", "--line",
-                                          L + "round 1: PASS at 0123abc; blockers: none"]))
-        with contextlib.redirect_stdout(io.StringIO()):
+                                          L + "round 1: PASS at 0123abc; blockers: none",
+                                          "--no-agents", "a fixture"]))
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             threads = [threading.Thread(target=one, args=(str(n % 10 + 1),)) for n in range(40)]
             for thread in threads:
                 thread.start()
@@ -286,6 +314,180 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual(codes, [0] * 40)
         phases = sorted(int(line.split(" | ")[0]) for line in self.lines()[3:])
         self.assertEqual(phases, list(range(11)))
+
+    def transcripts(self):
+        """A session with two implementers (one compacted 3 times) and a reviewer."""
+        config = os.path.join(self.tmp.name, "config")
+        sub = os.path.join(config, "projects", "-p", SID, "subagents")
+        os.makedirs(sub)
+
+        def ask(at, key, prompt):
+            return {"type": "assistant", "timestamp": "2026-01-01T09:%02d:00.000Z" % at,
+                    "message": {"id": key, "model": "model-a", "usage": {
+                        "input_tokens": 0, "cache_read_input_tokens": prompt,
+                        "cache_creation_input_tokens": 0, "output_tokens": 100}}}
+
+        def boundary(at):
+            return {"type": "system", "subtype": "compact_boundary",
+                    "timestamp": "2026-01-01T09:%02d:30.000Z" % at}
+        files = {os.path.join(sub, "agent-i1.jsonl"): [
+                     ask(1, "m1", 250000), boundary(1), ask(2, "m2", 90000), boundary(2),
+                     ask(3, "m3", 70000), boundary(3), ask(4, "m4", 60000)],
+                 os.path.join(sub, "agent-i2.jsonl"): [ask(5, "m5", 40000)],
+                 os.path.join(sub, "agent-v1.jsonl"): [ask(6, "m6", 30000)],
+                 os.path.join(config, "projects", "-p", SID + ".jsonl"): [ask(0, "o1", 9)]}
+        for path, records in files.items():
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("".join(json.dumps(record) + "\n" for record in records))
+        patch = mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": config})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_agent_ids_are_required(self):
+        """0.9.59: no ids and no --no-agents: refused, the record unchanged."""
+        with open(self.record, "w", encoding="utf-8") as fh:
+            fh.write("\n".join([HEADER] + list(record_check.COLUMNS)) + "\n")
+        before = self.lines()
+        one = ("--line", L + "round 1: PASS at 0123abc; blockers: none")
+        for extra in ((), ("--impl-agent", "i1"), ("--review-agent", "v1"),
+                      ("--no-agents", " ")):
+            code, _, err = self.run_row("1", "--outcome", "landed", *(one + extra), bare=True)
+            self.assertEqual(code, 1, extra)
+            self.assertIn("refused", err)
+            self.assertEqual(self.lines(), before)
+        light = ("--line", L + "round 1: PASS (light check) at 0123abc; blockers: none")
+        code, _, err = self.run_row("2", "--outcome", "landed", *light, "--impl-agent", "i1",
+                                    "--review-agent", "v1", bare=True)
+        self.assertEqual((code, self.lines()), (1, before))
+        code, _, _ = self.run_row("2", "--outcome", "landed", *light, "--impl-agent", "i1",
+                                  bare=True)  # a light row has no reviewer
+        self.assertEqual(code, 0)
+        code, _, _ = self.run_row("1", "--outcome", "landed", *one, "--no-agents", "compacted",
+                                  bare=True)
+        self.assertEqual(code, 0)
+
+    def test_session_writes_usage_lines_and_row_in_one_write(self):
+        self.transcripts()
+        writes = []
+        real = os.write
+
+        def counted(fd, data):
+            writes.append(data)
+            return real(fd, data)
+        two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
+               "--line", L + "round 2: PASS at 0456def; blockers: none")
+        with mock.patch.object(record_row.os, "write", counted):
+            code, out, err = self.run_row(
+                "3", "--outcome", "landed", "--header", HEADER, *two, "--session", SID,
+                "--impl-agent", "i1=model-a", "--impl-agent", "i2", "--review-agent", "v1",
+                "--review-agent", "v1", "--impl-context", "262000+343000", bare=True)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(writes), 1)
+        lines = self.lines()
+        self.assertEqual([line.split(" | ")[1] for line in lines[3:6]], ["i1", "i2", "v1"])
+        self.assertEqual([line.split(" | ")[10] for line in lines[3:6]],
+                         ["60100", "40100", "30100"])
+        self.assertEqual([line.split(" | ")[-1] for line in lines[3:6]], ["3", "0", "0"])
+        self.assertEqual(lines[6].split(" | ")[4:6], ["60100+40100", "unknown, 30100"])
+        self.assertIn("context from usage: impl 60100+40100 (typed 262000+343000 replaced); "
+                      "review unknown, 30100", err)
+        self.assertEqual(err.count("context from usage:"), 1)
+        self.assertNotIn("open light range", err)
+        self.clean()
+        # a run-close reconcile writes nothing more
+        code, out, _ = self.run_row("3", "--outcome", "landed", *two, "--session", SID,
+                                    "--impl-agent", "i1", bare=True)
+        self.assertTrue(out.startswith("already recorded: 3 | "))
+        self.assertEqual(self.lines(), lines)
+        # an id with no transcript: its line is unknown, and a note says so
+        code, out, err = self.run_row("4", "--outcome", "landed", *two, "--session", SID,
+                                      "--impl-agent", "zz", "--review-agent", "v1", bare=True)
+        self.assertEqual(code, 0, err)
+        self.assertIn("no transcript of agent zz", err)
+        self.assertEqual(out.split(" | ")[4], "unknown")
+        code, _, err = self.run_row("5", "--outcome", "landed", *two, "--session", "../x",
+                                    "--impl-agent", "i1", "--review-agent", "v1", bare=True)
+        self.assertEqual(code, 1)
+
+    def test_a_resumed_reviewer_fills_only_its_last_round(self):
+        """Review fix: `--review-agent v1` twice (resumed for round 2): its usage line holds
+        round 2's size, so round 1 keeps its typed value (or `unknown`), never round 2's."""
+        self.transcripts()
+        two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
+               "--line", L + "round 2: PASS at 0456def; blockers: none")
+        for typed, want in (("30000, 55100", "30000, 30100"), (None, "unknown, 30100")):
+            if os.path.exists(self.record):
+                os.remove(self.record)
+            extra = ("--review-context", typed) if typed else ()
+            code, _, err = self.run_row(
+                "3", "--outcome", "landed", "--header", HEADER, *two, "--session", SID,
+                "--impl-agent", "i1", "--review-agent", "v1", "--review-agent", "v1", *extra,
+                bare=True)
+            self.assertEqual(code, 0, err)
+            self.assertEqual(self.lines()[-1].split(" | ")[5], want, typed)
+
+    def test_a_repeated_id_with_one_typed_part_keeps_the_figure(self):
+        """Round-2 fix: a repeated id and a typed field of one part: the measured figure is
+        written at the id's last place, earlier places `unknown`; the note says what was
+        written, never the typed figure as if measured."""
+        self.transcripts()
+        two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
+               "--line", L + "round 2: PASS at 0456def; blockers: none")
+        for extra, field, want, said in (
+                (("--impl-agent", "i1", "--impl-agent", "i1", "--impl-context", "300000",
+                  "--review-agent", "v1"), 4, "unknown+60100",
+                 "impl unknown+60100 (typed 300000 replaced)"),
+                (("--impl-agent", "i2", "--review-agent", "v1", "--review-agent", "v1",
+                  "--review-context", "250000"), 5, "unknown, 30100",
+                 "review unknown, 30100 (typed 250000 replaced)")):
+            if os.path.exists(self.record):
+                os.remove(self.record)
+            code, _, err = self.run_row("3", "--outcome", "landed", "--header", HEADER, *two,
+                                        "--session", SID, *extra, bare=True)
+            self.assertEqual(code, 0, err)
+            self.assertEqual(self.lines()[-1].split(" | ")[field], want)
+            self.assertIn(said, err)
+            self.assertNotIn("300000;", err)
+            self.assertNotIn("review 250000", err)
+
+    def test_plugin_version_note(self):
+        with open(record_row.PLUGIN_JSON, encoding="utf-8") as fh:
+            running = json.load(fh)["version"]
+        one = ("--line", L + "round 1: PASS at 0123abc; blockers: none")
+        _, _, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *one)
+        self.assertIn("header says plugin 0.9.54; this record_row.py is plugin " + running, err)
+        os.remove(self.record)
+        same = HEADER.replace("0.9.54", running)
+        _, _, err = self.run_row("1", "--outcome", "landed", "--header", same, *one)
+        self.assertNotIn("header says plugin", err)
+
+    def test_light_row_prints_the_open_range(self):
+        light = ("--line", L + "round 1: PASS (light check) at 0123abc; blockers: none")
+        full = ("--line", L + "round 1: PASS at 0123abc; blockers: none")
+        note = "open light range: phases %s; the next reviewer dispatch carries " \
+               "Light-checked since last full review:"
+        _, _, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *light)
+        self.assertIn(note % "1", err)
+        _, _, err = self.run_row("2+3", "--outcome", "landed", *light)
+        self.assertIn(note % "1, 2, 3", err)
+        _, _, err = self.run_row("4", "--outcome", "landed", *full)
+        self.assertNotIn("open light range", err)
+        _, _, err = self.run_row("5", "--outcome", "landed", *light)
+        self.assertIn(note % "5", err)
+        _, _, err = self.run_row("5", "--outcome", "landed", *light)  # already recorded
+        self.assertNotIn("open light range", err)
+
+    def test_audit_line_with_phases_is_still_left_out(self):
+        path = os.path.join(self.tmp.name, "pr.txt")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("%sround 1: PASS (light check) at 0123abc; blockers: none\n\n"
+                     "%sround 2: PASS at 0fedcba; blockers: none\n\n"
+                     "Run-end audit of 0001111..0fedcba (PRs #8, #9; phases 8, 9); lands "
+                     "nothing.\n" % (L, L))
+        code, out, err = self.run_row("9", "--outcome", "landed", "--ledger", path, "--header",
+                                      HEADER)
+        self.assertEqual(code, 0, err)
+        self.assertIn("| 0 | unknown | 0 | PASS (light check) |", out)
 
     def test_rules_text(self):
         here = os.path.dirname(os.path.abspath(__file__))

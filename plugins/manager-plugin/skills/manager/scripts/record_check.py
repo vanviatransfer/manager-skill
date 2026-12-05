@@ -2,7 +2,7 @@
 """record_check: flags where a run record breaks the format `references/run-record.md` sets.
 
 Usage:
-  record_check.py RECORD [--usage FILE] [--ledger FILE] [--no-marker]
+  record_check.py RECORD [--usage FILE] [--ledger FILE] [--no-marker] [--open-range BASE..END]
 
 Reads the files, writes nothing and never edits the record: it checks only the rules that file
 already states, at run close (`references/final-report.md`), and invents none. One line per
@@ -12,10 +12,11 @@ record prints nothing and exits 0; a file that can't be read exits 2 with a mess
 The rules, by name:
 - free-text: a line that is none of the header (`# <repo> <run-id> · plugin <version> · model
   strategy: <strategy>`), the two column lines, a phase line (10 fields between ` | `), a `usage`
-  line (16 fields, as `usage.py` prints them; 14, without `large results` and `bash 12k-30k`, as
-  before plugin 0.9.57) or a `summary:` line. Blank lines are not counted.
+  line (17 fields, as `usage.py` prints them; 16, without `compactions`, as before plugin
+  0.9.59; 14, without `large results` and `bash 12k-30k` either, as before 0.9.57; one record
+  may mix them) or a `summary:` line. Blank lines are not counted.
 - header, columns: the header missing from the first line; a column line missing (the `usage`
-  one in either form).
+  one in any of its three forms).
 - integer: a number field that is not an integer or `unknown` (`193k`, `~150000`, `?`, `1.5`):
   a phase line's `impl context` (parts joined by `+`) and `review context per round` (one
   value per round; parts split at `+`, `,`, `/`, `;` or spaces); an empty part (`150000 +`,
@@ -45,6 +46,18 @@ The rules, by name:
   was not run adds ` (validation not run)` to its PASS, PASS WITH NOTES or CHANGES REQUIRED. A
   ledger comment whose first words are something else (`Round 2: review-ledger ...`) is not seen:
   the check finds drifted ledger lines, not every comment that should be one.
+- open-light-range (since plugin 0.9.59): the record ends with landed `PASS (light check)` phase
+  lines (no phase line after them with a full review: a PASS, PASS WITH NOTES or CHANGES
+  REQUIRED verdict without `(validation not run)`, and not a `PASS (clean integration)` landing:
+  its row can't tell whether its review ran before or after them, and that review did not land
+  its own PR, so `references/establish-state.md` keeps the range open; the run-end audit or
+  `--open-range` covers it) and the `--ledger` file holds
+  no run-end audit line of this run that names each of their phases (`Run-end audit of
+  <base>..<end> (PRs #a, #b; phases a, b); lands nothing.`, a batched `<a>+<b>` line's every
+  part) after a round line whose verdict is not `(validation not run)`. Without `--ledger` no
+  audit is seen. `--open-range <base>..<end>`: the range stays open (the owner ended the run,
+  the audit's validation stayed not run, or it ended no review twice;
+  `references/final-report.md` names it in the final report): no finding.
 Every pattern is anchored or starts only where a run of digits starts, so a long line (pasted
 comments) costs time linear in its length.
 """
@@ -57,8 +70,14 @@ COLUMNS = (
     "verdicts | blocker classes | skipped (when:) | fallback",
     "usage | agent | role | model | requests | input | cache read | cache write 5m | "
     "cache write 1h | output | context at return | warm resumes | cold resumes | seconds | "
-    "large results | bash 12k-30k")
-OLD_USAGE = COLUMNS[1].rsplit(" | ", 2)[0]  # a record started before plugin 0.9.57
+    "large results | bash 12k-30k | compactions")
+USAGE_COLUMNS = (  # the `usage` column lines a record may hold: now, before 0.9.59, before 0.9.57
+    COLUMNS[1],
+    "usage | agent | role | model | requests | input | cache read | cache write 5m | "
+    "cache write 1h | output | context at return | warm resumes | cold resumes | seconds | "
+    "large results | bash 12k-30k",
+    "usage | agent | role | model | requests | input | cache read | cache write 5m | "
+    "cache write 1h | output | context at return | warm resumes | cold resumes | seconds")
 HEADER = re.compile(r"# \S+ \S+ · plugin \S+ · model strategy: .+$")
 NUMBER = re.compile(r"(?:\d+|unknown)$")
 TAG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -73,7 +92,12 @@ LEDGER = re.compile(r"review-ledger \S+ (?:round \d+: (?:(?:(?:PASS|PASS WITH NO
                     r"REQUIRED)(?: \(validation not run\))?|INTEGRATE|PASS \(light check\)) at "
                     r"[0-9a-f]{7,40}|PASS \(clean integration\) at [0-9a-f]{7,40}; reviewed "
                     r"[0-9a-f]{7,40}); blockers: \S.*?(?:; same)?|blocked: \S.*)$")
-PHASE_FIELDS, USAGE_FIELDS = 10, (16, 14)
+PHASE_FIELDS, USAGE_FIELDS = 10, (17, 16, 14)
+LIGHT = "PASS (light check)"
+CLEAN = "PASS (clean integration)"
+REVIEWED = ("PASS", "PASS WITH NOTES", "CHANGES REQUIRED")  # a full review's verdicts
+AUDIT_LINE = re.compile(r"[\s>*_`#]*Run-end audit of \S+ \(PRs [^;)]*(?:; phases ([^)]*))?\)")
+RANGE = re.compile(r"\S+\.\.\S+$")
 
 
 def fields(line):
@@ -92,11 +116,12 @@ def check_record(lines, no_marker=False):
     found, summaries, phases, agents = [], [], [], set()
     if not lines or not HEADER.match(lines[0]):
         found.append((1, "header", lines[0] if lines else ""))
-    for column in COLUMNS:
-        if column not in lines and (column != COLUMNS[1] or OLD_USAGE not in lines):
-            found.append((1, "columns", "missing: " + column.split(" | ")[0] + " | ..."))
+    if COLUMNS[0] not in lines:
+        found.append((1, "columns", "missing: phase | ..."))
+    if not any(column in lines for column in USAGE_COLUMNS):
+        found.append((1, "columns", "missing: usage | ..."))
     for number, line in enumerate(lines, 1):
-        if not line.strip() or line in COLUMNS + (OLD_USAGE,) \
+        if not line.strip() or line in COLUMNS + USAGE_COLUMNS \
                 or (number == 1 and HEADER.match(line)):
             continue
         parts = fields(line)
@@ -137,11 +162,68 @@ def check_usage(lines, agents):
     found = []
     for number, line in enumerate(lines, 1):
         parts = fields(line)
-        if parts in (fields(COLUMNS[1]), fields(OLD_USAGE)):
+        if parts in [fields(column) for column in USAGE_COLUMNS]:
             continue
         if parts[0] == "usage" and len(parts) in USAGE_FIELDS and parts[1] not in agents:
             found.append((number, "missing-agent", line))
     return found
+
+
+def phase_lines(lines):
+    """[(line number, fields)] of a record's phase lines."""
+    found = []
+    for number, line in enumerate(lines, 1):
+        parts = fields(line)
+        if len(parts) == PHASE_FIELDS and parts[0] not in ("usage", "summary:") \
+                and line not in COLUMNS and not (number == 1 and HEADER.match(line)):
+            found.append((number, parts))
+    return found
+
+
+def light_tail(lines):
+    """[(line number, fields)] of the landed `PASS (light check)` phase lines at the record's
+    end: after the last phase line with a full review (a `REVIEWED` verdict whose validation
+    ran) that is not a clean-integration landing (its review predates the light rows)."""
+    tail = []
+    for number, parts in phase_lines(lines):
+        verdicts = [verdict.strip() for verdict in parts[6].split(",")]
+        if verdicts[-1] == LIGHT:
+            tail.append((number, parts))
+        elif verdicts[-1] != CLEAN and any(verdict in REVIEWED for verdict in verdicts):
+            tail = []
+    return tail
+
+
+def audited(ledger, run_id):
+    """The phase ids that this run's run-end audit lines in `ledger` name, from audits whose
+    round line (the same line, or the last ledger line before it) is not `(validation not
+    run)`."""
+    named, round_line = set(), ""
+    for line in ledger:
+        if LEDGER_START.match(line):
+            round_line = line
+        found = AUDIT_LINE.search(line) if "Run-end audit of " in line else None
+        if not found or found.group(1) is None:
+            continue
+        own = re.search(r"review-ledger (\S+) round \d+: ", round_line)
+        if not own or own.group(1) != run_id or "(validation not run)" in round_line:
+            continue
+        named.update(part.strip() for part in found.group(1).split(","))
+    return named
+
+
+def check_light(lines, ledger, open_range=None):
+    """[(line number, rule, text)]: an open light range at the record's end that no run-end
+    audit of the ledger names (`open-light-range`); none with `open_range`."""
+    tail = light_tail(lines)
+    if not tail or open_range:
+        return []
+    run_id = lines[0].split()[2] if lines and HEADER.match(lines[0]) else None
+    named = audited(ledger or [], run_id)
+    phases = [part for _, parts in tail for part in parts[0].split("+")]
+    if all(phase in named for phase in phases):
+        return []
+    return [(tail[0][0], "open-light-range", "no run-end audit names phases " + ", ".join(phases))]
 
 
 def check_ledger(lines):
@@ -159,6 +241,13 @@ def check_ledger(lines):
     return found
 
 
+def open_range(text):
+    """`--open-range`: `<base>..<end>`."""
+    if not RANGE.match(text):
+        raise argparse.ArgumentTypeError("%r is no <base>..<end> range" % text)
+    return text
+
+
 def load(path):
     with open(path, encoding="utf-8", errors="replace") as fh:
         return fh.read().splitlines()
@@ -173,6 +262,9 @@ def main(argv=None):
     ap.add_argument("--ledger", metavar="FILE", help="the run's PR comment bodies, pasted")
     ap.add_argument("--no-marker", action="store_true",
                     help="the run wrote no run marker: no orchestrator line is due")
+    ap.add_argument("--open-range", metavar="BASE..END", type=open_range,
+                    help="the owner ended the run with this light range open: no "
+                         "open-light-range finding")
     args = ap.parse_args(argv)
     try:
         record = load(args.record)
@@ -182,6 +274,7 @@ def main(argv=None):
         print("record_check.py: %s" % error, file=sys.stderr)
         return 2
     found, agents = check_record(record, args.no_marker)
+    found += check_light(record, ledger, args.open_range)
     report = [(args.record, item) for item in found]
     if usage is not None:
         report += [(args.usage, item) for item in check_usage(usage, agents)]
