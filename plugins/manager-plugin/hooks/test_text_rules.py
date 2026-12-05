@@ -983,6 +983,14 @@ class Release0965Test(unittest.TestCase):
                       "land order below only inside a wave.", dispatch)
         self.assertNotIn("**Series mode**'s lowest-numbered-ready order", dispatch)
 
+    def test_gate_template_has_both_idle_compaction_lines(self):
+        gate = self.read("manager", "references", "model-strategy.md")
+        self.assertIn("[Boşta sıkıştırma önerim: `~/.claude/settings.json` `env` bloğuna "
+                      "`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000` (sonraki oturumdan "
+                      "itibaren)]", gate)
+        self.assertIn("[`idleCompaction: false`/`DISABLE_AUTO_COMPACT` boşta sıkıştırmayı "
+                      "kapalı tutuyor]", gate)
+
 
 if __name__ == "__main__":
     unittest.main()

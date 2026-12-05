@@ -30,7 +30,9 @@ Bu çalışma için önerim: <Sonnet | Opus | Karma: standard → Sonnet, critic
 Gerekçe: <tek cümle: doğruluk riski, karmaşıklık, tahmini token tüketimi ve maliyet>.
 [Bu konuşmada ilgisiz işler var: yeni oturumda başlamanızı öneririm; devir notu gerekmez, "planı manager ile devam ettir" yazın (manager dışı yarım iş için not alın)]
 [Başlamadan önce önerim: `/autocompact 300k` çalıştırın[ (şu an <değer>)]; cc-plugin-you-should-know'ı kapatın]
-[Boşta sıkıştırma: `~/.claude/settings.json` `env`: `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000`]
+[Boşta sıkıştırma önerim: `~/.claude/settings.json` `env` bloğuna
+`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000` (sonraki oturumdan itibaren)]
+[`idleCompaction: false`/`DISABLE_AUTO_COMPACT` boşta sıkıştırmayı kapalı tutuyor]
 [Bu projede kullanılmayacak görünen sunucular: <adlar>. Kapatmak için (yalnız bu projede, sonraki oturumdan itibaren): `/mcp disable <ad>` · geri açmak: `/mcp enable <ad>`]
 [Bu repoda vault yok. Bu repoda sürekli çalışacaksanız kurmanızı öneririm: projenin mimarisi, modülleri, işletimi, entegrasyonları, terimleri ve alınmış kararlar ile gerekçeleri kalıcı sayfalara yazılır, kod haritası kurulur; oturumlar (ajanlar dahil) her seferinde baştan aramak yerine bunları okur. Kısa süreli bir repoysa gerek yok. Kurayım mı? Evet / Bu sefer hayır / Hayır, bu repoda bir daha sorma]
 [Haritayı commit'te güncel tutayım mı? (Claude Code commit kontrolü; git kancası için komut veririm) Evet / Hayır]

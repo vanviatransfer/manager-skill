@@ -3758,8 +3758,10 @@ Adopted (characters before → after):
   untracked-files check.
 - `dispatch.md` (17,148 → 17,162): the lowest-numbered-ready order is defined in **Phases and
   scheduling**, not **Series mode**.
-- `model-strategy.md` (6,684 → 6,782): the gate template has a line for the idle-compaction
-  advice (`session-check.md` (d)).
+- `model-strategy.md` (6,684 → 6,908): the gate template has two optional lines for the
+  idle-compaction advice (`session-check.md` (d)): set the variable in `~/.claude/settings.json`'s
+  `env` block, from the next session on (one bracket over two lines, each within 100
+  characters), and the warning that `idleCompaction: false` or `DISABLE_AUTO_COMPACT` keeps it off.
 - `code-map-check.md` (5,037 → 5,055): **The rules block** is cited at
   `code-map/references/setup.md`, where it lives.
 - `implementer-brief.md` (1,566 → 1,567 words): "No CI." → "Never trigger or await CI.", paid
@@ -3769,4 +3771,4 @@ Adopted (characters before → after):
   lines; adding "then build" to `brief-integration.md`.
 - Tests: `Release0965Test` pins the stop-question list, the plan handover, the context check's
   Python rule, the whole-file `dispatch.md` read, the noted status command, the other plan
-  warnings and the parallel order's section.
+  warnings, the parallel order's section and the two idle-compaction gate lines.
