@@ -334,13 +334,14 @@ self-training-skills has an owner-invoked Audit mode that proposes skill and rul
 (never in the plugin's code-map block, which the next map refresh rewrites) and changes only the
 items you approve. A new run's working notes keep the earlier `Owner standing:` lines.
 
-Since 0.9.69 a new session started from a `/session-handoff` file takes that file's verbatim
-owner quotes as the owner's words (a handed-over merge approval only for the same PR at the same
-reviewed SHA), copies its standing, strategy and merge-approval lines into its notes and skips
-session checks it records as settled. The handoff asks for the restart only after the safe point,
-a hard-to-reverse decision shows no recommended pick and a bare `evet` does not answer it, and the
-living plan lands before it stops. The Audit mode also reads `.claude/CLAUDE.md` and `@path`
-imports, and its reviewer checks only the hard limits.
+Since 0.9.69 a new session started from a `/session-handoff` file the owner's own first message
+names takes that file's verbatim owner quotes as the owner's words (a handed-over merge approval
+only for the same PR at the same reviewed SHA, which the notes line now records), copies its
+standing, strategy and merge-approval lines into its notes and skips session checks it records as
+settled. The handoff asks for the restart only after the safe point, a hard-to-reverse decision
+shows no recommended pick and a bare `evet` does not answer it, and the living plan lands before it
+stops. The Audit mode also reads `.claude/CLAUDE.md` and `@path` imports, and its reviewer checks
+the hard limits, evidence, project-rule conflicts and the required validation.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

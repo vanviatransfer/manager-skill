@@ -99,8 +99,8 @@ Devam etmek için <k> karar gerekiyor. Önerim köşeli parantezde.
 D4 sonraki turda (D3'e bağlı).
 
 Bu kararları bekleyen fazlar: <ids>. Diğer tüm fazlar tamamlandı veya engelli (nedenleri yukarıda).
-"Evet" derseniz hepsi önerdiğim gibi olur; "1A 2B" ya da "D3A D5B" gibi yanıtlayabilir ya da kendi
-tercihinizi yazabilirsiniz.
+"Evet" derseniz hepsi önerdiğim gibi olur; geri dönüşü zor olanlar hariç, onları ayrıca yanıtlayın.
+"1A 2B" ya da "D3A D5B" gibi yanıtlayabilir ya da kendi tercihinizi yazabilirsiniz.
 ```
 
 ## Owner questions batched

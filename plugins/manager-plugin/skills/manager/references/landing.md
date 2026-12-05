@@ -12,12 +12,13 @@ reviewed one; and by `refused-landing.md` for the **Landing-method offer**.
 - **Owner merge approval** (step 2). When the project rules require the owner's explicit approval
   before a PR lands (e.g. a PR that records an owner decision), ask the owner once, after the PASS,
   naming the PR and the reviewed SHA; land only on a yes. Record the approval, the owner's words
-  verbatim, as a working-notes line (`Merge approval PR #<n>: "<owner's words>"`) and, if the plan
-  records decisions, in the plan (Plan records, `owner-decisions.md`); never in a PR or ledger
-  comment (a classifier refused a ledger comment quoting an approval beside landing steps). No
-  yes yet → that landing waits as an owner decision; independent work goes on. A merge approval
-  handed over in a `/session-handoff` file holds only for the same PR at the same reviewed head
-  SHA; any other head is asked again.
+  verbatim, as a working-notes line with the reviewed SHA it was given for (`Merge approval PR
+  #<n> at <sha>: "<owner's words>"`) and, if the plan records decisions, in the plan (Plan records,
+  `owner-decisions.md`); never in a PR or ledger comment (a classifier refused a ledger comment
+  quoting an approval beside landing steps). No yes yet → that landing waits as an owner decision;
+  independent work goes on. A merge approval handed over in a `/session-handoff` file (the one the
+  owner's own first message names) holds only for the same PR at the same reviewed head SHA; any
+  other head is asked again.
 - **Linear history** (step 3, before Yes/No). When the landing keeps the branch's commits (rebase
   merge, fast-forward push) and the project requires linear history or merges by rebase, the
   commits above the default head must also be linear (`git rev-list --merges

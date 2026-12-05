@@ -3938,8 +3938,16 @@ Adopted:
 - Tests: `Release0969Test` in `hooks/test_text_rules.py`; pins changed for 2, 3, 10, 11 and the
   audit exclusions; `test_section_names_the_references_cite_resolve_in_the_skill` now finds
   **Series mode** and **Ignored-data guard** as `dispatch.md` sections.
+- From the 0.9.69 review: manager `SKILL.md` **Authority** and `landing.md` name the handoff file
+  the owner's own first message names (17,593 → 17,599 characters); the merge-approval notes line
+  records the reviewed SHA (`Merge approval PR #<n> at <sha>: ...`, also in the compaction hook;
+  session-handoff copies the notes lines verbatim, so it is unchanged); the batch template's
+  "Evet" line excludes hard-to-reverse items; the README names the audit reviewer's full scope;
+  the restart-order test now fails if the restart comes before the safe point.
 
 Later:
 - 15. The restart wording (quit the app, reopen, `devam`) fits the desktop app only: the CLI needs
   `claude --resume`/`--continue` and a cloud session cannot restart. No room under the
   session-handoff ceiling now.
+- In a cloud session the new-session prompt says "Ekteki handoff dosyasını": the attached file
+  counts as the file the owner's first message names. No room in session-handoff now.
