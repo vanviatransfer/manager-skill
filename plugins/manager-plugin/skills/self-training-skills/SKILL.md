@@ -83,12 +83,9 @@ through a symlink.
 The instruction line, for this skill and for every session in a project with marked skills:
 - before searching skill files use `skilltrain.py query`; after changing a skill run `skilltrain.py check`
 
-The plugin's search hook blocks a session's first search of skill files once (`.claude/skills/`,
-`SKILL.md`, `lessons.md`, `*/skills/*`, `references/` when a marked skill has one, a marked
-skill's records file and its folder) with the runnable `query` command; repeated, the search is
-allowed. It does this only with a marked skill (with none, such a search goes to the code map's
-branch as before), apart from the code map's own one-time block, and `"search_nudge": false` in
-`.codemap.json` turns it off (no `.codemap.json`, or one without a `map`: it still works).
+The plugin's search hook blocks a session's first search of skill files once with that `query`
+command (repeated, allowed); how, and its switch:
+`${CLAUDE_SKILL_DIR}/../code-map/references/search-nudge.md`, **Skills branch**.
 
 ## Modes
 
@@ -130,7 +127,10 @@ branch as before), apart from the code map's own one-time block, and `"search_nu
    rows only the 5-records trigger of `training due` applies; the tag trigger counts only
    `changes-required`, `owner-bad` and `failed` rows.
 5. **Train** (the owner asks, e.g. "skill'i eğit", or the manager's final report recommends it).
-   1. Run `<cmd> stats <skill dir>` and read its summary, not the whole records file.
+   1. Fetch first; with the checkout behind or diverged from the default branch head (it lacks its
+      commits: `git merge-base --is-ancestor origin/<default> HEAD` fails), say so (its records
+      may miss rows). Run `<cmd> stats <skill dir>` and read its summary, not the whole records
+      file.
    2. Resolve `pending-review` rows from git and GitHub: the phase's PR in the plan's status line,
       its review-ledger comments, verdicts and blocker titles. Note one new row per resolved phase
       (the date of the use, not today; same context; the verdict as outcome; blocker classes as
@@ -147,8 +147,8 @@ branch as before), apart from the code map's own one-time block, and `"search_nu
       smallest edit, the expected effect, and what would show it failed. Apply the evidence rules
       from `references/evidence-rules.md`. End the turn.
    7. Check the checkout first: a dirty tree or local commits on no remote ref → never discard them;
-      stop and report. Then fetch and branch from the default branch; on a dispatch's or the
-      session's designated branch, stay on it. Apply only what the owner chose: append the resolved
+      stop and report. On a dispatch's or the session's designated branch, stay on it; else
+      fetch and branch from the default branch. Apply only what the owner chose: append the resolved
       records rows, edit the skill, append the lessons rows, and add a changelog entry `v<n> <date>:
       <change> — evidence: <ids> — records: <n> — expect: <observable effect> — revert if:
       <signal>`, where `<n>` is the `records:` total that `<cmd> stats` prints after the resolved
@@ -174,17 +174,6 @@ branch as before), apart from the code map's own one-time block, and `"search_nu
 
       Accept only a verdict for the candidate SHA. Run fix rounds with a new reviewer, at most 3,
       then stop and report. Merge, pinned to the reviewed SHA, only on the owner's request.
-
-## In the living plan and the manager
-
-- The `living-plan` skill asks, once the plan's recurring work is clear, whether to write
-  self-training skills for it. On yes, the plan gets an early skill phase (acceptance: `check`
-  prints `ok:` for each skill), and the repeating phases' `Notes` cite `skill:
-  .claude/skills/<name>/SKILL.md` and its records path.
-- The manager's implementers follow a cited skill where it doesn't conflict with their brief, the
-  plan or the project rules, and append one `pending-review` records row; reviewers treat the
-  skill as context and allow only that row in a phase PR. The final report runs `<cmd> due` (on
-  the default branch's state) and names the skills due for training.
 
 ## Report
 

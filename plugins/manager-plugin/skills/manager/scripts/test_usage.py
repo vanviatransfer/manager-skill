@@ -207,8 +207,16 @@ class UsageTest(Fixture):
                       '<agent>[=<model>]... >> <file>`', record_text)
         self.assertIn("ending `!=<model>` when a request ran on another", record_text)
         self.assertIn("`orchestrator --since <the **Run marker** file>`", record_text)
-        for column in usage.COLUMNS:  # each one is defined there
-            self.assertIn("`%s`" % column, record.split("\n## Usage lines\n")[1])
+        doc = " ".join(usage.__doc__.split()).split(row)[1]  # 0.9.63: it defines each column
+        for column in usage.COLUMNS:
+            self.assertIn(column, doc, column)
+        usage_lines = record.split("\n## Usage lines\n")[1]  # what a figure means, kept here
+        for column in usage.COLUMNS[2:]:
+            if column not in ("requests", "context at return"):
+                self.assertIn("`%s`" % column, usage_lines, column)
+        self.assertIn("`scripts/usage.py`'s\ndocstring defines each", usage_lines)
+        self.assertIn("`context at return` (the figure `subagent_tokens` reports) is an agent's "
+                      "context size at its last request, not cumulative usage.", record_text)
 
     def test_what_is_missing_is_unknown(self):
         self.assertEqual(lines("no-such-session"), ["usage | orchestrator | main" + UNKNOWN])

@@ -98,23 +98,13 @@ of them stopped or blocked: read `references/commit-hooks.md` first.
 
 ## Map first: the search nudge (on by default)
 
-Despite the rules block, sessions start with broad `grep` and glob searches. The plugin's
-`PreToolUse` hook on Grep, Glob and Bash (`hooks/codemap-search-nudge.sh`, logic in
-`scripts/search_nudge.py`) makes the first one a nudge:
-- It acts only in a repository (the session's working directory, up to the folder holding `.git`)
-  whose `.codemap.json` is a plain file with a `map`. Elsewhere it does nothing, except its
-  skills-first block (the first search of skill files in a repository with a marked self-training
-  skill, map or not).
-- The first broad search of a session is blocked once, with one line: run this skill's
-  `query <term>` (or read the vault index or the map page) first, and if that doesn't answer it,
-  repeat the search, which is then allowed, as is every later one in that session. The line
-  names the runnable command, `<python> "<plugin>/skills/code-map/scripts/codemap.py" query
-  <term> --root "<repo top>"` (details: `references/search-nudge.md`), so agents without the
-  Skill tool can run it; when that path can't be resolved it names the skill instead.
-- A `codemap.py query` or `mentions` run earlier in the session counts as using the map: no block.
-
-Turning it off, its state files, how it fails open, what counts as broad and its known gaps (a
-search it blocked or allowed unexpectedly): read `references/search-nudge.md`.
+The plugin's hook on Grep, Glob and Bash blocks the first broad search of a session once,
+naming the runnable `query <term>` command: run it (or read the vault index or the map page)
+first; a repeat of the search is allowed, as is every later one. It acts only in a repository
+whose `.codemap.json` has a `map`, apart from its skills-first block (a marked self-training
+skill). Off: `"search_nudge": false` in `.codemap.json`. How it decides, its state files, how it
+fails open, what counts as broad and its known gaps (a search it blocked or allowed
+unexpectedly): read `references/search-nudge.md`.
 
 ## Rules
 
@@ -126,16 +116,5 @@ search it blocked or allowed unexpectedly): read `references/search-nudge.md`.
 
 ## In the manager
 
-At the start of every run, whatever the model strategy, the manager checks that the default branch
-has a vault, `.codemap.json` with a `map` and the rules block. With no vault, it asks the owner
-once whether to set one up (yes / not this time / never in this repo; "never" is recorded as an
-owner decision in the plan); with a vault, it sets up what is missing without asking. Either lands
-first as one small, reviewed setup PR, and the commit hooks are a separate yes in the same
-question. With the map set up, it gives implementers and reviewers `Code map: <cmd>`:
-- the implementer runs `build` before its final validation and commits the result (not in a
-  plan-only PR), and again after any integration;
-- the reviewer runs `check` as required validation (stale means CHANGES REQUIRED; not for a
-  plan-only PR), reads the diff without the map pages, runs `changed` for pointers (never a
-  filter), and uses `mentions` plus a grep for renamed or removed names and paths to find the
-  vault pages to check;
-- a merge conflict in map pages: run `build` again, never edit by hand.
+The manager's start-of-run check (vault, map, rules block; the owner's yes / not this time /
+never in this repo) and the `Code map: <cmd>` field: the manager skill's `code-map-check.md`.

@@ -3593,7 +3593,8 @@ Adopted:
 - Tests pin the end-of-run order, the handoff trigger and the round-line wording.
 
 Later:
-- Cut `run-record.md`'s usage glossary together with the manager-retro SKILL.md pointer to it.
+- Cut `run-record.md`'s usage glossary together with the manager-retro SKILL.md pointer to it
+  (done in 0.9.63, ### 80).
 - A second prose audit, in this order: self-training-skills, manager-retro, code-map,
   create-vault.
 - Watch item: a brief that moves instruction text should state the resulting execution order of
@@ -3642,11 +3643,50 @@ Later:
 - Rules block `explore` wording (`setup.md` "The rules block", `codemap.py` `RULES_BLOCK` and its
   test): ship with the next rules-block change (a bump re-prompts every repo and makes the next
   manager run land a setup PR).
-- A cuts PR: the `cpp.md` parser pattern lists to `docs/cpp-parser.md`, keeping the miss cases and
-  the judge-the-output parts; `calls.md`'s coverage copy (about lines 76-83); code-map's "In the
-  manager" to a pointer; the hook mechanics and self-training's search-hook paragraph to
-  `search-nudge.md`; self-training's "In the living plan and the manager"; with the
-  `run-record.md` usage-glossary cut.
-- self-training Train steps 1-6 read whatever is checked out, while step 7 branches from a fresh
-  default branch: add a fetch at step 1 and read the records at the default branch head (or say
-  the checkout is behind). It did not fit the skill's ceiling in 0.9.62 without a cut.
+- Done in 0.9.63 (### 80): the cuts PR (`cpp.md` pattern lists, `calls.md` coverage copy,
+  code-map "In the manager", search-hook detail, self-training "In the living plan and the
+  manager", the `run-record.md` usage glossary) and the Train step 1 fetch.
+
+### 80. Prose cuts: cpp parser notes, code-map and self-training duplicates, usage glossary (0.9.63)
+
+Why: the 0.9.62 audit left text that only a maintainer needs, or that repeats a rule read
+elsewhere at the same moment, in files read on every use. Cutting it pays for two small fixes the
+0.9.62 ceilings could not hold. No script behavior changed; no rule was dropped (each cut text has
+a cited surviving copy or moved to a file the reader is pointed to when it needs it).
+
+Adopted (characters before → after):
+- `cpp.md` (14,179 → 12,153): the signature forms, skipped prefixes and include-root order moved
+  to `docs/cpp-parser.md` (a maintainer note; pointers in `codemap.py`'s C/C++ comment and
+  `test_cpp.py`'s docstring, read when changing the parser). `cpp.md` keeps the symbol kinds,
+  every miss case (`const_fn` leaving a function unclassified, unread computed `Build.cs` paths,
+  a tracked header taken for a system one), unclassified blocks, 40-line heads, `#if` branches,
+  "scan stopped", why an include is unresolved (two equally near roots), Unreal and Known misses.
+- `calls.md` (10,557 → 9,801): the copy of the `coverage:` line is gone; `calls` prints it live
+  (`codemap.py` `CALLS_COVERAGE`) at the moment it is needed. Kept: when it prints and "an empty
+  `callers:` means none was resolved, not that none exists".
+- code-map `SKILL.md` (9,613 → 7,957): "In the manager" is a pointer to the manager's
+  `code-map-check.md`, which holds the yes / not this time / never question and how "never" is
+  recorded (**Bir daha sorma**); the reviewer side is in `reviewer-brief.md` and `brief-vault.md`,
+  the implementer side in `implementer-brief.md`, map-page conflicts in `brief-integration.md`.
+  The search nudge section keeps the one-time block, the allowed repeat, the skills-first
+  exception and the `search_nudge` switch; its wiring, the block line's command and the earlier
+  `query`/`mentions` exemption moved to `search-nudge.md` (2,567 → 3,839), read on a surprise.
+- self-training-skills `SKILL.md` (13,289 → 12,335): the search-hook paragraph moved to
+  `search-nudge.md` **Skills branch** (pointer kept under the instruction line, which stays). "In
+  the living plan and the manager" is gone: `living-plan` SKILL.md **Recurring work**,
+  `brief-skill-records.md` (implementer and reviewer) and `self-training-due.md` (`due` on the
+  default branch's state) hold each rule.
+- `run-record.md` (11,068 → 10,689): the usage glossary keeps what a figure needs to be judged
+  (`!=<model>`, token columns priced apart, warm and cold resumes, `seconds`, large-result bands,
+  `compactions`); plain column names point to `usage.py`'s docstring. manager-retro `SKILL.md`
+  (9,534 → 9,522) points to **Usage lines** and says `!=<model>` more briefly.
+- Fixes paid from the cuts: self-training Train step 1 fetches first and says when the checkout
+  is behind the default branch head (### 79 Later); create-vault **Modes** (7,668 → 7,656) and
+  Train step 7 both read "On a dispatch's or the session's designated branch, stay on it; else
+  fetch and branch from the default branch". Order, both files: checkout check, then the
+  designated branch (stay) or fetch and branch, then the edits; nothing runs earlier or later than
+  before except Train's new step-1 fetch, which only reads remote refs.
+- Tests: `Release0963Test` pins each moved rule at its new place and the branch-step order (a
+  mutation restoring the old order fails it); `Release0962Test` pins the new wording;
+  `test_usage.py` checks every column in `usage.py`'s docstring and the judged ones in
+  `run-record.md`.

@@ -709,6 +709,12 @@ class Release0961Test(unittest.TestCase):
         self.assertNotIn("counts every ledger line", self.texts["review-round.md"])
 
 
+# The branch step of create-vault (**Modes**) and self-training-skills (Train step 7), worded
+# the same in both since 0.9.63: a designated branch is kept before any fetch-and-branch.
+BRANCH_STEP = ("On a dispatch's or the session's designated branch, stay on it; else fetch and "
+               "branch from the default branch")
+
+
 class Release0962Test(unittest.TestCase):
     """0.9.62: second text-audit fixes that could silently regress (step order, branch steps,
     the retro's record threshold, the end-of-run switch label)."""
@@ -721,11 +727,10 @@ class Release0962Test(unittest.TestCase):
         vault = self.read("create-vault", "SKILL.md")
         check = vault.index("Before any mode writes a page, check the checkout: a dirty tree or "
                             "local commits on no remote ref → never discard them; stop and report. "
-                            "Then fetch and branch from the default branch")
+                            + BRANCH_STEP)  # 0.9.63: the designated branch comes first
         self.assertLess(vault.index("## Modes"), check)
         self.assertLess(vault.index("The project's rules come first."), check)
-        self.assertIn("(`vault/<mode>-<date>`); on a dispatch's or session's designated branch, "
-                      "stay on it.", vault)  # a manager dispatch keeps its own branch
+        self.assertIn(BRANCH_STEP + " (`vault/<mode>-<date>`).", vault)
         self.assertLess(check, vault.index("1. **Create** (no vault yet)"))
         landing = vault[vault.index("## Landing"):vault.index("## How the manager uses it")]
         self.assertTrue(landing.startswith("## Landing 1. Run the map's `build` after the pages "
@@ -737,13 +742,11 @@ class Release0962Test(unittest.TestCase):
 
     def test_self_training_branches_before_its_edits(self):
         skill = self.read("self-training-skills", "SKILL.md")
-        train = skill[skill.index("5. **Train**"):skill.index("## In the living plan")]
+        train = skill[skill.index("5. **Train**"):skill.index("## Report")]
         step7 = train.index("7. Check the checkout first: a dirty tree or local commits on no "
-                            "remote ref → never discard them; stop and report. Then fetch and "
-                            "branch from the default branch")
+                            "remote ref → never discard them; stop and report. " + BRANCH_STEP
+                            + ". Apply only what the owner chose")  # 0.9.63 order
         self.assertLess(train.index("6. Propose at most 3 changes."), step7)
-        self.assertLess(step7, train.index("on a dispatch's or the session's designated branch, "
-                                           "stay on it. Apply only what the owner chose"))
         self.assertLess(train.index("Apply only what the owner chose"),
                         train.index("8. Land through a PR"))
         create = skill[skill.index("2. **Create.**"):skill.index("3. **Adopt.**")]
@@ -768,6 +771,114 @@ class Release0962Test(unittest.TestCase):
         final = manager_texts()["final-report.md"]
         self.assertIn("After the plan records step, landed or not: a clean shared checkout", final)
         self.assertNotIn("PR lands (or none is due)", final)
+
+
+class Release0963Test(unittest.TestCase):
+    """0.9.63 prose cuts: each moved rule is pinned where it now lives."""
+
+    def read(self, *parts):
+        with open(os.path.join(SKILLS, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_designated_branch_comes_before_fetch_and_branch(self):
+        for parts, start, end in ((("create-vault", "SKILL.md"), "## Modes", "1. **Create**"),
+                                  (("self-training-skills", "SKILL.md"), "7. Check the checkout",
+                                   "8. Land through a PR")):
+            text = self.read(*parts)
+            step = text[text.index(start):text.index(end)]
+            self.assertIn(BRANCH_STEP, step, parts)
+            self.assertLess(step.index("designated branch, stay on it"),
+                            step.index("fetch and branch from the default branch"), parts)
+            self.assertNotIn("Then fetch and branch", step, parts)
+
+    def test_train_reads_the_default_branch_head(self):
+        skill = self.read("self-training-skills", "SKILL.md")
+        step1 = skill[skill.index("1. Fetch first;"):skill.index("2. Resolve `pending-review`")]
+        self.assertIn("with the checkout behind or diverged from the default branch head (it "
+                      "lacks its commits: `git merge-base --is-ancestor origin/<default> HEAD` "
+                      "fails), say so", step1)
+        self.assertIn("Run `<cmd> stats <skill dir>`", step1)
+
+    def test_create_vault_says_why_build_follows_page_edits(self):
+        vault = self.read("create-vault", "SKILL.md")
+        landing = vault[vault.index("## Landing"):vault.index("2. Independent review")]
+        self.assertIn("(the map's vault-pages table, not `index.md`, holds titles and word "
+                      "counts)", landing)
+
+    def test_search_hook_detail_lives_in_search_nudge(self):
+        nudge = self.read("code-map", "references", "search-nudge.md")
+        for words in ("Read by the code-map and self-training-skills skills",
+                      "`hooks/codemap-search-nudge.sh`, logic in `scripts/search_nudge.py`",
+                      "A `codemap.py query` or `mentions` run earlier in the session counts as "
+                      "using the map: no block.",
+                      "**Skills branch**: with a marked self-training skill",
+                      "`references/` when a marked skill has one, a marked skill's records file",
+                      "with no marked skill such a search goes to the map's branch"):
+            self.assertIn(words, nudge, words)
+        codemap = self.read("code-map", "SKILL.md")
+        for words in ("blocks the first broad search of a session once",
+                      "a repeat of the search is allowed", "apart from its skills-first block",
+                      'Off: `"search_nudge": false` in `.codemap.json`',
+                      "read `references/search-nudge.md`"):
+            self.assertIn(words, codemap, words)
+        skill = self.read("self-training-skills", "SKILL.md")
+        self.assertIn("before searching skill files use `skilltrain.py query`", skill)
+        self.assertIn("`${CLAUDE_SKILL_DIR}/../code-map/references/search-nudge.md`, **Skills "
+                      "branch**", skill)
+
+    def test_cut_sections_survive_where_they_are_read(self):
+        skill = self.read("self-training-skills", "SKILL.md")
+        self.assertNotIn("## In the living plan and the manager", skill)
+        plan = self.read("living-plan", "SKILL.md")
+        self.assertIn("add an early skill phase", plan)
+        self.assertIn("the repeating phases' `Notes` cite `skill: .claude/skills/<name>/SKILL.md`",
+                      plan)
+        texts = manager_texts()
+        records = " ".join(texts["brief-skill-records.md"].split())
+        self.assertIn("follow its steps where they don't conflict with your brief", records)
+        self.assertIn("The skill is context, never acceptance or rules.", records)
+        self.assertIn("skilltrain.py\" due <repo root>`", " ".join(
+            texts["self-training-due.md"].split()))
+        codemap = self.read("code-map", "SKILL.md")
+        manager = codemap[codemap.index("## In the manager"):]
+        self.assertIn("yes / not this time / never in this repo", manager)
+        self.assertIn("the manager skill's `code-map-check.md`", manager)
+        check = " ".join(texts["code-map-check.md"].split())
+        self.assertIn("**Bir daha sorma:** record it as a Decided owner decision", check)
+
+    def test_cpp_and_calls_cuts(self):
+        cpp = self.read("code-map", "references", "cpp.md")
+        for words in ("(`const_fn`) leaves the function unclassified",
+                      "two files equally near leave the include unresolved",
+                      "Multi-line signatures are read up to 40 lines", "scan stopped at line N",
+                      "folders named `include`, `inc`, `src` or `Source`",
+                      "`Public/`, `Private/`, `Classes/`",
+                      "a single tracked file matching ignoring case",
+                      "the repository root only when the path's first folder is a top-level "
+                      "folder holding headers",
+                      "then through its own Unreal module's roots, first hit wins",
+                      "`Classes/`, its parent folder, its `Build.cs` include paths",
+                      "Among these the root nearest the including file wins",
+                      "`#include <...>` gets neither the including file's folder nor the case "
+                      "pass"):
+            self.assertIn(words, cpp, words)
+        self.assertNotIn("`<lib/core.h>`", cpp)
+        root = os.path.join(SKILLS, "..", "..", "..")
+        with open(os.path.join(root, "docs", "cpp-parser.md"), encoding="utf-8") as fh:
+            parser = " ".join(fh.read().split())
+        for words in ("## Signature forms", "## Prefixes skipped before a declaration",
+                      "## Include roots, in order", "`_Requires_lock_held_(cs)`"):
+            self.assertIn(words, parser, words)
+        scripts = os.path.join(SKILLS, "code-map", "scripts")
+        for name in ("codemap.py", "test_cpp.py"):
+            with open(os.path.join(scripts, name), encoding="utf-8") as fh:
+                self.assertIn("`docs/cpp-parser.md` at the repository root", fh.read(), name)
+        with open(os.path.join(scripts, "codemap.py"), encoding="utf-8") as fh:
+            coverage = " ".join(fh.read().split())  # the copy calls.md dropped, printed live
+        self.assertIn("before changing this function's signature or behaviour", coverage)
+        calls = self.read("code-map", "references", "calls.md")
+        self.assertNotIn("static Python calls only", calls)
+        self.assertIn("an empty `callers:` means none was resolved, not that none exists", calls)
 
 
 if __name__ == "__main__":

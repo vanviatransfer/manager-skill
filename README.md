@@ -291,6 +291,11 @@ any page or skill file, the retro's switch step stops below two dated records as
 does, the end-of-run switch runs after the plan records step whether or not its PR landed, and
 the agents' code-map line says `explore` takes a name.
 
+Since 0.9.63 the C/C++ parser's pattern lists live in `docs/cpp-parser.md`, the code-map and
+self-training skills point to `search-nudge.md` and the manager's `code-map-check.md` instead of
+repeating them, self-training's Train fetches first, and create-vault and Train keep a designated
+branch before any fetch and branch.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
