@@ -1007,7 +1007,7 @@ class Release0966Test(unittest.TestCase):
         self.assertIn("\nname: session-handoff\n", front)
 
     def test_ceiling(self):
-        self.assertLessEqual(len(self.raw), 5118)
+        self.assertLessEqual(len(self.raw), 5059)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1067,13 +1067,16 @@ class Release0966Test(unittest.TestCase):
     def test_no_prompt_file(self):
         self.assertIn("No prompt file: the prompt goes only into the reply (step 4)", self.text)
         self.assertNotIn("-prompt.md", self.text)
-        self.assertIn('"Bu oturum boyunca benimle Türkçe iletişim kur. Handoff dosyasını '
-                      "(<path>) baştan sona oku ve işe oradan devam et. Handoff git, dosyalar ya "
+        self.assertIn('"Bu oturum boyunca benimle Türkçe iletişim kur. <FILE> baştan sona '
+                      "oku ve işe oradan devam et. Handoff git, dosyalar ya "
                       "da PR'larla çelişirse onlar geçerlidir; her çelişkiyi bana tek satırla "
                       "söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma. "
                       "Bir manager run'ı varsa manager skill'inin 0. adımını (Establish state) "
                       'yürüt, sonra devam et; yoksa sıradaki adımı bana söyle ve onayımı bekle."',
                       self.text)
+        self.assertIn("Turkish, exactly, with `<FILE>` replaced: local → `Handoff dosyasını "
+                      "(<path>)`; cloud → `Ekteki handoff dosyasını`.", self.text)
+        self.assertNotIn("Handoff dosyasını (<path>) baştan", self.text)
 
     def test_cloud_test_matches_session_check(self):
         rule = "A cloud session is one where `CLAUDE_CODE_REMOTE` is `true`; any other is local."
@@ -1085,14 +1088,12 @@ class Release0966Test(unittest.TestCase):
 
     def test_local_names_the_path_and_needs_no_attach(self):
         for needle in ("Local → the prompt names the handoff file by its full path;",
-                       "local `Handoff dosyasını (<path>) baştan sona oku`",
                        "local → the owner need not attach the file, the new local session reads "
                        "it from the path;"):
             self.assertIn(needle, self.text)
 
     def test_cloud_refers_to_the_attachment_and_must_attach(self):
         for needle in ("cloud → it refers to the attached handoff file, with no path",
-                       "cloud `Ekteki handoff dosyasını baştan sona oku`",
                        "cloud → the owner must attach the handoff file to the new session's "
                        "first message."):
             self.assertIn(needle, self.text)
@@ -1100,7 +1101,9 @@ class Release0966Test(unittest.TestCase):
     def test_handoff_attachment_and_final_fence(self):
         for needle in ("Give the handoff file as a downloadable attachment (the session's "
                        "file-sending tool, when it has one) and its full path; no such tool → "
-                       "the path only.",
+                       "the path only, and in a cloud session also the handoff's full contents "
+                       "before the fence, telling the owner to save them as a file and attach "
+                       "it.",
                        "End the reply with only the prompt inside a four-backtick fence, "
                        "nothing after it."):
             self.assertIn(needle, self.text)

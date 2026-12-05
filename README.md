@@ -141,7 +141,8 @@ A Claude Code plugin with seven skills:
   notes lines carried over, its marker removed), gives it as an attachment and ends with the
   new-session prompt in a fence: in a local session the prompt names the file's path and you need
   not attach it; in a cloud session it refers to the attached file and you attach it to the new
-  session's first message.
+  session's first message (without a file-sending tool, the reply also holds its contents to save
+  and attach).
 
 ## Learning from runs
 

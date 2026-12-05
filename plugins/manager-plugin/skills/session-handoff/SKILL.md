@@ -6,8 +6,7 @@ disable-model-invocation: true
 
 # Hand this session over to a new one
 
-The owner typed this before a plugin update or a long-context break. Talk in the owner's language.
-Never uninstall anything.
+Talk in the owner's language. Never uninstall anything.
 
 ## 0. Update plugins
 
@@ -64,21 +63,21 @@ already says instead of copying it. No secrets, tokens or passwords. Sections:
 
 No prompt file: the prompt goes only into the reply (step 4), in the owner's language. A cloud
 session is one where `CLAUDE_CODE_REMOTE` is `true`; any other is local. Local → the prompt names
-the handoff file by its full path; cloud → it refers to the attached handoff file, with no path
-(the next container won't have it). Turkish (when they talk Turkish), exactly, with the file
-reference as follows, local `Handoff dosyasını (<path>) baştan sona oku`, cloud `Ekteki handoff
-dosyasını baştan sona oku`:
+the handoff file by its full path; cloud → it refers to the attached handoff file, with no path.
+Turkish, exactly, with `<FILE>` replaced: local → `Handoff dosyasını (<path>)`; cloud → `Ekteki
+handoff dosyasını`.
 
-"Bu oturum boyunca benimle Türkçe iletişim kur. Handoff dosyasını (<path>) baştan sona oku ve
-işe oradan devam et. Handoff git, dosyalar ya da PR'larla çelişirse onlar geçerlidir; her
-çelişkiyi bana tek satırla söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma.
-Bir manager run'ı varsa manager skill'inin 0. adımını (Establish state) yürüt, sonra devam et;
-yoksa sıradaki adımı bana söyle ve onayımı bekle."
+"Bu oturum boyunca benimle Türkçe iletişim kur. <FILE> baştan sona oku ve işe oradan devam et.
+Handoff git, dosyalar ya da PR'larla çelişirse onlar geçerlidir; her çelişkiyi bana tek satırla
+söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma. Bir manager run'ı varsa
+manager skill'inin 0. adımını (Establish state) yürüt, sonra devam et; yoksa sıradaki adımı bana
+söyle ve onayımı bekle."
 
 ## 4. Hand over
 
 Give the handoff file as a downloadable attachment (the session's file-sending tool, when it has
-one) and its full path; no such tool → the path only. Then one line: local → the owner need not
-attach the file, the new local session reads it from the path; cloud → the owner must attach the
-handoff file to the new session's first message. End the reply with only the prompt inside a
-four-backtick fence, nothing after it.
+one) and its full path; no such tool → the path only, and in a cloud session also the handoff's full
+contents before the fence, telling the owner to save them as a file and attach it. Then one line:
+local → the owner need not attach the file, the new local session reads it from the path; cloud →
+the owner must attach the handoff file to the new session's first message. End the reply with only
+the prompt inside a four-backtick fence, nothing after it.
