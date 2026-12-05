@@ -1,6 +1,6 @@
 # manager-skill
 
-A Claude Code plugin with six skills:
+A Claude Code plugin with seven skills:
 
 - **`living-plan`** — writes a project's living plan: goal, scope, binding decisions, phases sized
   for one PR each (with acceptance criteria and validation), and open owner decisions. Acceptance
@@ -132,6 +132,14 @@ A Claude Code plugin with six skills:
   Since 0.9.55, `check --migrate` (old five-column lessons table) writes nothing while any
   evidence note would become a problem, unless `--force`: a skill is migrated at its own next
   training, and a lesson only a decision record backs is re-confirmed by the owner, one at a time.
+- **`session-handoff`** — type `/manager-plugin:session-handoff` before a big plugin update or a
+  long-context break (owner-invoked only, never from a phrase). It updates the plugins and
+  compares the loaded and updated versions (an older loaded copy: quit the app, reopen, type
+  `devam`), stops at a safe point (starts and merges nothing, waits for running subagents), then
+  writes `~/.claude/handoffs/handoff-<stamp>.md` outside every repository (each item with its
+  durable source; what only the conversation holds marked `ONLY HERE`; a manager run's notes
+  lines carried over, its marker removed) and a new-session prompt file next to it, gives both as
+  attachments and ends with the prompt.
 
 ## Learning from runs
 
@@ -302,6 +310,9 @@ the `coverage:` line describes C/C++.
 
 Since 0.9.65 the manager's stop conditions name the start-context and code-map questions, the
 living plan lands before the manager takes over, and the plan check's other warnings get fixed.
+
+Since 0.9.66 the `session-handoff` skill hands a session over to a new one: plugins updated, a safe
+point, a handoff file and a new-session prompt file, both given as attachments.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

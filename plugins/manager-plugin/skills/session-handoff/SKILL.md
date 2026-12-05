@@ -1,0 +1,72 @@
+---
+name: session-handoff
+description: "Update plugins, stop safely, write a handoff and a new-session prompt (devir)."
+disable-model-invocation: true
+---
+
+# Hand this session over to a new one
+
+The owner typed this before a plugin update or a long-context break. Talk in the owner's language.
+Never uninstall anything.
+
+## 0. Update plugins
+
+Run `claude plugin list`. For each installed plugin's marketplace run
+`claude plugin marketplace update <marketplace>` and `claude plugin update <plugin>@<marketplace>`
+(at least the marketplace and plugin this skill belongs to; take both names from the list, never
+assume them). Show the output in short. `claude` not found → ask the owner to type those lines in
+the chat themselves, each starting with `!`, and wait for them.
+
+Then compare `version` in the loaded copy's
+`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json` with the updated marketplace copy's
+`plugin.json` under `~/.claude/plugins/marketplaces/<marketplace>/`; report both in one line.
+Loaded one older → tell the owner to quit the Claude app completely, reopen it and type `devam` in
+this same session; end the turn. On `devam` check again; still older → say so and go on. A version
+unreadable → say so and go on. The new session loads the update; this one keeps its old copy.
+
+## 1. Safe point
+
+Start nothing new, merge nothing. A subagent running → wait for its result; note any you cannot
+wait for (role, PR, head SHA).
+
+## 2. Handoff file
+
+Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md` (`mkdir -p`), outside every repository;
+never commit it. Each item names its durable source (file, plan section, PR number, commit SHA);
+anything that exists only in this conversation is marked `ONLY HERE`. Point to what a file or PR
+already says instead of copying it. No secrets, tokens or passwords. Sections:
+
+- Goal of the work and what is done.
+- Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight.
+- The owner's decisions, preferences and standing instructions, in their exact words: merge
+  approvals, what needs their approval, what they declined and must not be asked again.
+- Open questions waiting for the owner.
+- The exact next step.
+- Manager run, only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists: run id; the
+  owner's model-strategy answer verbatim; the working-notes lines verbatim from
+  `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session has another id and won't
+  read this file by itself); phase in flight (PR, head SHA, review round, latest verdict,
+  blockers); answered decisions and merge approvals; which session-check recommendations were
+  applied or declined (`/autocompact`, idle compaction, MCP servers to disable, vault and code
+  map, landing method) so they are not asked again; pending self-training records or a due retro.
+  The plan, PRs and git are the run's state: point to them, never copy them. Then remove the
+  active marker file and keep the notes file.
+- Work outside any manager run that is half done, with enough to resume it.
+- The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.
+
+## 3. New-session prompt file
+
+Write the prompt to `~/.claude/handoffs/handoff-<same stamp>-prompt.md`, in the owner's language,
+naming the handoff file's full path. Turkish (when they talk Turkish), exactly, with the path:
+
+"Bu oturum boyunca benimle Türkçe iletişim kur. Ekteki handoff dosyasını (<path>) baştan sona
+oku ve işe oradan devam et. Handoff git, dosyalar ya da PR'larla çelişirse onlar geçerlidir;
+her çelişkiyi bana tek satırla söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden
+sorma. Bir manager run'ı varsa manager skill'inin 0. adımını (Establish state) yürüt, sonra
+devam et; yoksa sıradaki adımı bana söyle ve onayımı bekle."
+
+## 4. Hand over
+
+Give both files as downloadable attachments (the session's file-sending tool, when it has one) and
+their full paths; no such tool → the paths only. End the reply with only the prompt inside a
+four-backtick fence, nothing after it.

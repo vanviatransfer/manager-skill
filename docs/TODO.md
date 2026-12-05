@@ -3772,3 +3772,31 @@ Adopted (characters before → after):
 - Tests: `Release0965Test` pins the stop-question list, the plan handover, the context check's
   Python rule, the whole-file `dispatch.md` read, the noted status command, the other plan
   warnings, the parallel order's section and the two idle-compaction gate lines.
+
+### 83. Session-handoff skill (0.9.66)
+
+Why: before a big plugin update or a long-context break the owner had to tell each session by
+hand what to carry over, and a new session neither loads the old one's conversation nor reads its
+`${CLAUDE_SESSION_ID}` notes file. A manager run itself needs no handoff (`model-strategy.md`:
+"devir notu gerekmez"; the plan, PRs and git are its state), so the file carries only what those
+lack: the owner's words, answered gate and session-check choices, the notes lines and half-done
+work outside a run.
+
+Adopted:
+- New `skills/session-handoff/SKILL.md` (4,059 characters), `disable-model-invocation: true`:
+  0. update every installed plugin's marketplace and plugin (`claude plugin marketplace update`,
+  `claude plugin update`; without `claude`, the owner types them with `!`), never uninstall;
+  compare the loaded copy's `plugin.json` version with the marketplace copy's; older → quit, reopen,
+  `devam`, check once more. 1. Safe point: nothing new, nothing merged, wait for subagents.
+  2. `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md`, outside every repository, each item with
+  its durable source, `ONLY HERE` for conversation-only items; a manager run's section copies the
+  strategy answer and notes lines verbatim, then removes the active marker and keeps the notes.
+  3. A prompt file next to it (the Turkish text fixed). 4. Both as attachments, the prompt last in
+  a four-backtick fence. The loaded copy is read through `${CLAUDE_SKILL_DIR}/../..`, as
+  `establish-state.md` item 1 does; the skill names no marketplace, plugin or repository.
+- No existing skill, script or hook changed.
+- Tests: `Release0966Test` pins the frontmatter flag, the 4,059-character ceiling, no uninstall,
+  the update commands, the version check and `devam`, the safe point, the handoff path and
+  `ONLY HERE`, marker removal with the notes kept (and the paths against `establish-state.md`),
+  the prompt file, the attachments and final fence, and that no marketplace, owner or plugin name
+  from `marketplace.json` appears.
