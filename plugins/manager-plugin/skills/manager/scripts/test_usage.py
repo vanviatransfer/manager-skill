@@ -1549,7 +1549,7 @@ class Release0941Test(Fixture):
     def test_resume_nudge_blocks_resends_and_fresh_dispatches(self):
         import resume_nudge
         said = "PreToolUse:SendMessage hook error: " + resume_nudge.LINE.format(
-            agent="a9", age="10 minutes ago", size=160000)
+            agent="a9", age="10 minutes ago", size=160000, life="5 minutes")
 
         def send(at, key, to, message, content="queued", error=None):
             return used(at, key, "SendMessage", {"to": to, "message": message}, content, error)
@@ -1776,7 +1776,7 @@ class FixRound0941Test(Fixture):
     def test_a_fresh_dispatch_only_within_ten_minutes_of_the_block(self):
         import resume_nudge
         said = "PreToolUse:SendMessage hook error: " + resume_nudge.LINE.format(
-            agent="a9", age="10 minutes ago", size=160000)
+            agent="a9", age="10 minutes ago", size=160000, life="5 minutes")
 
         def send(at, key, to, message, content="queued", error=None):
             return used(at, key, "SendMessage", {"to": to, "message": message}, content, error)

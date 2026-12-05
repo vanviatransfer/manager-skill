@@ -67,6 +67,7 @@ Options:
   A. <option> — <consequence>
   B. <option> — <consequence>
 Recommendation: <A/B and why>
+Strongest case for <the other option>: <one line>
 Raised: <date>
 
 ## Decided

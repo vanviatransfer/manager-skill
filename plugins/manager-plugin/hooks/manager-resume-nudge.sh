@@ -1,10 +1,13 @@
 #!/bin/sh
 # manager-plugin PreToolUse hook on SendMessage: asks once before a message resumes a subagent at a
-# large, cold context. A subagent writes only the 5-minute prompt cache, so a resume after that
-# re-writes its whole context. When the message's target (`tool_input.to`, else `recipient`) is an
-# agent whose transcript (<session transcript without .jsonl>/subagents/agent-<id>.jsonl) shows it
-# has ended its turn with a last request of 150,000 tokens or more, or above 100,000 with its return
-# over 5 minutes old (the manager skill's Rotation numbers), it blocks the message once per return
+# large, cold context. A subagent's prompt cache lasts 5 minutes, or 1 hour where its agent file
+# asks for it (the plugin's worker and implementer; Claude Code may ignore that), so a resume after
+# it re-writes its whole context. When the message's target (`tool_input.to`, else `recipient`) is
+# an agent whose transcript (<session transcript without .jsonl>/subagents/agent-<id>.jsonl) shows
+# it has ended its turn with a last request of 150,000 tokens or more, or above 100,000 with its
+# return older than its cache's life (3,600 s when that request wrote a 1-hour cache, its usage's
+# `cache_creation.ephemeral_1h_input_tokens` above 0; else 300 s; untimed counts as old; the
+# manager skill's Rotation numbers), it blocks the message once per return
 # of that target (its last request's message id; exit 2, one `manager-plugin:` line on stderr: the
 # context and age, prefer a fresh agent with a brief file or handoff note; send the same message
 # again to resume it anyway). In every session, not only manager runs; MANAGER_RESUME_NUDGE=off

@@ -529,7 +529,8 @@ class ReviewerShortReturnTest(unittest.TestCase):
         self.assertNotIn("Acceptance:", short)
         full = self.texts["brief-review-format.md"]
         for line in ("B1. <title> — <ground> — <file:line>", "N1. <title> — <file:line>",
-                     "Acceptance: <criterion → met / not met>", "Checkout untouched:"):
+                     "Acceptance: A1. <criterion, as the plan words it> — met | not met",
+                     "Checkout untouched:"):
             self.assertIn(line, full)
 
     def test_the_orchestrator_side(self):
@@ -577,7 +578,7 @@ class SilentRunTest(unittest.TestCase):
 
     def test_talking_to_the_owner(self):
         skill = self.texts["SKILL.md"]
-        talk = skill[skill.index("## Talking to the owner"):skill.index("## Run record")]
+        talk = skill[skill.index("## Talking to the owner"):skill.index("## Stop conditions")]
         for needle in ("One report at the end (final report, decision batch); before it only a "
                        "blocker needing the owner now, a rule-required approval, the `/compact` "
                        "hook line, answers to owner questions (an interrupted turn is one).",
@@ -1118,6 +1119,81 @@ class Release0966Test(unittest.TestCase):
         for name in names:
             self.assertNotIn(name.lower(), self.raw.lower())
         self.assertNotRegex(self.raw, r"github\.com|[\w-]+/[\w-]+\.git\b")
+
+
+class Release0967Test(unittest.TestCase):
+    """0.9.67 owner-side safeguards, reviewer evidence and the 1h subagent cache, each pinned."""
+
+    def setUp(self):
+        self.texts = {k: " ".join(v.split()) for k, v in manager_texts().items()}
+        with open(os.path.join(SKILLS, "living-plan", "SKILL.md"), encoding="utf-8") as fh:
+            self.plan = " ".join(fh.read().split())
+
+    def test_run_record_is_the_last_section_after_stop_conditions(self):
+        with open(os.path.join(SKILLS, "manager", "SKILL.md"), encoding="utf-8") as fh:
+            heads = re.findall(r"(?m)^## (.+)$", fh.read())
+        self.assertEqual(heads[-2:], ["Stop conditions", "Run record"])
+
+    def test_two_sided_owner_decisions(self):
+        owner = self.texts["owner-decisions.md"]
+        self.assertIn("Strongest case for <the other option>: <one line>", owner)
+        self.assertIn("Every owner decision, in the plan and in a batch, is two-sided: its "
+                      "options, one recommendation and one line `Strongest case for <the other "
+                      "option>`.", owner)
+        self.assertIn("A hard-to-reverse decision (a schema or data migration, a public URL, API "
+                      "or stored format, anything published or deleted): ask the owner's own "
+                      "view first, in one short question, and give the recommendation after the "
+                      "answer.", owner)
+        self.assertIn("options, your recommendation and one line `Strongest case for <the other "
+                      "option>`", self.plan)
+        self.assertIn("ask the owner's own view first, in one short question, then give your "
+                      "recommendation.", self.plan)
+
+    def test_expertise_question(self):
+        self.assertIn('still ask, in the first batch: "Is there a trap, constraint, invariant or '
+                      'known failure mode in this work you already know of?"; its answers go '
+                      "into the affected phases' acceptance criteria or into the binding "
+                      "decisions.", self.plan)
+
+    def test_vague_destructive_instruction(self):
+        owner = self.texts["owner-decisions.md"]
+        self.assertIn("before any dispatch for it, show the exact action list, each target named",
+                      owner)
+        self.assertIn("One approval covers one listed action, never a class of actions", owner)
+
+    def test_standing_instructions_go_to_notes_verbatim(self):
+        self.assertIn("Every standing instruction the owner gives in chat (e.g. \"don't dispatch "
+                      "without asking me\") is a working-notes line of its own, written at once "
+                      "with the owner's words verbatim, one line each: `Owner standing: "
+                      "\"<words>\"`.", self.texts["establish-state.md"])
+
+    def test_auto_mode_replaces_no_owner_question(self):
+        skill = self.texts["SKILL.md"]
+        talk = skill[skill.index("## Talking to the owner"):skill.index("## Stop conditions")]
+        self.assertIn("Auto mode never replaces an owner question: ask it and wait.", talk)
+        self.assertIn("Auto mode never replaces these questions: ask them and wait for the "
+                      "answers.", self.plan)
+
+    def test_review_evidence_per_criterion(self):
+        fmt = self.texts["brief-review-format.md"]
+        self.assertIn("A1. <criterion, as the plan words it> — met | not met — <evidence: "
+                      "file:line, test name, or command and its output line>", fmt)
+        self.assertIn("A criterion you could not check (no way to run it here, out of reach) is "
+                      "listed under `Not checked` with the reason, never silently marked met; "
+                      "`Not checked` alone never blocks.", fmt)
+
+    def test_blockers_none_is_normal(self):
+        self.assertEqual(self.texts["reviewer-brief.md"].count(
+            "`Blockers: none` is a normal, expected result; never invent a blocker to justify "
+            "the review."), 1)
+
+    def test_one_hour_cache_only_for_worker_and_implementer(self):
+        for name in ("worker", "implementer", "reviewer", "researcher", "fallback"):
+            with open(os.path.join(AGENTS, name + ".md"), encoding="utf-8") as fh:
+                front = fh.read().split("---")[1]
+            nested = "\nexperimental:\n  cacheTtl: 1h\n" in front
+            self.assertEqual(nested, name in ("worker", "implementer"), name)
+            self.assertNotRegex(front, r"(?m)^cacheTtl:", name)
 
 
 if __name__ == "__main__":

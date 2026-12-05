@@ -27,8 +27,14 @@ Options:
   A. <option> — <cost / consequence>
   B. <option> — <cost / consequence>
 Recommendation: <A or B, one sentence why>
+Strongest case for <the other option>: <one line>
 Raised: <date>, during phase <id>
 ```
+
+Every owner decision, in the plan and in a batch, is two-sided: its options, one recommendation
+and one line `Strongest case for <the other option>`. A hard-to-reverse decision (a schema or data
+migration, a public URL, API or stored format, anything published or deleted): ask the owner's own
+view first, in one short question, and give the recommendation after the answer.
 
 ## Decided entry
 
@@ -82,6 +88,7 @@ Devam etmek için <k> karar gerekiyor. Önerim köşeli parantezde.
 
 1. D3 — <soru>  [A: <kısa>]
    A: <seçenek — sonucu>  B: <seçenek — sonucu>
+   B için en güçlü gerekçe: <bir satır>
 2. D5 — 1/D3 = A ise: <soru>  [B: <kısa>]
    ...
 D4 sonraki turda (D3'e bağlı).
@@ -120,3 +127,10 @@ spending money, credentials, security, legal, an Open decision, and anything the
 for the owner stay `NEEDS_OWNER_DECISION` (and so do user-visible design and copy choices where the
 default branch deploys to production): asked when they occur; only that phase and its dependents
 wait (above).
+
+**Vague destructive instruction.** An owner instruction such as "clean up", "delete" or "close"
+whose scope is not exact (which branches, PRs, files, records): before any dispatch for it, show
+the exact action list, each target named (`delete branch <name>`, `close PR #<n>`), and get the
+owner's approval, recorded in the owner's words like any answer. One approval covers one listed
+action, never a class of actions (a yes to the whole list approves each action on it, nothing
+more): a target not on the approved list is asked again.

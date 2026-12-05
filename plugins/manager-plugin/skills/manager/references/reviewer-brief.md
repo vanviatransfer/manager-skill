@@ -78,6 +78,7 @@ A **blocker** (shouldn't merge as is) cites its ground, one of: unmet acceptance
 reproducible bug (give the reproduction or the failing path; a real validation failure counts);
 security or data-safety issue; project-rule breach; missing required test; out-of-scope change;
 plan or record misstatement; or one that "Always blockers" below or a `brief-*.md` file names.
+`Blockers: none` is a normal, expected result; never invent a blocker to justify the review.
 Anything else is a note. **Notes:** at most 3 (lean ones included), each with a concrete
 consequence and a suggested action; none that is cosmetic, needs no action or is "for awareness",
 and never this phase's own `done (PR #n)` status line.
