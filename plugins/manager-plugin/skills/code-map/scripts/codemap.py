@@ -397,7 +397,8 @@ def package_entries(root, known):
 # numbers kept); then the declarations between `;`, `{` and `}` at namespace and class level
 # are classified, and braces are matched for ranges. A file whose braces don't balance with
 # every `#if` branch is read again with only the first branch of each; when that doesn't
-# balance either, its ranges are marked approximate.
+# balance either, its ranges are marked approximate. The pattern lists (signature forms,
+# skipped prefixes, include-root order): `docs/cpp-parser.md` at the repository root.
 C_EXT = (".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx", ".inl")
 C_HEADERS = (".h", ".hpp", ".hh", ".hxx", ".inl")
 C_LANGS = {"C", "C++", "C/C++"}

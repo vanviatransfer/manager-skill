@@ -122,19 +122,15 @@ marker** file; an `<agent>` is an agent id as the Agent tool returned it, or `or
   script prints every subagent of the session, another run's and other work's included.
 
 A later line for the same agent replaces its earlier one (an implementer resumed after its phase's
-line, a run that continues). In a line, `agent` is that id or `orchestrator`, `role` the agent's
-type (yours: `main`) and `model` its last request's, ending `!=<model>` when a request ran on
-another. `requests` counts its API requests; `input` (uncached), `cache read`, `cache write 5m` and
-`cache write 1h` (by cache lifetime) and `output` are token sums over them, each priced differently.
-`context at return` is the figure `subagent_tokens` reports. `warm resumes` and `cold resumes` count
-the requests sent 60 seconds or more after the agent's previous one: cold when the cache had expired
-and the context was written again, warm when it was read; a compaction's first request is neither. A
-subagent's are only those a message to it started (a resume): a request that follows a tool call is
-none, however long the call took. Yours count those too (a wait for a subagent, a long command),
-beside the owner's prompts. `seconds` runs from the agent's first record to its last (yours: from
-the marker's time): a reviewer's is how long the review took. `large results` counts the tool
-results over 8,000 characters, `bash 12k-30k` the Bash results of 12,000 to 30,000 characters
-(the band an output-spilling hook would catch); a line written before plugin 0.9.57 has neither,
-and both still pass. `compactions` (the last field, since 0.9.59; older lines lack it and pass)
-counts the agent's compactions in the line's window: above 0, `context at return` is the size
-after them. `unknown` marks what the transcripts don't show.
+line, a run that continues). The column line above names the fields (`scripts/usage.py`'s
+docstring defines each); to judge a figure: `model` is the last request's, ending `!=<model>` when
+a request ran on another; `input` (uncached), `cache read`, `cache write 5m`, `cache write 1h` and
+`output` are token sums, each priced differently. `warm resumes` and `cold resumes` count the
+requests sent 60 seconds or more after the agent's previous one: cold when the cache had expired
+and the context was written again, warm when it was read; a compaction's first request is neither.
+A subagent's are only those a message to it started (a resume), however long a tool call took;
+yours also count waits for a subagent or a long command, beside the owner's prompts. `seconds`
+runs from the agent's first record to its last (yours: from the marker's time). `large results`
+counts tool results over 8,000 characters, `bash 12k-30k` Bash results of 12,000 to 30,000
+(since 0.9.57); `compactions` (since 0.9.59): above 0, `context at return` is the size after
+them. An older line lacking a field still passes. `unknown` marks what the transcripts don't show.

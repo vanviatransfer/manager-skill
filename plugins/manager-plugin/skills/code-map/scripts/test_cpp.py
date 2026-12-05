@@ -1,4 +1,5 @@
 """Tests for codemap.py on C, C++ and Unreal Engine code (`references/cpp.md`).
+The parser's pattern lists these tests pin: `docs/cpp-parser.md` at the repository root.
 
 python3 -m unittest discover -s <this folder>
 """

@@ -28,26 +28,13 @@ Recognised at file and namespace level, kind-tagged (`query` prints the kind):
   constructors, destructors, operators (conversion operators too), and Unreal `UPROPERTY`
   fields; `X() = default;` and `X(const X&) = delete;` are `defaulted` / `deleted` members,
   never paired with a definition elsewhere;
-- signatures: trailing return types (`auto f() -> std::string`), `decltype(auto)`, nested
-  `noexcept(noexcept(...))`, a parenthesised name (`int (max)(int, int)`), a function returning a
-  function pointer (`void (*get_cb(void))(int)`), and `>` inside a template argument's
-  parentheses (`enable_if_t<(sizeof(T) > 4)>`), and tail words after the parameter list:
-  `const`, `noexcept(...)`, `override`, upper-case macros (`ENGINE_DEPRECATED(...)`) and
-  underscore-led ones (`__THROW`, `__wur`, `_NOEXCEPT`, `__nonnull((1))`,
-  `__attribute__((...))`, SAL annotations such as `_Requires_lock_held_(cs)`), asm labels
-  (`__asm__("x")`, `asm("x")`); a lower-case macro without a leading underscore (`const_fn`) leaves
-  the function unclassified;
+- signatures in the usual C and C++ forms, with attributes, `noexcept`, upper-case and
+  underscore-led macros after the parameter list; a lower-case macro without a leading underscore
+  there (`const_fn`) leaves the function unclassified;
 - out-of-class definitions `Ret Class::Method(...)`: a `method` of `Class` when that class is
   known, with the declaration's location;
-- prefixes skipped before a declaration: `template <...>`, a C++20 `requires` clause (names,
-  `<...>` arguments and parenthesised expressions joined by `&&` / `||`), `inline`, `static`,
-  `constexpr`, `virtual`, `explicit`, `extern "C"`, `[[attributes]]`, `__declspec(...)`,
-  `__attribute__((...))`, an upper-case macro before a keyword or type (`MYLIB_EXPORT
-  template <...> class X`, `class MYLIB_EXPORT X`, `MYLIB_PUBLIC(int) f()`), an upper-case
-  macro call alone on its line or lines (`DISABLE_WARNINGS_PUSH_(...)`), and an upper-case macro
-  call between the return type and the name (`static void PRINTF_FUNC(7, 8) log_msg(...)`: the
-  name is `log_msg`; not when what follows is `__declspec(...)`, `noexcept(...)` or another
-  upper-case macro, which are tail words).
+- prefixes skipped before a declaration: `template <...>`, `requires` clauses, specifiers,
+  attributes, `extern "C"` and upper-case export or annotation macros.
 
 A brace block the patterns cannot classify is skipped on its own: the next declaration starts
 after it, so one miss does not hide the definitions that follow (only `= {...}` and `x{...}`
@@ -111,20 +98,10 @@ counted (never read). A repository without them gets no such line.
 
 ## Includes
 
-`#include "..."` is resolved to a tracked file: relative to the including file, then the include
-roots: in an Unreal project its own module's folder, `Public/`, `Private/`, `Classes/`, the
-module's parent folder, and the folders its `Build.cs` adds with `PublicIncludePaths` /
-`PrivateIncludePaths` (string literals, each relative to the module folder and to its parent,
-and `Path.Combine(ModuleDirectory, "X")`; other computed paths are not read), then every other
-module's and the repository root and every folder named `include`, `inc`, `src` or `Source`:
-of the files found under these, the one whose root is nearest the including file (fewest folder
-steps, so `libs/beta/src/x.cpp` gets `libs/beta/include/util.h`, not alpha's); two different
-files equally near leave the include unresolved. Last, a single tracked file matching ignoring
-case. `#include <...>` is followed only under those roots other than the repository root
-(`<fmt/core.h>` to `include/fmt/core.h`; a project header of the same name as a system one,
-such as a tracked `include/string.h`, is then taken for `<string.h>`); the repository root
-counts for it when the path's first folder is a top-level folder holding headers
-(`<Phys/Phys.h>` to `Phys/Phys.h`). Each folder, form and path is resolved once per run.
+`#include "..."` and `#include <...>` are resolved to tracked files through include roots,
+the root nearest the including file first: two files equally near leave the include unresolved;
+`Build.cs` include paths other than string literals and `Path.Combine(ModuleDirectory, "X")` are
+not read; a tracked header named like a system one (`include/string.h`) is taken for `<string.h>`.
 Resolved includes are imports: `query` paths, the page's "Most imported", `impact` and
 `changed` use them.
 

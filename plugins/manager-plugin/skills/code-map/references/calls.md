@@ -70,19 +70,10 @@ Per name, in this order (`calls <name>` first):
 
 Then, once: `not parsed: <path> (<why>)` for each Python file it couldn't parse (a syntax
 error, including syntax newer than the running Python, a file over 512 KB or not text, or one
-nested too deeply to parse or walk), and always, even when nothing was found, the `coverage:` line:
-static Python calls only; not seen: implicit calls (a constructor running `__init__`,
-operators, `with`, `for`, protocol methods, a base class or framework calling an override or a
-test, a decorator registering it), dynamic calls
-(`exec`, `getattr` or lookups with computed names; a literal `getattr` or lookup is listed and
-followed only as far as the name it is assigned to), other languages, code outside the
-repository (frameworks or tools calling it by name, other packages), untracked files, and tracked
-files it skips or can't read (counted on the text line); calls through `from m import
-*`, imports it can't resolve, shadowed names and methods on objects of unknown type are under
-`possible`; other names the function is bound to are under `renamed`; before changing the
-function's signature or behaviour, also grep for the name and those. An empty section prints
-`none found`. It never says a function has no callers: an empty `callers:` means none was
-resolved, not that none exists.
+nested too deeply to parse or walk), and always, even when nothing was found, the `coverage:`
+line, which names what static resolution cannot see and what to grep before changing the
+function. An empty section prints `none found`. It never says a function has no callers: an
+empty `callers:` means none was resolved, not that none exists.
 
 **C and C++** (`cpp.md`). Nothing is resolved. `definitions:` adds each matching C or C++
 definition, `path:line Class::name (C++ method) [UFUNCTION BlueprintCallable] (declared

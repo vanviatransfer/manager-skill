@@ -51,8 +51,9 @@ standing policy and wins over that rule (owner quotes stay verbatim).
 ## Modes
 
 The project's rules come first. Before any mode writes a page, check the checkout: a dirty tree or
-local commits on no remote ref → never discard them; stop and report. Then fetch and branch from the
-default branch (`vault/<mode>-<date>`); on a dispatch's or session's designated branch, stay on it.
+local commits on no remote ref → never discard them; stop and report. On a dispatch's or the
+session's designated branch, stay on it; else fetch and branch from the default branch
+(`vault/<mode>-<date>`).
 
 1. **Create** (no vault yet). Read the project rules, README, docs, the code's layout, its entry
    points and how it is tested. Draft `index.md`, `glossary.md` and the few topic pages the code
@@ -78,8 +79,8 @@ report. The commit hooks are not part of this; they stay a separate owner choice
 
 ## Landing
 
-1. Run the map's `build` after the pages are final (the vault index holds titles and word
-   counts) and `rules-hint`; commit by path and open a PR.
+1. Run the map's `build` after the pages are final (the index holds their titles) and
+   `rules-hint`; commit by path and open a PR.
 2. Independent review: dispatch a new `manager-plugin:reviewer` (if that type can't run here,
    `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with `[general-purpose:
    <reason>]` in its prompt). Tell it this is a manual review of the vault with no brief file; it

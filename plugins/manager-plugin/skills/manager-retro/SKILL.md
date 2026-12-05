@@ -91,12 +91,12 @@ effect: a revert candidate; confounded or not exercised: not a revert candidate 
 recheck next retro.
 
 From the `usage` lines (plugin 0.9.0 on; the record's `usage` column line names the fields, the
-manager's `references/run-record.md` defines them; an agent's last line counts): what the
-orchestrator and each role really spent, per run and per landed phase, with `input`, cache
-reads, cache writes and `output` kept apart (prices differ). The `orchestrator` line
+manager's `references/run-record.md` **Usage lines** how to judge them; an agent's last line
+counts): what the orchestrator and each role spent, per run and per landed phase, with `input`,
+cache reads, cache writes and `output` kept apart (prices differ). The `orchestrator` line
 counts only its run (from the run marker's time), not the whole session. A `model` ending
-in `!=<model>` (plugin 0.9.9 on): a request of that agent ran on a model other than the
-strategy's; count those agents per role and run. For the
+in `!=<model>` (plugin 0.9.9 on): a request ran off the strategy's model; count those agents
+per role and run. For the
 manager's rotation thresholds: implementers' `warm resumes` and `cold resumes` against their
 `context at return`, and reviewers' `seconds` (a review over the subagent cache's 5 minutes
 makes the next fix round's resume cold). A subagent's resume counts hold only the

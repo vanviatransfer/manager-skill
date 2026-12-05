@@ -1,8 +1,23 @@
 # The search nudge: state, switch, failures, what counts as broad
 
-Read by the code-map skill when turning the search nudge off, or when it blocked or allowed a
-search unexpectedly.
+Read by the code-map and self-training-skills skills when turning the search nudge off, or when
+it blocked or allowed a search unexpectedly.
 
+- Wiring: a `PreToolUse` hook on Grep, Glob and Bash (`hooks/codemap-search-nudge.sh`, logic in
+  `scripts/search_nudge.py`). It acts only in a repository (the session's working directory, up
+  to the folder holding `.git`) whose `.codemap.json` is a plain file with a `map`; elsewhere it
+  does nothing but the skills branch (below).
+- The block line names the runnable command,
+  `<python> "<plugin>/skills/code-map/scripts/codemap.py" query <term> --root "<repo top>"`,
+  so agents without the Skill tool can run it; when that path can't be resolved it names the
+  skill instead. A `codemap.py query` or `mentions` run earlier in the session counts as using
+  the map: no block.
+- Skills branch: with a marked self-training skill (map or not; no `.codemap.json`, or one
+  without a `map`, it still works), a session's first search of skill files (`.claude/skills/`,
+  `SKILL.md`, `lessons.md`, `*/skills/*`, `references/` when a marked skill has one, a marked
+  skill's records file and its folder) is blocked once with the runnable `skilltrain.py query`
+  command; repeated, it is allowed. This is apart from the map's own one-time block; with no
+  marked skill such a search goes to the map's branch. `"search_nudge": false` turns both off.
 - Each subagent counts on its own: the state key is the hook input's `session_id`, its `agent_id`
   (set inside a subagent) and `transcript_path`, plus the repository's top folder. The state is an
   empty marker file under the OS temp folder (`manager-plugin-search-nudge-<uid>`, mode 700, files
