@@ -3690,3 +3690,32 @@ Adopted (characters before → after):
   mutation restoring the old order fails it); `Release0962Test` pins the new wording;
   `test_usage.py` checks every column in `usage.py`'s docstring and the judged ones in
   `run-record.md`.
+
+### 81. Narrow-audit fixes: C/C++ coverage line, records dedupe, refresh against checkout (0.9.64)
+
+Why: a narrow audit of the files 0.9.63 changed, each finding checked by a reviewer at 0.9.63,
+found text that no longer matched the code or the step it describes. No script behavior changed.
+
+Adopted (characters before → after):
+- `calls.md` (9,801 → 9,865): "the `coverage:` line is unchanged" was wrong; `calls` prints the
+  C/C++ coverage line (`CPP_COVERAGE`) when every name is defined only in C/C++, as `cpp.md`
+  says. It now says so.
+- code-map `SKILL.md` (7,957 → 7,972): "In the manager" read as if the yes / not this time /
+  never question always comes; `code-map-check.md` asks it only with no vault. It now says
+  "with no vault".
+- self-training-skills `SKILL.md` (12,447 → 12,555): Train step 7 fetches and branches from the
+  default branch, whose newer head may already hold some resolved records rows; appending all of
+  them would duplicate rows. Step 7 now appends only the rows the branch's records file lacks.
+  Order: 6 proposes and ends the turn; 7 checks the checkout, stays on a designated branch or
+  fetches and branches, drops already-present rows, then applies the owner's choices, `check`
+  and `build`; 8 lands through a reviewed PR.
+- manager-retro `SKILL.md` (9,522 → 9,532): the column is `review context per round`
+  (`run-record.md`, `record_check.py`), not `review context`.
+- `search-nudge.md` (3,843 → 3,766): the block command's description is one bullet; "turns both
+  off" folded into "Off (both branches)".
+- create-vault `SKILL.md` (7,662 → 7,647): Refresh checks pages against the checked-out code, not
+  the default branch head: on a designated branch behind the default branch, the `Verified`
+  commit must be one on that branch.
+- Rejected: cutting `run-record.md`'s "Retro switch" paragraph (pinned in `test_retro.py`).
+- Tests: `Release0964Test` pins the calls, code-map, Train, retro and Refresh wording;
+  `Release0962Test`'s step-7 order pin now includes the dedupe sentence.

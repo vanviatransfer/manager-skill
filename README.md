@@ -296,6 +296,10 @@ self-training skills point to `search-nudge.md` and the manager's `code-map-chec
 repeating them, self-training's Train fetches first, and create-vault and Train keep a designated
 branch before any fetch and branch.
 
+Since 0.9.64 Train appends only the resolved records rows its branch lacks, create-vault's
+Refresh checks pages against the checked-out code, and `calls.md` says when the `coverage:` line
+describes C/C++.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

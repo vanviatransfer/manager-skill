@@ -62,8 +62,8 @@ session's designated branch, stay on it; else fetch and branch from the default 
 2. **Adopt** (a vault exists). Keep its structure and file names. Add only what is missing from the
    rules above: an index line, a `Verified` line, a source. Report what doesn't fit (status, plan
    content, secrets) instead of rewriting it.
-3. **Refresh** (the owner asks to update it). For each page, check its facts against the code at
-   the default branch head; correct what changed, mark what you can't confirm, and update the
+3. **Refresh** (the owner asks to update it). For each page, check its facts against the checked-out
+   code; correct what changed, mark what you can't confirm, and update the
    `Verified` lines. Touch no page you didn't check.
 
 ## Map and rules block
