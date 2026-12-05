@@ -855,7 +855,12 @@ class Release0963Test(unittest.TestCase):
                       "`Public/`, `Private/`, `Classes/`",
                       "a single tracked file matching ignoring case",
                       "the repository root only when the path's first folder is a top-level "
-                      "folder holding headers"):
+                      "folder holding headers",
+                      "then through its own Unreal module's roots, first hit wins",
+                      "`Classes/`, its parent folder, its `Build.cs` include paths",
+                      "Among these the root nearest the including file wins",
+                      "`#include <...>` gets neither the including file's folder nor the case "
+                      "pass"):
             self.assertIn(words, cpp, words)
         self.assertNotIn("`<lib/core.h>`", cpp)
         root = os.path.join(SKILLS, "..", "..", "..")
