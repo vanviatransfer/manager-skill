@@ -48,8 +48,10 @@ The rules, by name:
   the check finds drifted ledger lines, not every comment that should be one.
 - open-light-range (since plugin 0.9.59): the record ends with landed `PASS (light check)` phase
   lines (no phase line after them with a full review: a PASS, PASS WITH NOTES or CHANGES
-  REQUIRED verdict without `(validation not run)`, and not a `PASS (clean integration)` landing,
-  whose review predates them) and the `--ledger` file holds
+  REQUIRED verdict without `(validation not run)`, and not a `PASS (clean integration)` landing:
+  its row can't tell whether its review ran before or after them, and that review did not land
+  its own PR, so `references/establish-state.md` keeps the range open; the run-end audit or
+  `--open-range` covers it) and the `--ledger` file holds
   no run-end audit line of this run that names each of their phases (`Run-end audit of
   <base>..<end> (PRs #a, #b; phases a, b); lands nothing.`, a batched `<a>+<b>` line's every
   part) after a round line whose verdict is not `(validation not run)`. Without `--ledger` no

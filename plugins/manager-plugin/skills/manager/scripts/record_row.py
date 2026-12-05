@@ -33,12 +33,12 @@ of that id) then replaces a typed `--impl-context` (joined by `+`) or round's
 `--review-context`: a figure measured after a compaction is the real one, a typed one may be a
 size from before it. A repeated id (a resumed agent) gives its figure only to its last place;
 earlier places count as having none. A part with no figure keeps its typed value when the typed
-field has one part per agent (per round), else `unknown`; a typed field that can't be aligned and
-leaves a part without a figure stays as typed. Notes on stderr: `context from usage: ...` when a
-figure was used; the record header's plugin version when it differs from this plugin's
-(`plugin.json`); after a `PASS (light check)` row, `open light range: phases <a>, <b>; the next
-reviewer dispatch carries Light-checked since last full review:` (the landed light rows at the
-record's end).
+field has one part per agent (per round), else `unknown`; a measured figure is never dropped (a
+typed field that can't be aligned stays as typed only when no part has a figure). Notes on
+stderr: `context from usage: ...` when a figure was used; the record header's plugin version when it
+differs from this plugin's (`plugin.json`); after a `PASS (light check)` row, `open light range:
+phases <a>, <b>; the next reviewer dispatch carries Light-checked since last full review:` (the
+landed light rows at the record's end).
 
 Before writing, the row is checked with `record_check.py`'s own rules; a row it would flag, a
 ledger line not in the ledger's form, a landed outcome whose last verdict is not a pass, or a
@@ -176,16 +176,16 @@ def usage_lines(session, agents):
 
 def merged(typed, values, joiner):
     """A context field: each agent's figure (None: none), a part without one from the typed
-    field when it has one part per value, else `unknown`; a typed field that can't be aligned
-    stays as typed when a part has no figure."""
+    field when it has one part per value, else `unknown`. A measured figure is never dropped:
+    a typed field that can't be aligned stays as typed only when no place has a figure."""
     split = r"\s*\+\s*" if joiner == "+" else r"\s*,\s*"
     given = typed not in (None, "unknown")
     parts = re.split(split, typed.strip()) if given else None
     aligned = parts if parts and len(parts) == len(values) else None
-    out = [value or (aligned[i] if aligned else "unknown") for i, value in enumerate(values)]
-    if given and aligned is None and None in values:
+    if given and aligned is None and not any(values):
         return typed
-    return joiner.join(out)
+    return joiner.join(value or (aligned[i] if aligned else "unknown")
+                       for i, value in enumerate(values))
 
 
 def last_only(lines, agents):

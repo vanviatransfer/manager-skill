@@ -141,6 +141,30 @@ class ReviewerGateTest(unittest.TestCase):
         self.assertEqual(self.gate("Role: reviewer, no brief", agent="manager-plugin:fallback"),
                          (0, ""))
 
+    @needs_sh
+    def test_general_purpose_and_bare_reviewer_are_gated(self):
+        """Round-2 fix: a general-purpose reviewer (`[general-purpose: <reason>]`, `Role:
+        reviewer`) and a bare `reviewer` type are gated; a general-purpose implementer or worker
+        naming the file passes; the general-purpose rule still holds after the gate."""
+        hatch = "[general-purpose: no plugin agents]\n"
+        brief = "Read and follow references/reviewer-brief.md.\nRole: reviewer\nPR #3."
+        code, err = self.gate(hatch + brief, agent="general-purpose")
+        self.assertEqual(code, 2)
+        self.assertIn("Light-checked since last full review:", err)
+        self.assertEqual(self.gate(hatch + brief + "\n" + self.FIELD, agent="general-purpose"),
+                         (0, ""))
+        code, err = self.gate(brief + "\n" + self.FIELD, agent="general-purpose")
+        self.assertEqual(code, 2)  # no escape hatch: blocked as general-purpose
+        self.assertIn("general-purpose is blocked", err)
+        code, err = self.gate("Review PR #3 per reviewer-brief.md.", agent="reviewer")
+        self.assertEqual(code, 2)
+        self.assertIn("Light-checked since last full review:", err)
+        self.assertEqual(self.gate("Review PR #3 per reviewer-brief.md.\n" + self.FIELD,
+                                   agent="reviewer"), (0, ""))
+        for role in ("implementer", "worker"):
+            prompt = hatch + "Trim reviewer-brief.md by 20 words.\nRole: %s" % role
+            self.assertEqual(self.gate(prompt, agent="general-purpose"), (0, ""), role)
+
 
 class CodemapCommitCheckTest(unittest.TestCase):
     """codemap-commit-check.sh: blocks a `git commit` only in an opted-in repo with a stale map."""

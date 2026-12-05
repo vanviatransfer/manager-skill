@@ -25,12 +25,16 @@ fi
 norm=$(printf '%s' "$type" | tr 'A-Z' 'a-z' | tr -d ' _-')
 
 # Reviewer gate (0.9.59): in a manager run (the session's marker exists), a reviewer dispatch
-# (manager-plugin:reviewer, or manager-plugin:fallback with "Role: reviewer") built from
-# reviewer-brief.md must carry the light-range field. Other agents naming the file pass.
+# (manager-plugin:reviewer or reviewer, or manager-plugin:fallback or general-purpose with
+# "Role: reviewer") built from reviewer-brief.md must carry the light-range field. Other agents
+# naming the file pass; a general-purpose reviewer then still meets the general-purpose rule.
 key='"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9_-]\{1,\}\)"'
 case "$norm:$input" in
-  managerplugin:reviewer:*reviewer-brief.md* | managerplugin:fallback:*'Role: reviewer'*)
-    case "$input" in *reviewer-brief.md*) ;; *) exit 0 ;; esac
+  managerplugin:reviewer:*reviewer-brief.md* | reviewer:*reviewer-brief.md* | \
+  managerplugin:fallback:*'Role: reviewer'*reviewer-brief.md* | \
+  managerplugin:fallback:*reviewer-brief.md*'Role: reviewer'* | \
+  generalpurpose:*'Role: reviewer'*reviewer-brief.md* | \
+  generalpurpose:*reviewer-brief.md*'Role: reviewer'*)
     if [ -n "${HOME:-}" ] && ! printf '%s' "$input" | grep -q '"agent_id"[[:space:]]*:'; then
       id=$(printf '%s' "$input" | sed -n -e "/$key/{" -e "s/.*$key.*/\\1/p" -e q -e '}' \
         2>/dev/null) || id=
@@ -41,7 +45,7 @@ case "$norm:$input" in
         exit 2
       fi
     fi
-    exit 0 ;;
+    [ "$norm" = generalpurpose ] || exit 0 ;;
 esac
 
 case "$input" in

@@ -402,6 +402,19 @@ class RecordCheckTest(unittest.TestCase):
         for row in (clean, unrun_row):
             self.assertEqual(self.light_rules(self.light_record(light % "3", row)),
                              (1, ["open-light-range"]), row)
+        # round-2 review: the clean row's review may postdate the light rows, but the row can't
+        # say so; the run-end audit (or --open-range) closes the range
+        audit3 = audit[1].replace("phases 3, 4a, 4b", "phases 3")
+        self.assertEqual(self.light_rules(self.light_record(light % "3", clean), audit[0],
+                                          audit3), (0, []))
+        self.assertIn("the run-end audit or `--open-range` covers it",
+                      " ".join(record_check.__doc__.split()))
+        # INTEGRATE is no full review verdict: an integration round does not close the range
+        self.assertNotIn("INTEGRATE", record_check.REVIEWED)
+        integrate = "10 | standard | sonnet/opus | 0 | 1 | unknown | INTEGRATE, blocked | none " \
+                    "| none | none"
+        self.assertEqual(self.light_rules(self.light_record(light % "3", integrate)),
+                         (1, ["open-light-range"]))
         # the owner ended the run with the range open, or its audit stayed unreviewed
         self.assertEqual(self.rules(record, "--open-range", "0123abc..89abcdef"), (0, []))
         args = ("--ledger", self.write("l.txt", unrun + "\n" + audit[1] + "\n"),

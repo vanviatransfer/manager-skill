@@ -103,7 +103,12 @@ class RecordRowTest(unittest.TestCase):
         code, out, _ = self.run_row("8", "--outcome", "landed", *two, "--impl-agent", "a1",
                                     "--impl-agent", "a2", "--impl-context", "262000",
                                     "--review-agent", "r1", "--review-agent", "r2")
-        self.assertEqual(out.split(" | ")[4], "262000")  # can't be aligned, a part unknown
+        # can't be aligned: the measured figure is kept, the other part unknown
+        self.assertEqual(out.split(" | ")[4], "150000+unknown")
+        code, out, _ = self.run_row("8b", "--outcome", "landed", *two, "--impl-agent", "a2",
+                                    "--impl-agent", "zz", "--impl-context", "262000",
+                                    "--review-agent", "r1", "--review-agent", "r2")
+        self.assertEqual(out.split(" | ")[4], "262000")  # nothing measured: stays as typed
         code, _, err = self.run_row("9", "--outcome", "landed", *one, "--impl-agent", "a1",
                                     "--review-agent", "r1", "--review-agent", "r2")
         self.assertEqual(code, 1)
@@ -420,6 +425,30 @@ class RecordRowTest(unittest.TestCase):
                 bare=True)
             self.assertEqual(code, 0, err)
             self.assertEqual(self.lines()[-1].split(" | ")[5], want, typed)
+
+    def test_a_repeated_id_with_one_typed_part_keeps_the_figure(self):
+        """Round-2 fix: a repeated id and a typed field of one part: the measured figure is
+        written at the id's last place, earlier places `unknown`; the note says what was
+        written, never the typed figure as if measured."""
+        self.transcripts()
+        two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
+               "--line", L + "round 2: PASS at 0456def; blockers: none")
+        for extra, field, want, said in (
+                (("--impl-agent", "i1", "--impl-agent", "i1", "--impl-context", "300000",
+                  "--review-agent", "v1"), 4, "unknown+60100",
+                 "impl unknown+60100 (typed 300000 replaced)"),
+                (("--impl-agent", "i2", "--review-agent", "v1", "--review-agent", "v1",
+                  "--review-context", "250000"), 5, "unknown, 30100",
+                 "review unknown, 30100 (typed 250000 replaced)")):
+            if os.path.exists(self.record):
+                os.remove(self.record)
+            code, _, err = self.run_row("3", "--outcome", "landed", "--header", HEADER, *two,
+                                        "--session", SID, *extra, bare=True)
+            self.assertEqual(code, 0, err)
+            self.assertEqual(self.lines()[-1].split(" | ")[field], want)
+            self.assertIn(said, err)
+            self.assertNotIn("300000;", err)
+            self.assertNotIn("review 250000", err)
 
     def test_plugin_version_note(self):
         with open(record_row.PLUGIN_JSON, encoding="utf-8") as fh:

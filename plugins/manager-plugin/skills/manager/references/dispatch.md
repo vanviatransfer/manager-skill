@@ -14,11 +14,11 @@ spawn further subagents. Plan-only PRs use the same two. If a role's type isn't 
 a missing tool (e.g. the GitHub MCP server has another name), use `manager-plugin:fallback` for
 every later dispatch of that role in this run, with `Role: implementer | reviewer` on the line after
 `Read and follow ...`. Use `general-purpose` only if no plugin agent type is available at all, with
-`[general-purpose: <reason>]` in the prompt: the plugin's hook blocks any other general-purpose
-spawn. Never use `manager-plugin:worker` for a phase: it isn't bound to the briefs. If the fallback
-fails the same way, that is an environment failure (stop condition). If a
-subagent can't read the brief's path, paste the file's instruction block instead, plus the text of
-each `brief-*.md` file whose trigger applies.
+`[general-purpose: <reason>]` and the same `Role:` line in the prompt: the plugin's hook blocks
+any other general-purpose spawn. Never use `manager-plugin:worker` for a phase: it isn't bound to
+the briefs. If the fallback fails the same way, that is an environment failure (stop condition).
+If a subagent can't read the brief's path, paste the file's instruction block instead, plus the text
+of each `brief-*.md` file whose trigger applies.
 
 **Dispatch fit check.** Before a dispatch outside the loop's own (the loop's implementer and
 reviewer dispatches are never replaced or skipped), including one the owner asks for: can this agent
