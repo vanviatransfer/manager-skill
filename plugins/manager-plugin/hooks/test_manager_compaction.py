@@ -264,7 +264,8 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
         state = " ".join(read(os.path.join(MANAGER, "references", "establish-state.md")).split())
         self.assertIn("Keep your working-notes lines in `%s`, written then (`mkdir -p`; a new run "
-                      "starts it fresh, a compaction keeps it); edit only the line that changed, "
+                      "starts it fresh, carrying its `Owner standing:` lines over verbatim; a "
+                      "compaction keeps it); edit only the line that changed, "
                       "never print the block. Can't be written → state each line once, when set "
                       "or changed." % NOTES, state)
         self.assertIn('notes="$HOME/.claude/manager-runs/notes/$id.md"\n', read(HOOK))

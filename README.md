@@ -119,7 +119,9 @@ A Claude Code plugin with seven skills:
   living plan has recurring work): a worker skill in `.claude/skills/<name>/`, per-use records (in
   the vault if there is one) and a labelled lessons table; the owner's reactions in conversation
   become records too. On request it trains a skill from that evidence: it measures the records,
-  proposes at most three changes, and lands the owner's choice through a reviewed PR.
+  proposes at most three changes, and lands the owner's choice through a reviewed PR. Its Audit
+  mode (0.9.68, only when you ask) reports oversized project skills, rules that live only in a
+  skill's `references/`, and duplicate or conflicting rule lines, and changes only what you approve.
   A skill can never override the project rules, the plan or the manager's review and owner-authority
   rules. Its `skilltrain.py` (standard-library Python) checks the files (shape, routing of every
   `references/` file from `## Knowledge`, cited lesson ids and their verifier outcomes, and with
@@ -325,6 +327,12 @@ and the worker and implementer ask for a one-hour cache, which the resume nudge 
 follow. The manager skill's **Stop conditions** now come before its **Run record**, the last
 section.
 
+Since 0.9.68 the final report and the decision batch open with four lines (awaiting you, goal,
+how, went wrong; the last never "none" while a validation did not run, a light range is still
+unreviewed or an audit ended with no review), and self-training-skills has an owner-invoked Audit
+mode that proposes skill and rules-file cleanups and changes only the items you approve. A new
+run's working notes keep the earlier `Owner standing:` lines.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -442,7 +450,8 @@ against run records, not measurements):
   alternative, which becomes a follow-up phase). Irreversible, spending, credential, security and
   legal choices still stop the phase with `NEEDS_OWNER_DECISION`.
 - **One-line waits (0.9.56; 0.9.55's silent runs before):** no per-phase or progress reports to
-  the owner during a run; one report at the end (the final report or the decision batch). A turn
+  the owner during a run; one report at the end (the final report or the decision batch), which
+  since 0.9.68 opens with four lines: awaiting you, goal, how, went wrong. A turn
   that ends while waiting on a subagent or job carries at most one short line (what finished,
   what started), never an interim report, summary or repeat. The manager writes more before the
   end only for a blocker that needs the owner now or an approval a rule requires (such as

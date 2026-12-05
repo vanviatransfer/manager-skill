@@ -3862,3 +3862,37 @@ Adopted:
   unchanged.
 - Tests: `Release0967Test` in `hooks/test_text_rules.py` pins each rule; `test_resume_nudge.py`
   covers the 1-hour, 5-minute, no-split and untimed cases.
+
+### 85. Final-report header, self-training audit mode (0.9.68)
+
+Why: a long final report or decision batch makes the owner hunt for what waits on them and what
+went wrong, and project skills and rules files grow, duplicate and drift with nothing that looks
+at them as a whole. Source: owner-approved after an independent check; the four-line header and
+the prune idea came from a video on Anthropic's Claude Code study (its figures are unverified
+and not cited here).
+
+Adopted:
+1. `final-report.md`: the final report and the decision batch open with four lines in the owner's
+   language (awaiting you, goal, how, went wrong); the went-wrong line names a validation
+   `not run`, an open unreviewed light range and an audit that ended **no review**, and is never
+   "none" while one holds. Mid-run messages keep their one short line. `owner-decisions.md`
+   **Asking the batch** points to it.
+2. self-training-skills **Audit** mode (`references/audit.md`), owner-invoked only (not scheduled,
+   not part of `due`): skill sizes against an estimated ~14,000-character re-injection cap (an
+   estimate of the 5,000-token cap, not a measurement), binding rules that live only in
+   `references/`, duplicate or conflicting lines across the rules files and project skills; one
+   page of findings, nothing "unused" without records, plugin-owned text, plugin skills, personal
+   files, hooks and scheduled tasks out of scope; per-item approval, landing as in Train step 8;
+   never weakens a project rule.
+3. Review notes from 0.9.67: a new run's notes file carries the `Owner standing:` lines over
+   verbatim (`establish-state.md`); the 5-minute cache wording now names the shortest cache life
+   (manager-retro, `usage.py`, `agents/worker.md`); `resume_nudge.py` notes that a last request
+   that wrote no cache counts as 5 minutes even for a 1-hour agent (an early block a resend
+   clears). Left as they are: `dispatch.md` **Rotation**, `resume_nudge.py` and
+   `manager-resume-nudge.sh` headers (already name both lifetimes), `agents/researcher.md` (no
+   cache claim; the researcher keeps 5 minutes), README and TODO history.
+- Ceilings: manager `SKILL.md` untouched; manager-retro `SKILL.md` 9,532 → 9,529 characters (its
+  longer cache wording paid for by cuts that drop no rule); self-training `SKILL.md` 12,634 →
+  12,660, now pinned at that size.
+- Tests: `Release0968Test` in `hooks/test_text_rules.py`;
+  `SizeCeilingTest.test_self_training_skill`.
