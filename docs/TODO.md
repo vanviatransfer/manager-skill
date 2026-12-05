@@ -3873,10 +3873,10 @@ and not cited here).
 
 Adopted:
 1. `final-report.md`: the final report and the decision batch open with four lines in the owner's
-   language (awaiting you, goal, how, went wrong); the went-wrong line names a validation
-   `not run`, an open unreviewed light range and an audit that ended **no review**, and is never
-   "none" while one holds. Mid-run messages keep their one short line. `owner-decisions.md`
-   **Asking the batch** points to it.
+   language (awaiting you, goal, how, went wrong); the went-wrong line names an open fix phase
+   the run cannot reach, a validation `not run`, an open unreviewed light range and an audit that
+   ended **no review** twice, and is never "none" while one holds. Mid-run messages keep their
+   one short line. `owner-decisions.md` **Asking the batch** points to it.
 2. self-training-skills **Audit** mode (`references/audit.md`), owner-invoked only (not scheduled,
    not part of `due`): skill sizes against an estimated ~14,000-character re-injection cap (an
    estimate of the 5,000-token cap, not a measurement), binding rules that live only in
@@ -3898,3 +3898,48 @@ Adopted:
   12,660, now pinned at that size.
 - Tests: `Release0968Test` in `hooks/test_text_rules.py`;
   `SizeCeilingTest.test_self_training_skill`.
+
+### 86. Text-audit fixes: handoff authority, safe-point order (0.9.69)
+
+Why: an independent text audit at 0.9.68, each item checked by a reviewer. The new session asked
+again what the owner's `/session-handoff` file already quoted verbatim, against the owner's intent,
+and the handoff asked for the app restart before its own safe point. Numbers are the audit's.
+
+Adopted:
+1. Handoff authority, receiving side: the verbatim quotes in the `/session-handoff` file the
+   owner's own first message names count as the owner's words in this conversation (manager
+   `SKILL.md` **Authority**, `owner-decisions.md` states table note, `model-strategy.md` rule 1);
+   any other cross-session message still does not. `landing.md`: a handed-over merge approval
+   holds only for the same PR at the same reviewed head SHA.
+2. session-handoff step 0: the quit-and-reopen instruction comes only after step 1's safe point.
+3. Manager `SKILL.md`: `dispatch.md` is read "(the whole file)" (its sections no longer run from
+   **Ignored-data guard** to **Series mode**); pays for 1.
+4. `owner-decisions.md` and living-plan step 4: a hard-to-reverse item shows only its question,
+   no bracketed recommendation; a bare `evet` does not answer it.
+5. `establish-state.md`: a session started with a `/session-handoff` file writes that file's
+   `Owner standing:`, model-strategy and `Merge approval` lines into its notes at once.
+6. `model-strategy.md` gate line: "(manager dışı yarım iş için önce `/session-handoff`)".
+7. `model-strategy.md` and `session-check.md`: session checks the handoff file records as applied
+   or declined are not asked again.
+9. Audit mode, step 5: the step-8 reviewer checks only the hard limits, evidence, project-rule
+   conflicts and the required validation.
+10. Vague destructive instruction: the action list comes "before acting or dispatching for it".
+11. Living plan step 4: commit and land the plan before "stop there".
+12. Audit mode scope and step 3: `.claude/CLAUDE.md` and `@path` imports.
+13. `owner-decisions.md`: inside the final report, the report's header serves (no second one).
+14. session-handoff step 3: ", in the owner's language" deleted (the prompt is Turkish on
+    purpose).
+- From the 0.9.68 review: the README and ### 85 went-wrong summaries name the open fix phase and
+  "twice"; audit.md's out-of-scope text is "never changed" (was "never read for findings or
+  changed", which its duplicate-rule sentence contradicted).
+- Dropped by the reviewer: 8, 16, 17 and all proposed cuts.
+- Ceilings: manager `SKILL.md` 17,598 → 17,593 characters; session-handoff `SKILL.md` 5,059 →
+  5,048.
+- Tests: `Release0969Test` in `hooks/test_text_rules.py`; pins changed for 2, 3, 10, 11 and the
+  audit exclusions; `test_section_names_the_references_cite_resolve_in_the_skill` now finds
+  **Series mode** and **Ignored-data guard** as `dispatch.md` sections.
+
+Later:
+- 15. The restart wording (quit the app, reopen, `devam`) fits the desktop app only: the CLI needs
+  `claude --resume`/`--continue` and a cloud session cannot restart. No room under the
+  session-handoff ceiling now.

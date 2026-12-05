@@ -160,7 +160,9 @@ Once the strategy is settled (step 0 item 6), write the run id to this session's
 your working-notes lines in `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`, written then
 (`mkdir -p`; a new run starts it fresh, carrying its `Owner standing:` lines over verbatim; a
 compaction keeps it); edit only the line that changed, never print the block. Can't be written →
-state each line once, when set or changed. The hooks read both.
+state each line once, when set or changed. The hooks read both. A session the owner started with a
+`/session-handoff` file writes that file's `Owner standing:`, model-strategy and `Merge approval`
+lines into its notes at once.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's

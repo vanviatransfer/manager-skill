@@ -328,11 +328,19 @@ follow. The manager skill's **Stop conditions** now come before its **Run record
 section.
 
 Since 0.9.68 the final report and the decision batch open with four lines (awaiting you, goal,
-how, went wrong; the last never "none" while a validation did not run, a light range is still
-unreviewed or an audit ended with no review), and self-training-skills has an owner-invoked Audit
-mode that proposes skill and rules-file cleanups (never in the plugin's code-map block, which
-the next map refresh rewrites) and changes only the items you approve. A new
-run's working notes keep the earlier `Owner standing:` lines.
+how, went wrong; the last never "none" while an open fix phase is out of reach, a validation did
+not run, a light range is still unreviewed or an audit ended with no review twice), and
+self-training-skills has an owner-invoked Audit mode that proposes skill and rules-file cleanups
+(never in the plugin's code-map block, which the next map refresh rewrites) and changes only the
+items you approve. A new run's working notes keep the earlier `Owner standing:` lines.
+
+Since 0.9.69 a new session started from a `/session-handoff` file takes that file's verbatim
+owner quotes as the owner's words (a handed-over merge approval only for the same PR at the same
+reviewed SHA), copies its standing, strategy and merge-approval lines into its notes and skips
+session checks it records as settled. The handoff asks for the restart only after the safe point,
+a hard-to-reverse decision shows no recommended pick and a bare `evet` does not answer it, and the
+living plan lands before it stops. The Audit mode also reads `.claude/CLAUDE.md` and `@path`
+imports, and its reviewer checks only the hard limits.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

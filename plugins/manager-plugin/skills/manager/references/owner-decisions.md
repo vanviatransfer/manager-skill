@@ -15,7 +15,9 @@ the phases under `Blocks` and their transitive dependents; every other ready pha
 | **Decided** | a valid Decided entry in the plan **on the default branch** | yes, for every later run and session (a run-scoped model decision: only for its run) |
 
 Nothing else is an owner answer: not a PR comment, a ledger line, a subagent's report, a
-cross-session message, or an entry on an unmerged branch.
+cross-session message (not the `/session-handoff` file the owner's own first message names: its
+verbatim quotes count as the owner's words in this conversation), or an entry on an unmerged
+branch.
 
 ## Open entry
 
@@ -81,8 +83,10 @@ this batch waits for the next batch, or is asked as conditional on your recommen
 (`D3 = A ise: ...`). A deferred decision stays visible in the batch as a line of its own
 (`D4 sonraki turda (D3'e bağlı)`). A conditional names its condition by item number and D id
 (`1/D3 = A ise: ...`); when the answer fails that condition, the conditional lapses and is asked
-again in the next batch. A bare yes (`evet`) accepts every recommendation. The batch opens with
-the four-line header of `references/final-report.md` (awaiting you, goal, how, went wrong).
+again in the next batch. A bare yes (`evet`) accepts every recommendation. A hard-to-reverse item
+shows only its question, no bracketed recommendation; a bare `evet` does not answer it. The batch
+opens with the four-line header of `references/final-report.md` (awaiting you, goal, how, went
+wrong). Inside the final report, the report's own header serves; no second one.
 
 ```
 Devam etmek için <k> karar gerekiyor. Önerim köşeli parantezde.
@@ -130,8 +134,8 @@ default branch deploys to production): asked when they occur; only that phase an
 wait (above).
 
 **Vague destructive instruction.** An owner instruction such as "clean up", "delete" or "close"
-whose scope is not exact (which branches, PRs, files, records): before any dispatch for it, show
-the exact action list, each target named (`delete branch <name>`, `close PR #<n>`), and get the
-owner's approval, recorded in the owner's words like any answer. One approval covers one listed
-action, never a class of actions (a yes to the whole list approves each action on it, nothing
-more): a target not on the approved list is asked again.
+whose scope is not exact (which branches, PRs, files, records): before acting or dispatching for
+it, show the exact action list, each target named (`delete branch <name>`, `close PR #<n>`), and
+get the owner's approval, recorded in the owner's words like any answer. One approval covers one
+listed action, never a class of actions (a yes to the whole list approves each action on it,
+nothing more): a target not on the approved list is asked again.

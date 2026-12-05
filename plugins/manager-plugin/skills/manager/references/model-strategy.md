@@ -10,8 +10,9 @@ strategy is never applied by inference.
 
 **Which strategy applies** (first match):
 1. A strategy the owner gave in this conversation for this run — including, on a resume, words
-   that adopt the recorded one ("aynı modelle devam") — and, after compaction, the working-notes
-   line as the notes file (or, without one, the summary) carries it.
+   that adopt the recorded one ("aynı modelle devam") or the answer the owner's `/session-handoff`
+   file (the one the owner's own first message names) quotes verbatim — and, after compaction, the
+   working-notes line as the notes file (or, without one, the summary) carries it.
 2. After a compaction that lost that line: the plan's `run` record on the default branch, only if
    its id equals this run's id as the notes file or the summary carries it. Otherwise **ask** —
    never fall back to a standing policy for a run already under way.
@@ -28,7 +29,7 @@ end the turn:
 ```
 Bu çalışma için önerim: <Sonnet | Opus | Karma: standard → Sonnet, critical → Opus, işaretsiz → standard>.
 Gerekçe: <tek cümle: doğruluk riski, karmaşıklık, tahmini token tüketimi ve maliyet>.
-[Bu konuşmada ilgisiz işler var: yeni oturumda başlamanızı öneririm; devir notu gerekmez, "planı manager ile devam ettir" yazın (manager dışı yarım iş için not alın)]
+[Bu konuşmada ilgisiz işler var: yeni oturumda başlamanızı öneririm; devir notu gerekmez, "planı manager ile devam ettir" yazın (manager dışı yarım iş için önce `/session-handoff`)]
 [Başlamadan önce önerim: `/autocompact 300k` çalıştırın[ (şu an <değer>)]; cc-plugin-you-should-know'ı kapatın]
 [Boşta sıkıştırma önerim: `~/.claude/settings.json` `env` bloğuna
 `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000` (sonraki oturumdan itibaren)]
@@ -45,8 +46,8 @@ Model tercihiniz hangisi?
 The bracketed lines only when they apply (unrelated earlier work in this conversation, the session
 check, no vault, a setup PR to make, no Python, and the landing line when step 0 already shows the
 **Landing-method offer**'s conditions: read it in `references/landing.md`), with only the items
-found. An install answer is
-carried out right after the gate.
+found, none that the `/session-handoff` file records as applied or declined. An install answer
+is carried out right after the gate.
 
 **Improvement pass** (opt-in, default off): one Opus pass at the end of the run
 (`references/improvement-pass.md`). It is on only when the owner says yes to its line at the gate
