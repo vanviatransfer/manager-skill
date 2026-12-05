@@ -8,9 +8,6 @@ origin/<default>`, if the project rules allow switching it. Rules that forbid mo
 checkout → skip it, say so in the final report and name the end-of-run steps that skipped with it
 (the self-training grep, `due` and `check`, which need `HEAD` at `origin/<default>`).
 
-Improvement pass on → read `references/improvement-pass.md` and run the pass before
-writing the report.
-
 Light-checked changes with no full review after them → first the run-end audit
 (`references/review-round.md`, **Run-end audit**); a real defect it finds becomes a fix phase, so
 the run goes on (review-round.md **Fix phase**). A fix phase the run cannot reach is named to the
@@ -22,6 +19,9 @@ validation stayed `not run`: still open, not reviewed (review-round.md **Unrun a
 
 Plan records still unpersisted (an owner's answer, a status correction) → first
 `references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR.
+
+Improvement pass on → read `references/improvement-pass.md` and run the pass before
+writing the report, after the run-end audit, any fix phase it creates and the plan records PR.
 
 Before the final report, read the Risks section of a phase's report file only when its short
 return's `Risks:` line is not `none` (the working-notes line step 2 keeps).

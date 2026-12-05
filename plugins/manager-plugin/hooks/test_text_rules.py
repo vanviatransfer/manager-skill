@@ -678,7 +678,12 @@ class Release0961Test(unittest.TestCase):
         final = self.texts["final-report.md"]
         switch = final.index("End of run, first: a clean shared checkout not at `origin/<default>`")
         improve = final.index("Improvement pass on → read `references/improvement-pass.md`")
-        self.assertLess(switch, final.index("Light-checked changes with no full review"))
+        audit = final.index("Light-checked changes with no full review")
+        records = final.index("Plan records still unpersisted")
+        self.assertLess(switch, audit)
+        self.assertLess(audit, improve)
+        self.assertLess(records, improve)
+        self.assertLess(improve, final.index("Retro switch `on` and a run record written"))
         self.assertLess(improve, final.index("Final report, compact:"))
         self.assertIn("(the end-of-run switch, `references/final-report.md` \"End of run, "
                       "first\", makes it so where allowed)", self.texts["self-training-due.md"])
@@ -690,6 +695,11 @@ class Release0961Test(unittest.TestCase):
         self.assertIn("Read on %s" % trigger, self.texts["brief-handoff.md"])
         self.assertIn("- an `Assumed (owner not yet asked)` Ruling → `brief-owner-choice.md`;",
                       self.texts["reviewer-brief.md"])
+
+    def test_improvement_pass_points_to_its_strategy_section(self):
+        improvement = self.texts["improvement-pass.md"]
+        self.assertIn("(`references/model-strategy.md`, **Improvement pass**;", improvement)
+        self.assertNotIn("(`references/model-strategy.md`, **Applying**", improvement)
 
     def test_round_numbers_count_round_lines(self):
         self.assertIn("`<k>` counts every `round` line; an integration round posts `INTEGRATE`",

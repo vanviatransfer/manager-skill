@@ -280,8 +280,9 @@ retro gives each earlier change one verdict (helped, hurt, no observed effect, c
 exercised) and may propose no change, and the orchestrator leaves commit requests from hooks to the
 agent working in the checkout.
 
-Since 0.9.61 the end-of-run checkout switch and the improvement pass come first in the final-report
-steps, the reviewer reads `brief-owner-choice.md` for an `Assumed` Ruling, the implementer's
+Since 0.9.61 the end-of-run checkout switch comes first in the final-report steps and the
+improvement pass runs after the run-end audit and plan records, the reviewer reads
+`brief-owner-choice.md` for an `Assumed` Ruling, the implementer's
 handoff trigger no longer matches a replacement's `Handoff:` field, the compaction hook's fallback
 names every working-notes line kind, and `blocked (<reason>)` joins the plan's status values.
 
