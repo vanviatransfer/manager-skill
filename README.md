@@ -330,7 +330,8 @@ section.
 Since 0.9.68 the final report and the decision batch open with four lines (awaiting you, goal,
 how, went wrong; the last never "none" while a validation did not run, a light range is still
 unreviewed or an audit ended with no review), and self-training-skills has an owner-invoked Audit
-mode that proposes skill and rules-file cleanups and changes only the items you approve. A new
+mode that proposes skill and rules-file cleanups (never in the plugin's code-map block, which
+the next map refresh rewrites) and changes only the items you approve. A new
 run's working notes keep the earlier `Owner standing:` lines.
 
 ```

@@ -8,8 +8,13 @@ It works in the repository it runs in and proposes; it changes nothing on its ow
 
 Scope: the project's `CLAUDE.md`, `AGENTS.md`, `.claude/rules/*.md` and its own skills
 (`.claude/skills/*/`). Out of scope, never read for findings or changed: plugin-owned text (the
-rules-hint line ending in `<!-- manager-plugin:self-training-skills -->`), plugin skills,
-personal `~/.claude` files, hooks and scheduled tasks.
+rules-hint line ending in `<!-- manager-plugin:self-training-skills -->`; the code-map block,
+every line from `<!-- manager-plugin:code-map:begin` through
+`<!-- manager-plugin:code-map:end -->`, and its single-line form
+`<!-- manager-plugin:code-map: the code-map block comes via @AGENTS.md -->`), plugin skills,
+personal `~/.claude` files, hooks and scheduled tasks. The code-map block is rewritten on the
+next map refresh, so an edit there is lost and a broken marker fails the refresh; a duplicate
+between it and a project rule is never fixed by deleting the project's copy.
 
 1. **Size.** Measure each `.claude/skills/*/SKILL.md` in characters. Flag one over about 14,000
    characters: that is an estimate of the 5,000-token cap on what is re-injected of a skill after

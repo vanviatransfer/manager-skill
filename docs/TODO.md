@@ -3883,7 +3883,9 @@ Adopted:
    `references/`, duplicate or conflicting lines across the rules files and project skills; one
    page of findings, nothing "unused" without records, plugin-owned text, plugin skills, personal
    files, hooks and scheduled tasks out of scope; per-item approval, landing as in Train step 8;
-   never weakens a project rule.
+   never weakens a project rule. Plugin-owned text includes the code-map block in `CLAUDE.md` and
+   `AGENTS.md` (begin through end marker, or its `via @AGENTS.md` line): the next map refresh
+   rewrites it, and a duplicate with it is never fixed by deleting the project's copy.
 3. Review notes from 0.9.67: a new run's notes file carries the `Owner standing:` lines over
    verbatim (`establish-state.md`); the 5-minute cache wording now names the shortest cache life
    (manager-retro, `usage.py`, `agents/worker.md`); `resume_nudge.py` notes that a last request
@@ -3892,7 +3894,7 @@ Adopted:
    `manager-resume-nudge.sh` headers (already name both lifetimes), `agents/researcher.md` (no
    cache claim; the researcher keeps 5 minutes), README and TODO history.
 - Ceilings: manager `SKILL.md` untouched; manager-retro `SKILL.md` 9,532 → 9,529 characters (its
-  longer cache wording paid for by cuts that drop no rule); self-training `SKILL.md` 12,634 →
+  longer cache wording paid for by cuts that drop no rule); self-training `SKILL.md` 12,605 →
   12,660, now pinned at that size.
 - Tests: `Release0968Test` in `hooks/test_text_rules.py`;
   `SizeCeilingTest.test_self_training_skill`.

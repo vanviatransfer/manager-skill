@@ -9,6 +9,7 @@ python3 -m unittest discover -s <this folder>"""
 import json
 import os
 import re
+import sys
 import unittest
 
 from test_manager_compaction import manager_texts
@@ -1221,11 +1222,14 @@ class Release0968Test(unittest.TestCase):
     def test_went_wrong_line_is_tied_to_the_open_cases(self):
         final = self.texts["final-report.md"]
         self.assertIn("The went-wrong line names every case of the paragraph at the top of this "
-                      "file: a validation `not run`, a light range still open and not yet "
-                      "reviewed, an audit that ended **no review**; never \"none\" while any of "
-                      "those holds.", final)
+                      "file: an open fix phase the run cannot reach, an audit whose validation "
+                      "is `not run`, an audit that ended **no review** twice, a light range "
+                      "still open and not yet reviewed; never \"none\" while any of those "
+                      "holds.", final)
         top = final[:final.index("Plan records still unpersisted")]
-        for case in ("`not run`", "not yet reviewed", "**no review**"):
+        for case in ("A fix phase the run cannot reach", "open fix phase",
+                     "an audit whose validation is `not run`", "**no review** twice",
+                     "not yet reviewed"):
             self.assertIn(case, top)
 
     def test_the_batch_points_to_the_header(self):
@@ -1254,10 +1258,25 @@ class Release0968Test(unittest.TestCase):
                       "tell.", self.read("self-training-skills", "references", "audit.md"))
 
     def test_audit_exclusions(self):
+        audit = " ".join(self.read("self-training-skills", "references", "audit.md").split())
         self.assertIn("Out of scope, never read for findings or changed: plugin-owned text (the "
-                      "rules-hint line ending in `<!-- manager-plugin:self-training-skills -->`), "
-                      "plugin skills, personal `~/.claude` files, hooks and scheduled tasks.",
-                      self.read("self-training-skills", "references", "audit.md"))
+                      "rules-hint line ending in `<!-- manager-plugin:self-training-skills -->`; "
+                      "the code-map block, every line from `<!-- manager-plugin:code-map:begin` "
+                      "through `<!-- manager-plugin:code-map:end -->`, and its single-line form "
+                      "`<!-- manager-plugin:code-map: the code-map block comes via @AGENTS.md -->`"
+                      "), plugin skills, personal `~/.claude` files, hooks and scheduled tasks.",
+                      audit)
+        self.assertIn("The code-map block is rewritten on the next map refresh, so an edit there "
+                      "is lost and a broken marker fails the refresh; a duplicate between it and "
+                      "a project rule is never fixed by deleting the project's copy.", audit)
+        # The markers named must be the ones codemap.py writes.
+        sys.path.insert(0, os.path.join(SKILLS, "code-map", "scripts"))
+        try:
+            import codemap
+        finally:
+            sys.path.pop(0)
+        for marker in (codemap.RULES_BEGIN_PREFIX, codemap.RULES_END, codemap.RULES_VIA_IMPORT):
+            self.assertIn("`%s" % marker, audit)
 
     def test_audit_size_is_an_estimate(self):
         audit = self.read("self-training-skills", "references", "audit.md")
