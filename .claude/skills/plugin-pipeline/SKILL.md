@@ -53,6 +53,8 @@ verdict lines, the details stay in their files.
 
 - After the verdict, send the sealed view to the same reviewer: compare, and change the verdict
   only with evidence. The orchestrator's view is weighed, not dropped.
+- If that reviewer cannot be resumed, give a fresh reviewer the consult's output and the sealed
+  view, under the same rule: change the verdict only with evidence.
 - Material disagreement left: park it for the owner, or run one tie-break consult that gets only
   the disputed question and neither earlier opinion.
 
@@ -63,11 +65,13 @@ verdict lines, the details stay in their files.
 - A plugin change bumps the plugin version once per PR (one PR open at a time, so versions do not
   conflict).
 - A fresh reviewer per round, at the exact head SHA, never shown the worker's report, the PR
-  description's claims or earlier reviews (as in `plugins/manager-plugin/skills/manager/SKILL.md`
-  and its `references/reviewer-brief.md`).
-- Fix rounds go back to the same worker. Brakes: at most 3 fix rounds; the manager's
-  same-blockers brake (**Brakes** in the manager SKILL.md) and
-  `plugins/manager-plugin/skills/manager/references/approach-check.md` apply as written there.
+  description's claims or earlier reviews (as in step **3. Independent review** of
+  `plugins/manager-plugin/skills/manager/SKILL.md`).
+- Fix rounds go back to the same worker. Brakes: at most 3 fix rounds. After the 2nd failed fix
+  round, before the 3rd, run
+  `plugins/manager-plugin/skills/manager/references/approach-check.md`. The 3rd round is the last:
+  blockers left after it, stop and report. The manager's same-blockers brake (**Brakes** in the
+  manager SKILL.md) also applies as written there.
 
 ## Stage 4: New items
 
@@ -81,7 +85,8 @@ Only if authorised.
 
 1. Squash merge pinned to the reviewed SHA:
    `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=squash -f sha=<head>`.
-2. After fetching, verify `git diff --quiet <head> origin/main`.
+2. After fetching, verify `git diff --quiet <head> origin/main` (valid only because one PR is
+   open at a time).
 3. Reset the work branch to origin/main and push it with `--force-with-lease`.
 
 ## Stage 6: Paid eval (optional)
