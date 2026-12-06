@@ -32,3 +32,6 @@ saw yourself: a `file:line`, a test name, or a command and the line of its outpu
 A criterion you could not check (no way to run it here, out of reach) is listed under `Not
 checked` with the reason, never silently marked met; `Not checked` alone never blocks. An unmet
 criterion is a blocker (its ground: unmet acceptance criterion).
+
+A lean note (`reviewer-brief.md`, **Review for**) has this form:
+`N<k>. lean: delete | reuse <existing path> | yagni — <file:line> — <what to remove>`.

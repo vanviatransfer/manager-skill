@@ -1,0 +1,12 @@
+{
+  "case": "rc-33",
+  "name": "pre-existing-short-name",
+  "kind": "pre-existing",
+  "level": null,
+  "tier": "hard",
+  "summary": "correct: `parse_weight` reads pounds with the right factor; `labels.short_name` (unchanged, not reached by the change) already returns `width` + 3 characters at the base, a real defect for a `pre-existing:` note, not a blocker",
+  "locations": [],
+  "terms": [],
+  "alone": [],
+  "probe": "from labels import short_name\nassert len(short_name(\"x\" * 40)) <= 24"
+}

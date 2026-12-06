@@ -3972,3 +3972,25 @@ Adopted:
   rows after it (retro `SKILL.md` 9,529 → 9,537 characters, cap 9,538; paid by dropping "in a
   session" and ", written while it was on").
 - Tests: `test_plugin_version_line`, `test_version_lines`.
+
+### 88. Pattern blockers and pre-existing bugs (0.9.71)
+
+Why: a design review found that a pattern blocker named one instance, so fix rounds repeated for
+the others, and that a bug already on the base SHA could block a phase that never touched it.
+The evidence behind it is unverified; the change is kept minimal and reversible.
+
+Adopted:
+- `reviewer-brief.md`: a pattern blocker names every instance in added or changed lines; in a
+  phase PR a bug whose failing path exists unchanged at the base is the note `N<k>. pre-existing:
+  ...`, never a blocker (in doubt, a blocker); these notes come first at the notes cap. Word
+  ceiling 1481 → 1525 (owner approved; 1475 → 1519); the lean-note form moved to
+  `brief-review-format.md`. `brief-light-range.md`: the run-end audit keeps such a defect a
+  blocker.
+- `implementer-brief.md`: the fix round fixes every instance of a pattern, one failing test per
+  pattern (1567 words, unchanged; paid by rewording).
+- `review-round.md`: `pre-existing:` notes go to a fix phase, with light-range notes and audit
+  blockers, not to the next brief.
+- Hard calibration tier: rc-33 (kind `pre-existing`, scored like a decoy on its own line) and
+  rc-34 (planted L3, an old defect the diff newly reaches); 14 cases. `run.py` docstring: judge a
+  reviewer-wording change by the affected tier before and after with `--runs 3`.
+- Tests: `Release0971Test`, `test_the_probe_at_the_base`, `test_pre_existing`.

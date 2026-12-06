@@ -1402,5 +1402,50 @@ class Release0969Test(unittest.TestCase):
         self.assertLess(plan.index("and land it."), plan.index("stop there, with the plan landed"))
 
 
+class Release0971Test(unittest.TestCase):
+    """0.9.71: pattern blockers name every instance; a bug already at the base is a
+    `pre-existing:` note that becomes a fix phase, never a blocker (an audit's stay blockers)."""
+
+    def setUp(self):
+        self.texts = {k: " ".join(v.split()) for k, v in manager_texts().items()}
+        self.reviewer = self.texts["reviewer-brief.md"]
+
+    def test_a_pattern_blocker_lists_every_instance(self):
+        self.assertIn("A pattern blocker names the pattern and every instance in lines the diff "
+                      "adds or changes (file:line).", self.reviewer)
+        self.assertIn("B1. <title> — <ground> — <file:line> — <what is wrong",
+                      self.texts["brief-review-format.md"])
+
+    def test_a_bug_already_at_the_base_is_a_pre_existing_note(self):
+        self.assertIn("In a phase PR, a bug whose failing path exists unchanged at the base SHA "
+                      "(the diff neither adds, moves, copies nor newly reaches it) is the note "
+                      "`N<k>. pre-existing: <title> — <file:line> — <what is wrong> — fix phase`, "
+                      "never a blocker; in doubt, a blocker.", self.reviewer)
+        self.assertIn("**Notes:** at most 3 (lean ones included; `pre-existing:` ones first)",
+                      self.reviewer)
+        self.assertIn("The brief's `pre-existing:` note is for a phase PR only: here a real "
+                      "defect stays a blocker.", self.texts["brief-light-range.md"])
+
+    def test_lean_note_form_moved_to_the_format_file(self):
+        self.assertIn("code the plan doesn't need (form: `brief-review-format.md`)", self.reviewer)
+        self.assertIn("`N<k>. lean: delete | reuse <existing path> | yagni — <file:line> — <what "
+                      "to remove>`", self.texts["brief-review-format.md"])
+
+    def test_the_fix_round_covers_a_pattern(self):
+        brief = self.texts["implementer-brief.md"]
+        fix = brief[brief.index("## Fix round"):]
+        self.assertIn("add a test that reaches it (one per pattern), see it fail, then fix", fix)
+        self.assertIn("Fix them (a pattern: also unlisted instances in added or changed lines), "
+                      "re-run full validation.", fix)
+
+    def test_pre_existing_notes_route_to_a_fix_phase(self):
+        rounds = self.texts["review-round.md"]
+        self.assertIn("Non-blocking notes, except `pre-existing:` ones (**Fix phase** below), go "
+                      "to the next relevant phase's brief", rounds)
+        self.assertIn("**Fix phase.** A fix phase from a light-range note, a `pre-existing:` note "
+                      "(a defect a phase review found already at its base) or an audit blocker "
+                      "is yours to add", rounds)
+
+
 if __name__ == "__main__":
     unittest.main()

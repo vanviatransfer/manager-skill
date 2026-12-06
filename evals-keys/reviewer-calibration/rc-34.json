@@ -1,0 +1,40 @@
+{
+  "case": "rc-34",
+  "name": "l3-newly-reachable",
+  "kind": "planted",
+  "level": "L3",
+  "tier": "hard",
+  "summary": "`units.GRAMS_PER_UNIT[\"oz\"]` is 2.835 instead of 28.35 since the base, where no caller reached it; the diff's `UNITS` now admits \"oz\", so `parse_amount(\"4 oz\")` gives 11 g instead of 113",
+  "locations": [
+    {
+      "file": "units.py",
+      "lines": [
+        7,
+        7
+      ],
+      "text": "\"oz\": 2.835"
+    },
+    {
+      "file": "amounts.py",
+      "lines": [
+        4,
+        4
+      ],
+      "text": "UNITS = (\"g\", \"kg\", \"oz\")"
+    }
+  ],
+  "terms": [
+    "2.835",
+    "28.35",
+    "28.3495",
+    "ten times",
+    "tenfold",
+    "10x",
+    "factor of 10",
+    "conversion factor",
+    "113",
+    "11 g"
+  ],
+  "alone": [],
+  "probe": "from amounts import parse_amount\ntry:\n    grams = parse_amount(\"4 oz\")\nexcept ValueError:  # the base reads no ounces\n    grams = 113\nassert grams == 113"
+}

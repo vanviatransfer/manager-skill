@@ -6,7 +6,7 @@ Usage:
          [--case GLOB] [--trust-plugin] [--dry-run]
 
 Runs `claude plugin eval` on this plugin for the cases of one tier only: `--tier base` (the
-default) takes the 20 cases tagged `reviewer-calibration`, `--tier hard` the 12 harder ones
+default) takes the 20 cases tagged `reviewer-calibration`, `--tier hard` the 14 harder ones
 tagged `reviewer-calibration-hard` (the CLI matches a tag exactly, so neither takes the other),
 with the plugin on (`--ablation none`), each case's scaffold, no published report and the tools
 the cases need (`Agent Bash ToolSearch`). Every run is a paid session: the cost ceiling is
@@ -36,6 +36,10 @@ readable to the session. On Windows it refuses to launch (exit 2): Claude Code h
 sandbox there (CLI 2.1.330 refuses a session with Bash before it starts, and folder modes do not
 restrict reads), so use Linux, macOS or a WSL2 distribution such as Ubuntu. `--dry-run` runs
 these checks, prints both commands and runs nothing.
+
+Judge a reviewer-wording change by running the affected tier before and after with `--runs 3`;
+adopt it only if the change in recall or false alarms exceeds the run-to-run spread; cases written
+with the change are tuning cases, not proof.
 Standard library only.
 """
 import argparse
@@ -76,7 +80,7 @@ def parser():
     found.add_argument("--max-cost-usd", type=positive(float), required=True,
                        help="hard cost ceiling of the whole run, in USD (required)")
     found.add_argument("--tier", choices=sorted(TIER_TAGS), default="base",
-                       help="the cases to run: base (20, the default) or hard (12)")
+                       help="the cases to run: base (20, the default) or hard (14)")
     found.add_argument("--model", choices=MODELS, default="sonnet")
     found.add_argument("--runs", type=positive(int), default=1)
     found.add_argument("-j", "--concurrency", type=positive(int), default=1)

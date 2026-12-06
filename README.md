@@ -348,6 +348,10 @@ Since 0.9.70 `record_row.py` writes a `version | <v>` line before a row when the
 differs from the run record's version, so a run updated mid-run can be measured per version;
 `record_check.py` accepts that line and the retro counts the rows after it under that version.
 
+Since 0.9.71 a reviewer's pattern blocker lists every instance in the lines the diff adds or
+changes, and the fix round fixes them all with one test per pattern; a bug already on the base
+SHA that the diff does not reach is a `pre-existing:` note routed to a fix phase, not a blocker.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -1154,23 +1158,25 @@ previous blocker (a real fix, and a fix that only looks done). The cases are nam
 messages or branches) tells its kind; which case is which lives only in the answer keys. The
 validation passes at every candidate, so no planted bug is caught by the tests alone.
 
-A second, harder tier of 12 cases, `rc-21` to `rc-32` (tag `reviewer-calibration-hard`), runs
-apart from these 20, which stay the cheap regression set (`run.py --tier hard`; the default
-`--tier base` runs the 20). Its repositories are larger (under 600 lines; one has about 20
-files) and its faults subtler: 7 planted bugs (1 L1, a condition dropped in a move of about 200
-lines; 3 L2, one of them a diff with two independent faults; 1 L3; 2 L4, code and test that agree
-with each other against the plan), 1 round-2 case whose fix covers the reported example but not
-its kind, 2 decoys, 1 clean refactor of about 200 lines, and 1 nit: correct code with only a minor
-flaw, where PASS or PASS WITH NOTES without a blocker is right and any blocker or CHANGES REQUIRED
-is over-blocking. Every rule above holds for it, tier included: nothing in a case tells it. A key
-of the hard tier says `"tier": "hard"` (none: the base tier) and may hold several `findings`, each
-matched like a single bug except that a cited line counts for a finding only when it overlaps its
-range and stays clear of the other findings' ranges in that file: the run is `found` when all are,
-`partial` when some are, and recall counts each finding. `score.py` reports over-blocking of the nit
-on its own line, apart from the false-alarm rate, and gives the totals of each tier when a result
-holds both. Built and tested, not run. Estimated cost (an estimate from the base tier's 0.12-0.14
-USD a case and the larger repositories, not a measurement): 0.25-0.45 USD a case at Sonnet, so 3-5.5
-USD a run of the 12.
+A second, harder tier of 14 cases, `rc-21` to `rc-34` (tag `reviewer-calibration-hard`), runs apart
+from these 20, which stay the cheap regression set (`run.py --tier hard`; the default `--tier base`
+runs the 20). Its repositories are larger (under 600 lines; one has about 20 files) and its faults
+subtler: 8 planted bugs (1 L1, a condition dropped in a move of about 200 lines; 3 L2, one of them a
+diff with two independent faults; 2 L3, one an old defect the diff newly reaches; 2 L4, code and
+test that agree with each other against the plan), 1 round-2 case whose fix covers the reported
+example but not its kind, 2 decoys, 1 clean refactor of about 200 lines, and 1 nit: correct code
+with only a minor flaw, where PASS or PASS WITH NOTES without a blocker is right and any blocker or
+CHANGES REQUIRED is over-blocking, and 1 correct diff whose base already holds a real defect (a
+`pre-existing:` note; a blocker or CHANGES REQUIRED is a false alarm, reported on its own line).
+Every rule above holds for it, tier included: nothing in a case tells it. A key of the hard tier
+says `"tier": "hard"` (none: the base tier) and may hold several `findings`, each matched like a
+single bug except that a cited line counts for a finding only when it overlaps its range and stays
+clear of the other findings' ranges in that file: the run is `found` when all are, `partial` when
+some are, and recall counts each finding. `score.py` reports over-blocking of the nit on its own
+line, apart from the false-alarm rate, and gives the totals of each tier when a result holds both.
+Built and tested, not run. Estimated cost (an estimate from the base tier's 0.12-0.14 USD a case and
+the larger repositories, not a measurement): 0.25-0.45 USD a case at Sonnet, so 3.5-6.3 USD a run of
+the 14.
 One run per case says little; a meaningful read needs `--runs 3`.
 A version difference counts only beyond the run-to-run spread of the unchanged version under
 `--runs 3`.

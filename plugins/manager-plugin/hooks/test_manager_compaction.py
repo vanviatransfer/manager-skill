@@ -548,8 +548,10 @@ class SizeCeilingTest(unittest.TestCase):
         later hunk matches (1436 -> 1451; owner approved +20). 0.9.38: a synchronously
         dispatched subagent's background job dies when its turn ends, so both briefs say never to
         end the turn while it runs and how to wait in the foreground (1534 -> 1567, 1451 -> 1481;
-        owner approved those exact ceilings). Counted with split(), as here, never `wc -w`."""
-        for name, words in (("implementer-brief.md", 1567), ("reviewer-brief.md", 1481)):
+        owner approved those exact ceilings). 0.9.71: the reviewer's pattern-blocker and
+        `pre-existing:` note rules (1481 -> 1525; owner approved at most 1525; the lean-note form
+        moved to brief-review-format.md). Counted with split(), as here, never `wc -w`."""
+        for name, words in (("implementer-brief.md", 1567), ("reviewer-brief.md", 1525)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):
@@ -882,8 +884,9 @@ class LightReviewTierTest(unittest.TestCase):
 
     def test_the_fix_phase_and_an_unrun_audit(self):
         """Fix round 1 (N2): who adds a fix phase, and how the final report shows it."""
-        self.assertIn("**Fix phase.** A fix phase from a light-range note or an audit blocker is "
-                      "yours to add: put it in the living plan through "
+        self.assertIn("**Fix phase.** A fix phase from a light-range note, a `pre-existing:` "
+                      "note (a defect a phase review found already at its base) or an audit "
+                      "blocker is yours to add: put it in the living plan through "
                       "`references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the new "
                       "phase), then run it like any phase. If the run cannot go on to it, the "
                       "final report names it to the owner as an open fix phase. How it reports an "
