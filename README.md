@@ -560,7 +560,8 @@ against run records, not measurements):
   acceptance criterion, a reproducible bug, a security or data-safety issue, a project-rule breach,
   a missing required test, an out-of-scope change, or a plan or record misstatement. Anything else
   is a note, and a review carries at most 3 notes, each with a concrete consequence and a suggested
-  action.
+  action. In a phase PR, a bug already at the base that the diff does not reach is a `pre-existing:`
+  note, not a blocker.
 
 Before a new run starts, the manager recommends a model strategy (Sonnet, Opus or a mix, with a
 one-line reason) and waits for the owner's choice, unless the owner set a standing policy; it never

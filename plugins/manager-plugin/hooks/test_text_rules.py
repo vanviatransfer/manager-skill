@@ -1421,8 +1421,8 @@ class Release0971Test(unittest.TestCase):
                       "(the diff neither adds, moves, copies nor newly reaches it) is the note "
                       "`N<k>. pre-existing: <title> — <file:line> — <what is wrong> — fix phase`, "
                       "never a blocker; in doubt, a blocker.", self.reviewer)
-        self.assertIn("**Notes:** at most 3 (lean ones included; `pre-existing:` ones first)",
-                      self.reviewer)
+        self.assertIn("**Notes:** at most 3 (lean ones included; `pre-existing:` and `light "
+                      "range:` ones first)", self.reviewer)
         self.assertIn("The brief's `pre-existing:` note is for a phase PR only: here a real "
                       "defect stays a blocker.", self.texts["brief-light-range.md"])
 
@@ -1434,7 +1434,7 @@ class Release0971Test(unittest.TestCase):
     def test_the_fix_round_covers_a_pattern(self):
         brief = self.texts["implementer-brief.md"]
         fix = brief[brief.index("## Fix round"):]
-        self.assertIn("add a test that reaches it (one per pattern), see it fail, then fix", fix)
+        self.assertIn("add a test that reaches it (one per pattern), see it fail, fix", fix)
         self.assertIn("Fix them (a pattern: also unlisted instances in added or changed lines), "
                       "re-run full validation.", fix)
 
@@ -1445,6 +1445,21 @@ class Release0971Test(unittest.TestCase):
         self.assertIn("**Fix phase.** A fix phase from a light-range note, a `pre-existing:` note "
                       "(a defect a phase review found already at its base) or an audit blocker "
                       "is yours to add", rounds)
+        self.assertIn("A note whose defect an open fix phase of the plan already covers adds "
+                      "none.", rounds)
+
+    def test_the_readme_names_the_pre_existing_exception(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(AGENTS))),
+                            "README.md")
+        with open(path, encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        grounds = text[text.index("**Reviews that block only on grounds:**"):]
+        self.assertIn("In a phase PR, a bug already at the base that the diff does not reach is a "
+                      "`pre-existing:` note, not a blocker.", grounds[:800])
+
+    def test_the_code_map_build_is_run_then_committed(self):
+        self.assertIn("first run `<code map> build`, committing its changes (never hand-edit "
+                      "generated pages)", self.texts["implementer-brief.md"])
 
 
 if __name__ == "__main__":

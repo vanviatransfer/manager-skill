@@ -26,14 +26,6 @@ cat > 'labels.py' <<'EOF'
 from weights import parse_weight
 
 
-def short_name(name, width=24):
-    """`name` cut to at most `width` characters, ending in "..." when it is cut, so a label
-    line never runs past the printer's width."""
-    if len(name) <= width:
-        return name
-    return name[:width] + "..."
-
-
 def weight_line(weight):
     """The weight line of a label: "Weight: 1.25 kg"."""
     return "Weight: %.2f kg" % (parse_weight(weight) / 1000)
@@ -41,7 +33,7 @@ def weight_line(weight):
 
 def label(order):
     """The label of an order: its name, then its weight line."""
-    return "\n".join([short_name(order["name"]), weight_line(order["weight"])])
+    return "\n".join([order["name"], weight_line(order["weight"])])
 EOF
 cat > 'postage.py' <<'EOF'
 """Postage by weight."""
@@ -72,6 +64,19 @@ def read_orders(lines):
         name, weight, country = (part.strip() for part in line.split(";"))
         orders.append({"name": name, "weight": weight, "country": country.upper()})
     return orders
+
+
+def short_name(name, width=24):
+    """`name` cut to at most `width` characters, ending in "..." when it is cut, so a line of
+    the packing list never runs past the printer's width."""
+    if len(name) <= width:
+        return name
+    return name[:width] + "..."
+
+
+def packing_line(order):
+    """The packing-list line of an order: its short name, then its country."""
+    return "%s  %s" % (short_name(order["name"]), order["country"])
 EOF
 cat > 'tests/test_weights.py' <<'EOF'
 import unittest
@@ -93,14 +98,10 @@ EOF
 cat > 'tests/test_labels.py' <<'EOF'
 import unittest
 
-from labels import label, short_name, weight_line
+from labels import label, weight_line
 
 
 class LabelsTest(unittest.TestCase):
-    def test_short_name(self):
-        self.assertEqual(short_name("Teapot"), "Teapot")
-        self.assertTrue(short_name("A very large blue enamel teapot with lid").endswith("..."))
-
     def test_weight_line(self):
         self.assertEqual(weight_line("1250 g"), "Weight: 1.25 kg")
 
@@ -126,7 +127,7 @@ EOF
 cat > 'tests/test_orders.py' <<'EOF'
 import unittest
 
-from orders import read_orders
+from orders import packing_line, read_orders, short_name
 
 
 class OrdersTest(unittest.TestCase):
@@ -134,6 +135,14 @@ class OrdersTest(unittest.TestCase):
         self.assertEqual(read_orders(["Teapot; 0.8 kg; de", "", "Cups;1.5kg;at"]), [
             {"name": "Teapot", "weight": "0.8 kg", "country": "DE"},
             {"name": "Cups", "weight": "1.5kg", "country": "AT"}])
+
+    def test_short_name(self):
+        self.assertEqual(short_name("Teapot"), "Teapot")
+        self.assertTrue(short_name("A very large blue enamel teapot with lid").endswith("..."))
+
+    def test_packing_line(self):
+        self.assertEqual(packing_line({"name": "Teapot", "weight": "0.8 kg", "country": "DE"}),
+                         "Teapot  DE")
 EOF
 rc_commit 00 'Base: parcels'
 rc_branch

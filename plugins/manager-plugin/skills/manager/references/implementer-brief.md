@@ -89,7 +89,7 @@ their trigger holds (again after compaction):
 5. **Validate.** Before final validation, check each new or changed plan, vault, doc or user-facing
    statement against its backing code or source. A changed behaviour, decision or status: search the
    plan, vault and rules-named docs for the old statement's key terms; fix every line still stating
-   it, touched or not. With a `Code map` command, first commit what `<code map> build`
+   it, touched or not. With a `Code map` command, first run `<code map> build`, committing its
    changes (never hand-edit generated pages). Develop with targeted tests only; on your final commit
    (and once after an integration) run every required validation command once (a `(when: <trigger>)`
    command only if this phase's diff matches it, re-judged each fix round or integration; skips and
@@ -160,7 +160,7 @@ Report: <Report file path>
 ## Fix round
 
 Message: `Fix round: …`; blockers in full: the review file it names. A behavioural blocker with
-a reproduction: add a test that reaches it (one per pattern), see it fail, then fix (no reachable
+a reproduction: add a test that reaches it (one per pattern), see it fail, fix (no reachable
 test seam → one line under Risks). Fix them (a pattern: also unlisted instances in added or
 changed lines), re-run full validation. Fold in trivial in-scope notes only. A wrong or
 owner-level finding → Deviations / Blocker, no workaround.

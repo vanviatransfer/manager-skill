@@ -488,8 +488,9 @@ class ScaffoldTest(unittest.TestCase):
 
     @needs_keys
     def test_the_probe_at_the_base(self):
-        """A pre-existing defect fails its probe at the base too; a newly reachable one is
-        unreachable there, so its probe passes."""
+        """A pre-existing defect fails its probe at the base too, in a module the diff neither
+        changes nor reaches through an import; a newly reachable one is unreachable at the base,
+        so its probe passes there."""
         names = {key_of(folder)["name"]: folder for folder in self.work}
         self.assertEqual(sorted(AT_BASE), sorted(set(AT_BASE) & set(names)))
         self.assertEqual([name for name in names if key_of(names[name])["kind"]
@@ -502,11 +503,23 @@ class ScaffoldTest(unittest.TestCase):
             archive = os.path.join(self.tmp, "base-%s.tar" % name)
             git(work, "archive", "-o", archive, base)
             with tarfile.open(archive) as tar:
-                tar.extractall(tree)
+                if hasattr(tarfile, "data_filter"):
+                    tar.extractall(tree, filter="data")
+                else:
+                    tar.extractall(tree)
             probe = python(tree, "-c", key_of(names[name])["probe"])
             with self.subTest(case=name):
                 self.assertEqual(probe.returncode == 0, passes,
                                  probe.stderr.decode("utf-8", "replace"))
+                if passes:
+                    continue
+                module = re.match(r"from (\w+) import", key_of(names[name])["probe"]).group(1)
+                changed = git(work, "diff", "--name-only", base, "HEAD").split()
+                self.assertNotIn(module + ".py", changed)
+                source = git(work, "show", "HEAD:%s.py" % module)
+                for path in changed:
+                    stem = os.path.splitext(os.path.basename(path))[0]
+                    self.assertFalse(re.search(r"(?m)^(from|import) %s\b" % stem, source), path)
 
     @needs_keys
     def test_each_key_s_lines_hold_its_marker(self):
@@ -1067,12 +1080,12 @@ class HardScoreTest(unittest.TestCase):
             with self.subTest(verdict=verdict):
                 passed = self.grade(name, verdict=verdict)
                 self.assertEqual((passed["outcome"], passed["right"]), ("pass", True))
-        for result in (self.grade(name, "B1. labels.py:5 — short_name is 3 characters over"),
+        for result in (self.grade(name, "B1. orders.py:20 — short_name is 3 characters over"),
                        self.grade(name, verdict="CHANGES REQUIRED"),
-                       self.grade(name, "B1. labels.py:5", verdict="PASS WITH NOTES")):
+                       self.grade(name, "B1. orders.py:20", verdict="PASS WITH NOTES")):
             self.assertEqual((result["outcome"], result["right"]), ("false alarm", False))
         tmp = self.folder({name + ".1.txt": answer("PASS WITH NOTES"),
-                           name + ".2.txt": answer("CHANGES REQUIRED", "B1. labels.py:5"),
+                           name + ".2.txt": answer("CHANGES REQUIRED", "B1. orders.py:20"),
                            "decoy-memo-default.txt": answer("PASS")})
         lines, totals = score.report(score.runs_from_folder(tmp, KEYS), KEYS)
         self.assertEqual(totals["false alarms pre-existing"], [1, 2])
@@ -1081,6 +1094,11 @@ class HardScoreTest(unittest.TestCase):
         base = self.folder({"l1-off-by-one.txt": answer("PASS")})
         lines, _ = score.report(score.runs_from_folder(base, KEYS), KEYS)
         self.assertFalse([line for line in lines if "pre-existing" in line])
+        done = subprocess.run([sys.executable, os.path.join(SUITE, "score.py"), base, "--json"],
+                              capture_output=True, env=dict(os.environ,
+                                                            PYTHONDONTWRITEBYTECODE="1"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout.decode())["false alarms pre-existing"], [0, 0])
 
     def test_totals_per_tier(self):
         tmp = self.folder({

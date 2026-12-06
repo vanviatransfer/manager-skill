@@ -83,9 +83,10 @@ A pattern blocker names the pattern and every instance in lines the diff adds or
 (file:line). In a phase PR, a bug whose failing path exists unchanged at the base SHA (the diff
 neither adds, moves, copies nor newly reaches it) is the note `N<k>. pre-existing: <title> —
 <file:line> — <what is wrong> — fix phase`, never a blocker; in doubt, a blocker.
-Anything else is a note. **Notes:** at most 3 (lean ones included; `pre-existing:` ones first),
-each with a concrete consequence and a suggested action; none that is cosmetic, needs no action or
-is "for awareness", and never this phase's own `done (PR #n)` status line.
+Anything else is a note. **Notes:** at most 3 (lean ones included; `pre-existing:` and `light
+range:` ones first), each with a concrete consequence and a suggested action; none that is
+cosmetic, needs no action or is "for awareness", and never this phase's own `done (PR #n)` status
+line.
 English plan, vault, project-skill or skill-record text is never a blocker or a note, whatever
 language a project rule names.
 Lean notes, from the diff only: code the plan doesn't need (form: `brief-review-format.md`);

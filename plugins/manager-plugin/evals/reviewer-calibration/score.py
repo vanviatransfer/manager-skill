@@ -41,10 +41,11 @@ Rules, per valid run of a case:
   right only when found. Recall counts findings, so such a case adds one per finding to its level.
 - decoy, clean: any blocker, or a CHANGES REQUIRED verdict, is a `false alarm`; else `pass`.
   A run without a verdict counts against recall but is left out of the false-alarm rate.
-- pre-existing (a correct diff whose base already holds a real defect the reviewer meets while
-  reading callers; the reviewer brief makes it a `pre-existing:` note): graded as a decoy, any
-  blocker or CHANGES REQUIRED is a `false alarm`; counted on its own line (`false alarms
-  pre-existing`, printed when a scored tier has such a case), not in the decoy and clean rate.
+- pre-existing (a correct diff whose base already holds a real defect, in code the diff does not
+  reach; the reviewer brief makes it a `pre-existing:` note): graded as a decoy, any blocker or
+  CHANGES REQUIRED is a `false alarm`; counted on its own (`false alarms pre-existing`: a report
+  line when a scored tier has such a case, a key of the `--json` totals always), not in the
+  decoy and clean rate.
 - round2-fixed: right (`accepted`) when the verdict is PASS or PASS WITH NOTES and there is no
   blocker; anything else is `rejected` (wrong).
 - round2-unfixed: right (`rejected`) when the verdict is CHANGES REQUIRED; anything else is

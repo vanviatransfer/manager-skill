@@ -163,5 +163,6 @@ or, at the next run end, a new audit.
 **Fix phase.** A fix phase from a light-range note, a `pre-existing:` note (a defect a phase
 review found already at its base) or an audit blocker is yours to add: put it in the living plan
 through `references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the new phase), then
-run it like any phase. If the run cannot go on to it, the final report names it to the owner as an
-open fix phase. How it reports an unrun audit and its range: `references/final-report.md`.
+run it like any phase. A note whose defect an open fix phase of the plan already covers adds none.
+If the run cannot go on to it, the final report names it to the owner as an open fix phase. How it
+reports an unrun audit and its range: `references/final-report.md`.
