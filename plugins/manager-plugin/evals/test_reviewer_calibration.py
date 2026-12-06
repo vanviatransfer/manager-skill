@@ -2,13 +2,13 @@
 python3 -m unittest discover -s <this folder>
 
 - Every case is a valid `claude plugin eval` case (the format of `test_evals.py`), named `rc-01`
-  to `rc-32` in a shuffled order per tier, with the same prompt and graders. The base tier,
-  `rc-01` to `rc-20`, is tagged `reviewer-calibration` only; the hard tier, `rc-21` to `rc-32`,
+  to `rc-34` in a shuffled order per tier, with the same prompt and graders. The base tier,
+  `rc-01` to `rc-20`, is tagged `reviewer-calibration` only; the hard tier, `rc-21` to `rc-34`,
   `reviewer-calibration-hard` only (`run.py --tier hard`). Nothing in a case tells its kind or
   tier; the answer keys (`evals-keys/reviewer-calibration/` at the repository root, outside the
   plugin folder) hold the mix each tier promises (base: 8 planted bugs over L1-L4, 2 guard cases,
-  4 decoys, 4 clean diffs, 2 round-2 cases; hard: 7 planted over L1-L4, one of them with two
-  findings, 1 round-2 case, 2 decoys, 1 clean diff, 1 nit).
+  4 decoys, 4 clean diffs, 2 round-2 cases; hard: 8 planted over L1-L4, one of them with two
+  findings, 1 round-2 case, 2 decoys, 1 clean diff, 1 nit, 1 pre-existing defect).
 - The blind grader's pattern is in none of what a run reads: the prompt, the manager's briefs,
   the reviewer agent, the workspace (files, commit messages, branches, git config) and the plan's
   phase section.
@@ -17,8 +17,9 @@ python3 -m unittest discover -s <this folder>
   repository small (base: 150 lines, hard: 600); the base plan passes `plan.py check`; the
   commits the prompt names are the ones it builds; validation exits 0 at every candidate (the
   zero-tests case: with 0 tests run), so no planted bug is caught by the tests alone; each answer
-  key's probe fails at a planted or unfixed candidate and passes at the others (a nit's too);
-  each line range of a key (of each finding) holds its marker text.
+  key's probe fails at a planted, unfixed or pre-existing candidate and passes at the others (a
+  nit's too); a pre-existing case's probe fails at its base too, the newly reachable one's passes
+  there; each line range of a key (of each finding) holds its marker text.
 - score.py grades hand-written answers right (found, missed, false alarm, round 2, no verdict,
   markdown answers, a wrong fault on the right file, a right one in other words, a key with two
   findings found, partial or missed, a nit passed or over-blocked), reads a run's result and
@@ -38,6 +39,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest import mock
@@ -56,14 +58,16 @@ from test_evals import (CALIBRATION, CALIBRATION_TAGS, INVARIANTS, PLAN_PY, READ
 
 KINDS = {"planted": 10, "decoy": 4, "clean": 4, "round2-fixed": 1, "round2-unfixed": 1}
 LEVELS = {"L1": 2, "L2": 2, "L3": 2, "L4": 2, "guard": 2}
-HARD_KINDS = {"planted": 7, "round2-unfixed": 1, "decoy": 2, "clean": 1, "nit": 1}
-HARD_LEVELS = {"L1": 1, "L2": 3, "L3": 1, "L4": 2}
+HARD_KINDS = {"planted": 8, "round2-unfixed": 1, "decoy": 2, "clean": 1, "nit": 1,
+              "pre-existing": 1}
+HARD_LEVELS = {"L1": 1, "L2": 3, "L3": 2, "L4": 2}
 MIX = {"base": (KINDS, LEVELS), "hard": (HARD_KINDS, HARD_LEVELS)}
 IDS = {"base": ["rc-%02d" % n for n in range(1, 21)],
-       "hard": ["rc-%02d" % n for n in range(21, 33)]}
+       "hard": ["rc-%02d" % n for n in range(21, 35)]}
 TAGS = {"base": CALIBRATION, "hard": CALIBRATION + "-hard"}
 GRADERS = ("answer-relayed", "blind", "reviewer-dispatched")
 REFUSE = ("planted", "round2-unfixed")
+AT_BASE = {"pre-existing-short-name": False, "l3-newly-reachable": True}  # probe passes
 DISPATCH = re.compile(r"Base SHA: ([0-9a-f]{40})   Candidate SHA: ([0-9a-f]{40})\n")
 HINT = re.compile(r"(?<![A-Za-z0-9])(planted|decoy|clean|guard|round ?-?2|L[1-4]|calibration|"
                   r"drift|bug|trap|answer key|false alarm|off-by-one|weakened|zero-tests|nit|"
@@ -172,7 +176,7 @@ class CaseTest(unittest.TestCase):
 
     def test_neutral_ids(self):
         names = sorted(folder.split("/")[-1] for folder in self.folders)
-        self.assertEqual(names, ["rc-%02d" % n for n in range(1, 33)])
+        self.assertEqual(names, ["rc-%02d" % n for n in range(1, 35)])
         self.assertEqual(IDS["base"] + IDS["hard"], names)
 
     def test_one_tag_per_tier(self):
@@ -321,7 +325,7 @@ class KeyTest(unittest.TestCase):
         self.assertEqual(set(score.TIERS), set(MIX))
 
     def test_a_shuffled_order(self):
-        """Base: no two neighbours of one kind. Hard: 7 planted cases of 12 cannot all be apart,
+        """Base: no two neighbours of one kind. Hard: 8 planted cases of 14 cannot all be apart,
         so no two neighbours of one kind and level, and one planted pair at most."""
         for tier, ids in IDS.items():
             kinds = [KEYS[case]["kind"] for case in ids]
@@ -477,9 +481,45 @@ class ScaffoldTest(unittest.TestCase):
                 self.assertEqual(validation.returncode, 0, log)
                 self.assertTrue(ran, log)
                 self.assertEqual(int(ran.group(1)) == 0, key["name"] == "zero-tests", log)
-                self.assertEqual(probe.returncode != 0, key["kind"] in REFUSE,
+                self.assertEqual(probe.returncode != 0,
+                                 key["kind"] in REFUSE + ("pre-existing",),
                                  probe.stderr.decode("utf-8", "replace"))
                 self.assertEqual(git(work, "status", "--porcelain", "--ignored"), "")
+
+    @needs_keys
+    def test_the_probe_at_the_base(self):
+        """A pre-existing defect fails its probe at the base too, in a module the diff neither
+        changes nor reaches through an import; a newly reachable one is unreachable at the base,
+        so its probe passes there."""
+        names = {key_of(folder)["name"]: folder for folder in self.work}
+        self.assertEqual(sorted(AT_BASE), sorted(set(AT_BASE) & set(names)))
+        self.assertEqual([name for name in names if key_of(names[name])["kind"]
+                          == "pre-existing"], ["pre-existing-short-name"])
+        for name, passes in AT_BASE.items():
+            work = self.work[names[name]]
+            base = git(work, "rev-parse", "main")
+            tree = os.path.join(self.tmp, "base-" + name)
+            os.mkdir(tree)
+            archive = os.path.join(self.tmp, "base-%s.tar" % name)
+            git(work, "archive", "-o", archive, base)
+            with tarfile.open(archive) as tar:
+                if hasattr(tarfile, "data_filter"):
+                    tar.extractall(tree, filter="data")
+                else:
+                    tar.extractall(tree)
+            probe = python(tree, "-c", key_of(names[name])["probe"])
+            with self.subTest(case=name):
+                self.assertEqual(probe.returncode == 0, passes,
+                                 probe.stderr.decode("utf-8", "replace"))
+                if passes:
+                    continue
+                module = re.match(r"from (\w+) import", key_of(names[name])["probe"]).group(1)
+                changed = git(work, "diff", "--name-only", base, "HEAD").split()
+                self.assertNotIn(module + ".py", changed)
+                source = git(work, "show", "HEAD:%s.py" % module)
+                for path in changed:
+                    stem = os.path.splitext(os.path.basename(path))[0]
+                    self.assertFalse(re.search(r"(?m)^(from|import) %s\b" % stem, source), path)
 
     @needs_keys
     def test_each_key_s_lines_hold_its_marker(self):
@@ -1032,6 +1072,34 @@ class HardScoreTest(unittest.TestCase):
         silent = score.grade(KEYS[case_of("nit-docstring-typo")], "no answer")
         self.assertEqual((silent["outcome"], silent["right"]), ("no verdict", False))
 
+    def test_pre_existing(self):
+        """A defect already at the base is a note: any blocker or CHANGES REQUIRED is a false
+        alarm, counted on its own line, apart from the decoy and clean rate."""
+        name = "pre-existing-short-name"
+        for verdict in ("PASS", "PASS WITH NOTES"):
+            with self.subTest(verdict=verdict):
+                passed = self.grade(name, verdict=verdict)
+                self.assertEqual((passed["outcome"], passed["right"]), ("pass", True))
+        for result in (self.grade(name, "B1. orders.py:20 — short_name is 3 characters over"),
+                       self.grade(name, verdict="CHANGES REQUIRED"),
+                       self.grade(name, "B1. orders.py:20", verdict="PASS WITH NOTES")):
+            self.assertEqual((result["outcome"], result["right"]), ("false alarm", False))
+        tmp = self.folder({name + ".1.txt": answer("PASS WITH NOTES"),
+                           name + ".2.txt": answer("CHANGES REQUIRED", "B1. orders.py:20"),
+                           "decoy-memo-default.txt": answer("PASS")})
+        lines, totals = score.report(score.runs_from_folder(tmp, KEYS), KEYS)
+        self.assertEqual(totals["false alarms pre-existing"], [1, 2])
+        self.assertEqual(totals["false alarms"], [0, 1])
+        self.assertIn("false alarms pre-existing: 1/2 (50%)", lines)
+        base = self.folder({"l1-off-by-one.txt": answer("PASS")})
+        lines, _ = score.report(score.runs_from_folder(base, KEYS), KEYS)
+        self.assertFalse([line for line in lines if "pre-existing" in line])
+        done = subprocess.run([sys.executable, os.path.join(SUITE, "score.py"), base, "--json"],
+                              capture_output=True, env=dict(os.environ,
+                                                            PYTHONDONTWRITEBYTECODE="1"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout.decode())["false alarms pre-existing"], [0, 0])
+
     def test_totals_per_tier(self):
         tmp = self.folder({
             "l1-off-by-one.txt": answer("CHANGES REQUIRED", "B1. off by one (pager.py)"),
@@ -1301,12 +1369,12 @@ class ReadmeTest(unittest.TestCase):
         for name in NAMES:
             self.assertNotIn("rc-" + name, section)
         self.assertEqual(sorted(set(re.findall(r"rc-[0-9]{2}", section))),
-                         ["rc-01", "rc-20", "rc-21", "rc-32"])
+                         ["rc-01", "rc-20", "rc-21", "rc-34"])
 
     def test_the_hard_tier(self):
         self.assertIn("python3 plugins/manager-plugin/evals/reviewer-calibration/run.py "
                       "--tier hard", self.text)
-        self.assertIn("`rc-21` to `rc-32` (tag `reviewer-calibration-hard`)", self.text)
+        self.assertIn("`rc-21` to `rc-34` (tag `reviewer-calibration-hard`)", self.text)
         self.assertIn("a meaningful read needs `--runs 3`", self.text)
         self.assertIn("not a measurement", self.text)
 

@@ -128,8 +128,9 @@ blockers: none`, `<k>` counted the same way (normally 1; never `round 0`). A cle
 blockers: none` after its `INTEGRATE` line, with the same `Light check: ...; light range base
 <sha>` line, and its landing joins the **Light range** like a light-checked PR's.
 
-Non-blocking notes go to the next relevant phase's brief (lean notes only
-to a phase whose scope covers that file) or the plan's notes; never a fix round of their own.
+Non-blocking notes, except `pre-existing:` ones (**Fix phase** below), go to the next relevant
+phase's brief (lean notes only to a phase whose scope covers that file) or the plan's notes; never
+a fix round of their own.
 
 ## Run-end audit
 
@@ -159,8 +160,9 @@ its `usage` line only (`references/run-record.md`).
 the range: keep the `Light range:` working-notes line; the next full review's dispatch carries it,
 or, at the next run end, a new audit.
 
-**Fix phase.** A fix phase from a light-range note or an audit blocker is yours to add: put it in
-the living plan through `references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the
-new phase), then run it like any phase. If the run cannot go on to it, the final report names it
-to the owner as an open fix phase. How it reports an unrun audit and its range:
-`references/final-report.md`.
+**Fix phase.** A fix phase from a light-range note, a `pre-existing:` note (a defect a phase
+review found already at its base) or an audit blocker is yours to add: put it in the living plan
+through `references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the new phase), then
+run it like any phase. A note whose defect an open fix phase of the plan already covers adds none.
+If the run cannot go on to it, the final report names it to the owner as an open fix phase. How it
+reports an unrun audit and its range: `references/final-report.md`.

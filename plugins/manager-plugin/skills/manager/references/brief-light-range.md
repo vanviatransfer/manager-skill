@@ -24,4 +24,5 @@ landing review. `PR` is the last light-checked PR with head branch = the default
 by one (`plan.py phase <id>` at the base SHA, as the brief's command), acceptance criteria
 included, and review `git diff <base>...<candidate>` against them; validate at the candidate as
 the brief says. Your verdict lands nothing and judges no PR: each blocker is a real defect in the
-range, and the orchestrator makes it a fix phase with its own PR and review.
+range, and the orchestrator makes it a fix phase with its own PR and review. The brief's
+`pre-existing:` note is for a phase PR only: here a real defect stays a blocker.

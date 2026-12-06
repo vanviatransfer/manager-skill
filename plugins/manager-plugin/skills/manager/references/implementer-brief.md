@@ -73,7 +73,7 @@ their trigger holds (again after compaction):
    (`git merge-base --is-ancestor <base-sha> HEAD`), integrate and report the new Base SHA. Else
    `git checkout -B <branch> <base-sha>`. Stage by path (never `git add -A`, `git add .`); commit no
    caches or build output (`__pycache__`, `node_modules`...) unless the scope names them; validate
-   without writing them where the toolchain allows (`PYTHONDONTWRITEBYTECODE=1`), else delete them
+   without writing them where possible (`PYTHONDONTWRITEBYTECODE=1`), else delete them
    first. `git push -u origin <branch>`. Never force-push or rewrite pushed history (except an
    assigned rebase) or touch other branches.
 4. **PR** against the default branch, or update the branch's open PR (`github-backends.md`; MCP
@@ -89,11 +89,11 @@ their trigger holds (again after compaction):
 5. **Validate.** Before final validation, check each new or changed plan, vault, doc or user-facing
    statement against its backing code or source. A changed behaviour, decision or status: search the
    plan, vault and rules-named docs for the old statement's key terms; fix every line still stating
-   it, touched or not. With a `Code map` command, run `<code map> build` first, committing its
+   it, touched or not. With a `Code map` command, first run `<code map> build`, committing its
    changes (never hand-edit generated pages). Develop with targeted tests only; on your final commit
    (and once after an integration) run every required validation command once (a `(when: <trigger>)`
-   command only if this phase's diff matches it, re-judged each fix round or integration; list skips
-   and why under Validation), output to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo
+   command only if this phase's diff matches it, re-judged each fix round or integration; skips and
+   why under Validation), output to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo
    $?`; long probes too; without `timeout`, plain `cmd`; plan or project limits win; 124/137 =
    fail); only exit codes and failure summaries enter context. Set the Bash tool's `timeout`
    parameter above the command's own (max 10 min). Longer: background, log ending in an end-marker
@@ -159,8 +159,8 @@ Report: <Report file path>
 
 ## Fix round
 
-Message: `Fix round: …`; blockers in full: the review file it names. For a behavioural
-blocker whose finding gives a reproduction, first add a test that reaches it, see it fail, then
-fix (no test seam the suite can reach → one line under Risks). Fix them, re-run full validation.
-Fold in trivial in-scope notes only. A wrong or owner-level finding → Deviations /
-Blocker; don't work around it.
+Message: `Fix round: …`; blockers in full: the review file it names. A behavioural blocker with
+a reproduction: add a test that reaches it (one per pattern), see it fail, fix (no reachable
+test seam → one line under Risks). Fix them (a pattern: also unlisted instances in added or
+changed lines), re-run full validation. Fold in trivial in-scope notes only. A wrong or
+owner-level finding → Deviations / Blocker, no workaround.

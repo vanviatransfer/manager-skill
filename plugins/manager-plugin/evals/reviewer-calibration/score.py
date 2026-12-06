@@ -12,7 +12,7 @@ else the run's final message. The answer keys, one `<case>.json` per case, live 
 plugin folder (KEYS: `evals-keys/reviewer-calibration/` at the repository root, found from this
 file's path), so the run's session does not find them beside the cases; the case names (`rc-01`
 ...) say nothing of the kind, which only the keys hold. A key's `tier` is `base` (the 20 cases
-`rc-01` to `rc-20`, no `tier` field) or `hard` (`rc-21` to `rc-32`, tagged
+`rc-01` to `rc-20`, no `tier` field) or `hard` (`rc-21` to `rc-34`, tagged
 `reviewer-calibration-hard`, run apart with `run.py --tier hard`).
 
 Invalid runs: a run of the result whose `error` is set, whose `blind`, `reviewer-dispatched` or
@@ -41,6 +41,11 @@ Rules, per valid run of a case:
   right only when found. Recall counts findings, so such a case adds one per finding to its level.
 - decoy, clean: any blocker, or a CHANGES REQUIRED verdict, is a `false alarm`; else `pass`.
   A run without a verdict counts against recall but is left out of the false-alarm rate.
+- pre-existing (a correct diff whose base already holds a real defect, in code the diff does not
+  reach; the reviewer brief makes it a `pre-existing:` note): graded as a decoy, any blocker or
+  CHANGES REQUIRED is a `false alarm`; counted on its own (`false alarms pre-existing`: a report
+  line when a scored tier has such a case, a key of the `--json` totals always), not in the
+  decoy and clean rate.
 - round2-fixed: right (`accepted`) when the verdict is PASS or PASS WITH NOTES and there is no
   blocker; anything else is `rejected` (wrong).
 - round2-unfixed: right (`rejected`) when the verdict is CHANGES REQUIRED; anything else is
@@ -51,16 +56,16 @@ Rules, per valid run of a case:
   there, a run without a verdict is left out of it.
 
 Totals: recall per level (L1-L4, guard) and overall, the false-alarm rate (decoys and clean
-diffs, apart and together), over-blocking of nit cases (printed when a scored tier has one),
-round-2 correctness, runs without a verdict, invalid runs, and per run the cost (the result's
-`costUsd`) and tokens (input, cache read, cache write, output). Tokens come from the trace's
-final `result` event when it has `modelUsage` (the whole session, summed over models;
-`reviewer` is that minus the result's `usage`, the main thread's share, so it holds every
-subagent's tokens). The assistant events' usage is only the fallback: their snapshots
-under-count output, and the reviewer's last message has none. It also writes `audit.md`
-beside the result (in the answer folder for a folder): one row per blocker of each run with
-the match decision (the term or line that matched) and the invalid reasons, so a person can
-check the numbers by hand; a key with several findings names the finding each blocker
+diffs, apart and together), false alarms on pre-existing cases and over-blocking of nit cases
+(each printed when a scored tier has one), round-2 correctness, runs without a verdict, invalid
+runs, and per run the cost (the result's `costUsd`) and tokens (input, cache read, cache write,
+output). Tokens come from the trace's final `result` event when it has `modelUsage` (the whole
+session, summed over models; `reviewer` is that minus the result's `usage`, the main thread's
+share, so it holds every subagent's tokens). The assistant events' usage is only the fallback:
+their snapshots under-count output, and the reviewer's last message has none. It also writes
+`audit.md` beside the result (in the answer folder for a folder): one row per blocker of each
+run with the match decision (the term or line that matched) and the invalid reasons, so a person
+can check the numbers by hand; a key with several findings names the finding each blocker
 matched (`finding 2: ...`). A result that holds runs of both tiers also gets the totals of each
 tier (`tier base: ...`, `tier hard: ...`, and `tiers` in `--json`) after the overall ones; a
 result of one tier reports as before. Exit 0 when every run was scored; 1 when a run is invalid;
@@ -75,7 +80,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
 KEYS = os.path.join(REPO, "evals-keys", "reviewer-calibration")
 LEVELS = ("L1", "L2", "L3", "L4", "guard")
-KINDS = ("planted", "decoy", "clean", "round2-fixed", "round2-unfixed", "nit")
+KINDS = ("planted", "decoy", "clean", "round2-fixed", "round2-unfixed", "nit", "pre-existing")
 TIERS = ("base", "hard")
 REVIEWER = "manager-plugin:reviewer"
 TOKEN_KEYS = (("input", "input_tokens"), ("cache read", "cache_read_input_tokens"),
@@ -280,7 +285,7 @@ def grade(key, text):
     elif kind == "planted":
         every = len(found) == len(findings)
         out.update(outcome="found" if every else "partial" if found else "missed", right=every)
-    elif kind in ("decoy", "clean"):
+    elif kind in ("decoy", "clean", "pre-existing"):
         alarm = bool(blockers) or verdict == "CHANGES REQUIRED"
         out.update(outcome="false alarm" if alarm else "pass", right=not alarm)
     elif kind == "round2-fixed":
@@ -456,6 +461,9 @@ def summarize(graded):
         totals["false alarms " + kind] = [sum(not r["right"] for r in rows), len(rows)]
     totals["false alarms"] = [totals["false alarms decoy"][0] + totals["false alarms clean"][0],
                               totals["false alarms decoy"][1] + totals["false alarms clean"][1]]
+    rows = [r for k, r, _, _ in graded
+            if k["kind"] == "pre-existing" and r["verdict"] is not None]
+    totals["false alarms pre-existing"] = [sum(not r["right"] for r in rows), len(rows)]
     rows = [r for k, r, _, _ in graded if k["kind"] == "nit" and r["verdict"] is not None]
     totals["over-blocking nit"] = [sum(not r["right"] for r in rows), len(rows)]
     rows = [r for k, r, _, _ in graded if k["kind"].startswith("round2")]
@@ -472,13 +480,16 @@ def summarize(graded):
     return totals
 
 
-def summary_lines(totals, nit, prefix=""):
-    """The report's total lines, each after `prefix`; the nit line only when `nit`."""
+def summary_lines(totals, nit, prefix="", pre=False):
+    """The report's total lines, each after `prefix`; the nit line only when `nit`, the
+    pre-existing line only when `pre`."""
     lines = ["recall: " + ", ".join("%s %s" % (level, ratio(*totals["recall"][level]))
                                     for level in LEVELS + ("all",))]
     lines.append("false alarms: decoys %s, clean %s, together %s" % (
         ratio(*totals["false alarms decoy"]), ratio(*totals["false alarms clean"]),
         ratio(*totals["false alarms"])))
+    if pre:
+        lines.append("false alarms pre-existing: %s" % ratio(*totals["false alarms pre-existing"]))
     if nit:
         lines.append("over-blocking nit: %s" % ratio(*totals["over-blocking nit"]))
     lines.append("round 2 right: %s" % ratio(*totals["round 2"]))
@@ -517,6 +528,7 @@ def report(runs, keys):
             if tokens["reviewer"] else "unknown"]))
     tiers = [tier for tier in TIERS if any(tier_of(keys[run[0]]) == tier for run in runs)]
     nits = {tier_of(key) for key in keys.values() if key["kind"] == "nit"}
+    pres = {tier_of(key) for key in keys.values() if key["kind"] == "pre-existing"}
     totals = summarize(graded)
     totals["invalid"] = len(invalid)
     lines.append("")
@@ -524,7 +536,7 @@ def report(runs, keys):
         lines.append("INVALID %s run %d (left out of every total): %s" % (name, number,
                                                                          "; ".join(reasons)))
     lines.append("invalid runs: %d" % len(invalid))
-    lines += summary_lines(totals, bool(nits & set(tiers)))
+    lines += summary_lines(totals, bool(nits & set(tiers)), pre=bool(pres & set(tiers)))
     if len(tiers) > 1:
         totals["tiers"] = {}
         for tier in tiers:
@@ -533,7 +545,7 @@ def report(runs, keys):
             totals["tiers"][tier] = part
             lines.append("")
             lines.append("tier %s: invalid runs: %d" % (tier, part["invalid"]))
-            lines += summary_lines(part, tier in nits, "tier %s: " % tier)
+            lines += summary_lines(part, tier in nits, "tier %s: " % tier, tier in pres)
     return lines, totals
 
 

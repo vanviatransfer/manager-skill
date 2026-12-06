@@ -41,7 +41,7 @@ after compaction):
 - `Parallel: yes` → `brief-parallel.md`.
 
 **Shared checkout: read-only.** There only: fetch `<default>` and `<branch>` by refspec (`git
-fetch origin +refs/heads/<name>:refs/remotes/origin/<name>`; shallow clone: with a bounded
+fetch origin +refs/heads/<name>:refs/remotes/origin/<name>`; shallow clone: bounded
 `--depth`); read-only `diff`, `show <sha>:<path>`, `log`, `rev-parse`, `status`,
 `merge-base`, `rev-list`; validation below; `git worktree add/remove` only if a Worktree dir was
 given. No checkout, switch, reset, rebase, stash, commit, push or edits. Read the diff from GitHub
@@ -79,15 +79,19 @@ reproducible bug (give the reproduction or the failing path; a real validation f
 security or data-safety issue; project-rule breach; missing required test; out-of-scope change;
 plan or record misstatement; or one that "Always blockers" below or a `brief-*.md` file names.
 `Blockers: none` is a normal, expected result; never invent a blocker to justify the review.
-Anything else is a note. **Notes:** at most 3 (lean ones included), each with a concrete
-consequence and a suggested action; none that is cosmetic, needs no action or is "for awareness",
-and never this phase's own `done (PR #n)` status line.
+A pattern blocker names the pattern and every instance in lines the diff adds or changes
+(file:line). In a phase PR, a bug whose failing path exists unchanged at the base SHA (the diff
+neither adds, moves, copies nor newly reaches it) is the note `N<k>. pre-existing: <title> —
+<file:line> — <what is wrong> — fix phase`, never a blocker; in doubt, a blocker.
+Anything else is a note. **Notes:** at most 3 (lean ones included; `pre-existing:` and `light
+range:` ones first), each with a concrete consequence and a suggested action; none that is
+cosmetic, needs no action or is "for awareness", and never this phase's own `done (PR #n)` status
+line.
 English plan, vault, project-skill or skill-record text is never a blocker or a note, whatever
 language a project rule names.
-Lean notes, from the diff only: code the plan doesn't need, as
-`N<k>. lean: delete | reuse <existing path> | yagni — <file:line> — <what to remove>`; never a
-blocker on their own, never for what the plan requires, and not for what is already a blocker
-above (out-of-scope code stays a blocker).
+Lean notes, from the diff only: code the plan doesn't need (form: `brief-review-format.md`);
+never a blocker on their own, nor for what the plan requires or is already a blocker (out-of-scope
+code stays one).
 Always blockers: an edit to this phase's own objective, scope, risk, acceptance or validation not
 required by a Ruling; a change to plan decisions (Open or Decided), binding decisions, other phases'
 status lines or the model-strategy record that doesn't match Plan records exactly (placeholders
@@ -126,7 +130,7 @@ wait. First place that works:
 3. otherwise `not run: <reason>` (e.g. HEAD ≠ candidate, dirty tree, command unavailable,
    `Validation env`: not here). Never move the checkout or imply a pass.
 
-**Validation-only resume:** keep the same Candidate SHA, redo these checks, run only the missing
+**Validation-only resume:** same Candidate SHA; redo these checks, run only the missing
 validation, answer again (**Answer**). **Previous blockers:** only after your own review, check
 each separately.
 
