@@ -3953,3 +3953,22 @@ Later:
   session-handoff ceiling now.
 - In a cloud session the new-session prompt says "Ekteki handoff dosyasını": the attached file
   counts as the file the owner's first message names. No room in session-handoff now.
+
+### 87. Run-record version lines (0.9.70)
+
+Why: a retro found a run updated mid-run (three versions) whose rows could not be measured per
+version: the header names only the start version, and since 0.9.59 a mismatch was only a stderr
+note.
+
+Adopted:
+- `record_row.py`: when the record's current version (last `version | <v>` line, else the
+  header's) differs from `plugin.json`, a `version | <running>` line goes before the row in the
+  same locked append; none on a match, an unknown running version or a duplicate skip; the header
+  is never rewritten; the stderr note says the line was written. `version` is refused as a phase
+  id.
+- `record_check.py`: accepts `version | <v>` (digits and dots), flags a malformed one (`version`),
+  never counts it as a phase line (duplicate-row, light range, phase-after-summary).
+- `run-record.md` format list; manager-retro step 2: a `version` line sets the version for the
+  rows after it (retro `SKILL.md` 9,529 → 9,537 characters, cap 9,538; paid by dropping "in a
+  session" and ", written while it was on").
+- Tests: `test_plugin_version_line`, `test_version_lines`.

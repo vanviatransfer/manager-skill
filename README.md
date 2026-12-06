@@ -344,6 +344,10 @@ shows no recommended pick and a bare `evet` does not answer it, and the living p
 stops. The Audit mode also reads `.claude/CLAUDE.md` and `@path` imports, and its reviewer checks
 the hard limits, evidence, project-rule conflicts and the required validation.
 
+Since 0.9.70 `record_row.py` writes a `version | <v>` line before a row when the running plugin
+differs from the run record's version, so a run updated mid-run can be measured per version;
+`record_check.py` accepts that line and the retro counts the rows after it under that version.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

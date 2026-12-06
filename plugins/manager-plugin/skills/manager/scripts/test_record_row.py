@@ -13,6 +13,7 @@ from unittest import mock
 import record_check
 import record_row
 
+RUNNING = record_row.running_version  # setUp replaces it with self.running
 HEADER = "# shop R2026-01-01-0900 · plugin 0.9.54 · model strategy: balanced"
 L = "review-ledger R2026-01-01-0900 "
 SID = "5e55a1d0-0000-4000-8000-000000000001"
@@ -27,6 +28,10 @@ class RecordRowTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.record = os.path.join(self.tmp.name, "run.md")
+        self.running = "0.9.54"  # HEADER's: no `version` line unless a test changes it
+        patch = mock.patch.object(record_row, "running_version", lambda: self.running)
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def run_row(self, *argv, bare=False):
         """`bare`: as given; else `--no-agents` is added when no agent option is."""
@@ -450,16 +455,39 @@ class RecordRowTest(unittest.TestCase):
             self.assertNotIn("300000;", err)
             self.assertNotIn("review 250000", err)
 
-    def test_plugin_version_note(self):
+    def test_plugin_version_line(self):
+        """0.9.70: a `version | <running>` line goes before the row, in the same append, when
+        the record's current version (last `version` line, else the header's) differs; never
+        on a match, a repeat at the same version, a duplicate skip or an unknown running
+        version; the header is never rewritten."""
         with open(record_row.PLUGIN_JSON, encoding="utf-8") as fh:
-            running = json.load(fh)["version"]
-        one = ("--line", L + "round 1: PASS at 0123abc; blockers: none")
-        _, _, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *one)
-        self.assertIn("header says plugin 0.9.54; this record_row.py is plugin " + running, err)
-        os.remove(self.record)
-        same = HEADER.replace("0.9.54", running)
-        _, _, err = self.run_row("1", "--outcome", "landed", "--header", same, *one)
-        self.assertNotIn("header says plugin", err)
+            self.assertEqual(RUNNING(), json.load(fh)["version"])
+        row = ("--line", L + "round 1: PASS at 0123abc; blockers: none")
+        self.running = "0.9.70"
+        _, out, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *row)
+        self.assertEqual(self.lines()[0], HEADER)
+        self.assertEqual(self.lines()[3:], ["version | 0.9.70", out.split(": ", 1)[1].strip()])
+        self.assertIn("note: the record was at plugin 0.9.54; wrote `version | 0.9.70`", err)
+        self.run_row("2", "--outcome", "landed", *row)  # same version: no second line
+        _, _, err = self.run_row("2", "--outcome", "landed", *row)  # duplicate: no write
+        self.assertEqual(len(self.lines()), 6)
+        self.running = "0.9.71"
+        _, _, err = self.run_row("3", "--outcome", "landed", *row)
+        self.run_row("4", "--outcome", "landed", *row)
+        self.assertEqual(self.lines()[6], "version | 0.9.71")
+        self.assertIn("was at plugin 0.9.70; wrote `version | 0.9.71`", err)
+        self.assertEqual([line for line in self.lines() if line.startswith("version")],
+                         ["version | 0.9.70", "version | 0.9.71"])
+        self.assertEqual(self.lines()[0], HEADER)
+        self.clean()
+        for version in ("0.9.54", None):  # a match, or the running version unknown
+            os.remove(self.record)
+            self.running = version
+            _, _, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *row)
+            self.assertEqual(len(self.lines()), 4)
+            self.assertNotIn("version", err)
+        self.assertEqual(record_row.record_version([HEADER, "version | 1.2", "x"]), "1.2")
+        self.assertEqual(self.run_row("version", "--outcome", "landed", *row)[0], 1)
 
     def test_light_row_prints_the_open_range(self):
         light = ("--line", L + "round 1: PASS (light check) at 0123abc; blockers: none")

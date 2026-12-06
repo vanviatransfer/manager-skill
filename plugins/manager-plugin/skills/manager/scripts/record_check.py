@@ -14,7 +14,11 @@ The rules, by name:
   strategy: <strategy>`), the two column lines, a phase line (10 fields between ` | `), a `usage`
   line (17 fields, as `usage.py` prints them; 16, without `compactions`, as before plugin
   0.9.59; 14, without `large results` and `bash 12k-30k` either, as before 0.9.57; one record
-  may mix them) or a `summary:` line. Blank lines are not counted.
+  may mix them), a `version` line or a `summary:` line. Blank lines are not counted.
+- version (since plugin 0.9.70): a line whose first field is `version` that is not `version |
+  <v>`, `<v>` one token of digits and dots (`0.9.70`); `record_row.py` writes it when the
+  running plugin differs from the record's, and the rows after it ran on that version. It is
+  no phase line.
 - header, columns: the header missing from the first line; a column line missing (the `usage`
   one in any of its three forms).
 - integer: a number field that is not an integer or `unknown` (`193k`, `~150000`, `?`, `1.5`):
@@ -84,6 +88,7 @@ USAGE_COLUMNS = (  # the `usage` column lines a record may hold: now, before 0.9
     "cache write 1h | output | context at return | warm resumes | cold resumes | seconds")
 HEADER = re.compile(r"# \S+ \S+ · plugin \S+ · model strategy: .+$")
 NUMBER = re.compile(r"(?:\d+|unknown)$")
+VERSION = re.compile(r"\d+(?:\.\d+)*$")
 TAG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*$")
 TOTAL = r"(?:\d+(?: \(\+\d+ unknown\))?|unknown)"
 SUMMARY = re.compile(r"summary: phases landed \d+, blocked \d+; context impl %s, review %s; "
@@ -134,13 +139,16 @@ def check_record(lines, no_marker=False):
             if not SUMMARY.match(line):
                 bad = SUMMARY_BAD.search(line)
                 found.append((number, "integer" if bad else "summary-format", line))
+        elif parts[0] == "version":
+            if len(parts) != 2 or not VERSION.match(parts[1]) or line != "version | " + parts[1]:
+                found.append((number, "version", line))
         elif parts[0] == "usage" and len(parts) in USAGE_FIELDS:
             agents.add(parts[1])
             for value in parts[4:]:
                 if not NUMBER.match(value):
                     found.append((number, "integer", line))
                     break
-        elif len(parts) == PHASE_FIELDS and parts[0] not in ("usage", "summary:"):
+        elif len(parts) == PHASE_FIELDS and parts[0] not in ("usage", "summary:", "version"):
             phases.append(number)
             if not NUMBER.match(parts[3]):
                 found.append((number, "rounds", line))
@@ -178,7 +186,7 @@ def phase_lines(lines):
     found = []
     for number, line in enumerate(lines, 1):
         parts = fields(line)
-        if len(parts) == PHASE_FIELDS and parts[0] not in ("usage", "summary:") \
+        if len(parts) == PHASE_FIELDS and parts[0] not in ("usage", "summary:", "version") \
                 and line not in COLUMNS and not (number == 1 and HEADER.match(line)):
             found.append((number, parts))
     return found

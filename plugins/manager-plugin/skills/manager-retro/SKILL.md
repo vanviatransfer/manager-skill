@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Improve the manager skill from recorded runs
 
-Run this in a session in the manager-skill source repository, on the machine where the
+Run this in the manager-skill source repository, on the machine where the
 manager runs. Talk to the owner in Turkish unless they
 write otherwise. Before anything else: **The retro switch**.
 
@@ -25,12 +25,12 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
   with that word, tell the owner in a line or two what it printed and what that means for the
   manager runs that follow, and stop: nothing below applies. If the line names `MANAGER_RETRO`,
   the variable decides whatever the file says: say so, and that it changes only where it was set
-  (environment variables, a shell profile, a settings file), which
-  the owner does, never you. In a cloud session the flag file doesn't persist: there the owner
-  sets `MANAGER_RETRO=on` among the environment's variables.
+  (environment variables, a shell profile, a settings file), which the owner does, never you.
+  In a cloud session the flag file doesn't persist: there the owner sets `MANAGER_RETRO=on`
+  among the environment's variables.
 - Anything else, or no arguments: run it with `status`. `on` → continue below. `off` → say that
   recording is off, so manager runs record nothing, and that `/manager-plugin:manager-retro on`
-  turns it on. Then look for dated run records, written while it was on
+  turns it on. Then look for dated run records
   (`ls ~/.claude/manager-runs/[0-9]*.md` through Bash): fewer than two → say so and stop,
   offering pasted run audits instead; two or more → say how many and continue below.
 - The switch never deletes a run record; you never delete a run record either: whatever is in
@@ -69,10 +69,11 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
 
 ## 2. Measure
 
-Aggregate by plugin version and model: phases; context sizes per phase for implementer and
-reviewer (`impl context` / `review context per round`, before plugin 0.8.3 `impl tokens` / `review
-tokens`: an agent's context size at its last request, not cumulative usage);
-review rounds per phase and the share needing a second round; blocker classes with counts and in
+Aggregate by plugin version (a `version` line sets it for the rows below) and model: phases;
+context sizes per phase for implementer and reviewer (`impl context` / `review context per
+round`, before plugin 0.8.3 `impl tokens` / `review tokens`: an agent's context size at
+its last request, not cumulative usage); review rounds per phase and the share needing a second
+round; blocker classes with counts and in
 how many projects; skipped `when:` commands; fallback dispatches; compactions. Light rows (verdict
 `PASS (light check)`, rounds `0`) count apart from reviewed phases: leave them out of the
 reviewer-context and round averages and give their number on its own; a batched `<a>+<b>+<c>` row
