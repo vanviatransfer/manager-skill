@@ -419,6 +419,23 @@ class RecordCheckTest(unittest.TestCase):
             self.assertIn("never repeat a phase-and-outcome already listed",
                           " ".join(fh.read().split()))
 
+    def test_version_lines(self):
+        """0.9.70: `version | <v>` (digits and dots, one token) is accepted anywhere after the
+        header and is no phase line; a malformed one is `version`."""
+        row = "%s | standard | sonnet/opus | 1 | 1 | 2 | PASS | none | none | none"
+        fine = (row % "7", "version | 0.9.70", row % "8", "version | 1.0")
+        self.assertEqual(self.rules(self.light_record(*fine)), (0, []))
+        for bad in ("version | 0.9.70-beta", "version | 0.9.70 extra", "version | ",
+                    "version | 0.9.70 | x", "version |  0.9.70", "version | v0.9.70"):
+            record = self.light_record(row % "7", bad)
+            self.assertEqual(self.rules(record), (1, ["version"]), bad)
+        ten = "version | " + " | ".join(["1"] * 9)
+        lines = self.light_record(row % "7", "version | 0.9.70", ten).splitlines()
+        self.assertEqual([parts[0] for _, parts in record_check.phase_lines(lines)],
+                         ["1", "2", "7"])
+        self.assertEqual(record_check.check_duplicates(lines), [])
+        self.assertEqual(record_check.light_tail(lines), [])
+
     def light_record(self, *rows):
         return GOOD.replace(USAGE % ("orchestrator", "main"),
                             "\n".join(rows + (USAGE % ("orchestrator", "main"),)))

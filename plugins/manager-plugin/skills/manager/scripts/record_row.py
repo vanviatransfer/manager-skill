@@ -34,9 +34,15 @@ of that id) then replaces a typed `--impl-context` (joined by `+`) or round's
 size from before it. A repeated id (a resumed agent) gives its figure only to its last place;
 earlier places count as having none. A part with no figure keeps its typed value when the typed
 field has one part per agent (per round), else `unknown`; a measured figure is never dropped (a
-typed field that can't be aligned stays as typed only when no part has a figure). Notes on
-stderr: `context from usage: ...` when a figure was used; the record header's plugin version when it
-differs from this plugin's (`plugin.json`); after a `PASS (light check)` or (since 0.9.60) `PASS
+typed field that can't be aligned stays as typed only when no part has a figure).
+
+Plugin version (since 0.9.70): when the record's current version (its last `version | <v>` line,
+else the header's `plugin <v>`) differs from this plugin's (`plugin.json`), a `version |
+<running>` line is written first in the same append (rows after it ran on that version); none
+when equal, when the running version can't be read, or when the row is already recorded. The
+header is never rewritten. Notes on stderr: `context from usage: ...` when a figure was used;
+`note: the record was at plugin <old>; wrote ...` when that line was written;
+after a `PASS (light check)` or (since 0.9.60) `PASS
 (clean integration)` row, `open light range: phases <a>, <b>; the next reviewer dispatch
 carries Light-checked since last full review:` (the landed light and clean-integration rows at
 the record's end).
@@ -219,18 +225,43 @@ def fill(args, lines, rounds):
     return "context from usage: " + "; ".join(parts) if parts else None
 
 
-def version_note(header):
-    """A note when the header's plugin version differs from this plugin's, else None."""
-    found = re.search(r" · plugin (\S+) · ", header)
+def running_version():
+    """This plugin's version (`plugin.json`), or None when it can't be read."""
     try:
         with open(PLUGIN_JSON, encoding="utf-8") as fh:
             running = json.load(fh).get("version")
     except (OSError, ValueError, AttributeError):
         return None
-    if found and isinstance(running, str) and found.group(1) != running:
-        return ("note: the record's header says plugin %s; this record_row.py is plugin %s"
-                % (found.group(1), running))
+    return running if isinstance(running, str) and record_check.VERSION.match(running) else None
+
+
+def record_version(lines):
+    """The record's current plugin version: its last `version | <v>` line's, else the
+    header's, else None."""
+    found = None
+    for line in lines[1:]:
+        parts = record_check.fields(line)
+        if parts[0] == "version" and len(parts) == 2:
+            found = parts[1]
+    if found is None and lines:
+        header = re.search(r" · plugin (\S+) · ", lines[0])
+        found = header.group(1) if header else None
+    return found
+
+
+def version_line(lines, running):
+    """`version | <running>` when the record's current version differs from the running one,
+    else None (equal, or the running version unknown)."""
+    old = record_version(lines)
+    if running and old != running:
+        return "version | " + running
     return None
+
+
+def version_note(lines, written):
+    """The stderr note for a written `version` line."""
+    return ("note: the record was at plugin %s; wrote `%s` before this row"
+            % (record_version(lines) or "unknown", written))
 
 
 def light_note(lines):
@@ -258,8 +289,8 @@ def build_row(args, rounds, verdicts):
     for field in fields:
         if not field.strip() or "|" in field or "\n" in field:
             raise Refused("a field is empty or holds `|` or a line break: %r" % field)
-    if re.search(r"\s", args.phase) or args.phase in ("usage", "summary:"):
-        raise Refused("phase id with a space, or `usage`/`summary:`: %r" % args.phase)
+    if re.search(r"\s", args.phase) or args.phase in ("usage", "summary:", "version"):
+        raise Refused("phase id with a space, or `usage`/`summary:`/`version`: %r" % args.phase)
     return " | ".join(fields)
 
 
@@ -354,10 +385,11 @@ class Lock(object):
             pass
 
 
-def append(path, row, header, phase, outcome, before=()):
+def append(path, row, header, phase, outcome, before=(), running=None):
     """('appended' | 'already recorded', row, whether a summary: line precedes it, the record's
-    lines after the write); `before`: lines (the agents' `usage` lines) written with the row,
-    before it, in the same write."""
+    lines after the write, the note on a written `version` line or None); `before`: lines (the
+    agents' `usage` lines) written with the row, before it, in the same write; `running`: this
+    plugin's version: a `version | <running>` line goes first when the record's differs."""
     with Lock(path):
         text = read_record(path)
         lines = text.splitlines()
@@ -365,13 +397,18 @@ def append(path, row, header, phase, outcome, before=()):
             if not header:
                 raise Refused("no record at %s: give --header to start it" % path)
             chunk = "\n".join([header, record_check.COLUMNS[0], record_check.COLUMNS[1]]) + "\n"
+            seen = [header]
         else:
             if not record_check.HEADER.match(lines[0]):
                 raise Refused("the record's first line is not its header")
             old = same_phase(lines, phase, outcome)
             if old:
-                return "already recorded", old, False, lines
+                return "already recorded", old, False, lines, None
             chunk = "" if text.endswith("\n") else "\n"
+            seen = lines
+        written = version_line(seen, running)
+        note = version_note(seen, written) if written else None
+        before = ([written] if written else []) + list(before)
         data = (chunk + "".join(line + "\n" for line in before) + row + "\n").encode("utf-8")
         fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
         try:
@@ -379,7 +416,7 @@ def append(path, row, header, phase, outcome, before=()):
         finally:
             os.close(fd)
         late = any(line.startswith("summary:") for line in lines)
-        return "appended", row, late, (text + data.decode("utf-8")).splitlines()
+        return "appended", row, late, (text + data.decode("utf-8")).splitlines(), note
 
 
 def run_id_of(path, header):
@@ -446,8 +483,8 @@ def main(argv=None):
         said = fill(args, before if args.session else recorded, rounds)
         row = build_row(args, rounds, verdicts)
         validate(row, header)
-        status, line, late, after = append(args.record, row, header, args.phase, args.outcome,
-                                           before)
+        status, line, late, after, version = append(args.record, row, header, args.phase,
+                                                    args.outcome, before, running_version())
     except Refused as why:
         print("record_row.py: refused: %s" % why, file=sys.stderr)
         return 1
@@ -455,7 +492,7 @@ def main(argv=None):
         print("record_row.py: %s" % error, file=sys.stderr)
         return 3
     print("%s: %s" % (status, line))
-    notes = [said, version_note(header)] if status == "appended" else []
+    notes = [said, version] if status == "appended" else []
     notes += ["note: no transcript of agent %s in session %s" % (name, args.session)
               for name in missing]
     if status == "appended" and verdicts[-1:] in (["PASS (light check)"],
