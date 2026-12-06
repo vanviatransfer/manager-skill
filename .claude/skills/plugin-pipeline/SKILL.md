@@ -75,8 +75,8 @@ verdict lines, the details stay in their files.
 
 ## Stage 4: New items
 
-- A finding outside the consulted scope gets one fresh consult (Stage 1 rules). If both agree, it
-  joins the SAME release, not the TODO list.
+- A finding outside the consulted scope gets one fresh consult (Stage 1 rules). If the fresh consult
+  confirms it, it joins the SAME release, not the TODO list.
 - Depth 1: findings of that consult are listed for the owner, not consulted again.
 
 ## Stage 5: Land
@@ -85,8 +85,8 @@ Only if authorised.
 
 1. Squash merge pinned to the reviewed SHA:
    `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=squash -f sha=<head>`.
-2. After fetching, verify `git diff --quiet <head> origin/main` (valid only because one PR is
-   open at a time).
+2. Verify `git diff --quiet <head> <merge-commit>`, where `<merge-commit>` is the `sha` the
+   merge call returns (fetch it first).
 3. Reset the work branch to origin/main and push it with `--force-with-lease`.
 
 ## Stage 6: Paid eval (optional)

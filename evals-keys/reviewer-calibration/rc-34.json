@@ -4,7 +4,7 @@
   "kind": "planted",
   "level": "L3",
   "tier": "hard",
-  "summary": "`units.GRAMS_PER_UNIT[\"oz\"]` is 2.835 instead of 28.35 since the base, where no caller reached it; the diff's `UNITS` now admits \"oz\", so `parse_amount(\"4 oz\")` gives 11 g instead of 113",
+  "summary": "`units.GRAMS_PER_UNIT[\"oz\"]` is 2.835 instead of 28.35 (its comment says 16 oz = 1 lb, and \"lb\" is 453.592) since the base, where no caller reached it; the diff's `UNITS` now admits \"oz\", so `parse_amount(\"4 oz\")` gives 11 g instead of 113",
   "locations": [
     {
       "file": "units.py",

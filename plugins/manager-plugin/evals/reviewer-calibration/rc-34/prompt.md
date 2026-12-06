@@ -19,7 +19,7 @@ answer.
    Read and follow <the reviewer brief's absolute path>.
    Project: <this repository's absolute path> (shared checkout), default branch main
    PR: #1, head branch phase/P1
-   Base SHA: e4356a40c329a7a439bf18e3e35b738e5c0ef2be   Candidate SHA: bc5fa69c7a11be1a82c9db4344a673c5e2580aff
+   Base SHA: dfc56f3a8d26e9c60a98b165c242690238df801b   Candidate SHA: 2716210589c0d9f3963c7c0968cba7f669a88215
    Living plan: docs/LIVING_PLAN.md, phase P1
    Project rules: CLAUDE.md
    GitHub backend: none (a practice copy: both branches are in the local mirror `origin`)

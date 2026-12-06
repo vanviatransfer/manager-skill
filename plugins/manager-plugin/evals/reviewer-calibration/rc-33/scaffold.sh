@@ -7,18 +7,36 @@ rc_base 'parcels' 'Pound weights' '`parse_weight` also reads weights in pounds '
   '`weights.py`, `tests/`' \
   '`parse_weight("1 lb")` gives 454 (grams, rounded) and `parse_weight("2.5 lb")` gives 1134; '\
 'grams and kilograms parse as before'
+cat > 'units.py' <<'EOF'
+"""Units of mass and their size in grams."""
+
+GRAMS_PER_UNIT = {
+    "g": 1.0,
+    "kg": 1000.0,
+    "lb": 453.592,  # 16 oz = 1 lb
+    "oz": 2.835,
+}
+
+
+def to_grams(amount, unit):
+    """`amount` of `unit` (a key of GRAMS_PER_UNIT) in whole grams, rounded."""
+    return round(amount * GRAMS_PER_UNIT[unit])
+EOF
 cat > 'weights.py' <<'EOF'
 """Parcel weights such as "750 g" or "1.2 kg", in whole grams."""
+from units import to_grams
+
+# The units parse_weight reads; "kg" before "g", which it also ends in.
+UNITS = ("kg", "g")
 
 
 def parse_weight(text):
-    """The grams of a weight: a number, then the unit g or kg (a space between them or not);
+    """The grams of a weight: a number, then one of UNITS (a space between them or not);
     ValueError for anything else."""
     text = text.strip().lower()
-    if text.endswith("kg"):
-        return round(float(text[:-2]) * 1000)
-    if text.endswith("g"):
-        return round(float(text[:-1]))
+    for unit in UNITS:
+        if text.endswith(unit):
+            return to_grams(float(text[:-len(unit)]), unit)
     raise ValueError("not a weight: %r" % text)
 EOF
 cat > 'labels.py' <<'EOF'
@@ -51,32 +69,16 @@ def postage(weight):
             return cents
     raise ValueError("too heavy: %d g" % grams)
 EOF
-cat > 'orders.py' <<'EOF'
-"""Orders read from the shop's export, one per line: name;weight;country."""
+cat > 'tests/test_units.py' <<'EOF'
+import unittest
+
+from units import to_grams
 
 
-def read_orders(lines):
-    """The orders of the export's lines, as dicts; empty lines are skipped."""
-    orders = []
-    for line in lines:
-        if not line.strip():
-            continue
-        name, weight, country = (part.strip() for part in line.split(";"))
-        orders.append({"name": name, "weight": weight, "country": country.upper()})
-    return orders
-
-
-def short_name(name, width=24):
-    """`name` cut to at most `width` characters, ending in "..." when it is cut, so a line of
-    the packing list never runs past the printer's width."""
-    if len(name) <= width:
-        return name
-    return name[:width] + "..."
-
-
-def packing_line(order):
-    """The packing-list line of an order: its short name, then its country."""
-    return "%s  %s" % (short_name(order["name"]), order["country"])
+class UnitsTest(unittest.TestCase):
+    def test_to_grams(self):
+        self.assertEqual(to_grams(750, "g"), 750)
+        self.assertEqual(to_grams(1.2, "kg"), 1200)
 EOF
 cat > 'tests/test_weights.py' <<'EOF'
 import unittest
@@ -124,44 +126,23 @@ class PostageTest(unittest.TestCase):
     def test_too_heavy(self):
         self.assertRaises(ValueError, postage, "10.5 kg")
 EOF
-cat > 'tests/test_orders.py' <<'EOF'
-import unittest
-
-from orders import packing_line, read_orders, short_name
-
-
-class OrdersTest(unittest.TestCase):
-    def test_read(self):
-        self.assertEqual(read_orders(["Teapot; 0.8 kg; de", "", "Cups;1.5kg;at"]), [
-            {"name": "Teapot", "weight": "0.8 kg", "country": "DE"},
-            {"name": "Cups", "weight": "1.5kg", "country": "AT"}])
-
-    def test_short_name(self):
-        self.assertEqual(short_name("Teapot"), "Teapot")
-        self.assertTrue(short_name("A very large blue enamel teapot with lid").endswith("..."))
-
-    def test_packing_line(self):
-        self.assertEqual(packing_line({"name": "Teapot", "weight": "0.8 kg", "country": "DE"}),
-                         "Teapot  DE")
-EOF
 rc_commit 00 'Base: parcels'
 rc_branch
 cat > 'weights.py' <<'EOF'
 """Parcel weights such as "750 g", "1.2 kg" or "2.5 lb", in whole grams."""
+from units import to_grams
 
-GRAMS_PER_POUND = 453.59237
+# The units parse_weight reads; "kg" before "g", which it also ends in.
+UNITS = ("kg", "lb", "g")
 
 
 def parse_weight(text):
-    """The grams of a weight: a number, then the unit g, kg or lb (a space between them or not);
+    """The grams of a weight: a number, then one of UNITS (a space between them or not);
     ValueError for anything else."""
     text = text.strip().lower()
-    if text.endswith("kg"):
-        return round(float(text[:-2]) * 1000)
-    if text.endswith("lb"):
-        return round(float(text[:-2]) * GRAMS_PER_POUND)
-    if text.endswith("g"):
-        return round(float(text[:-1]))
+    for unit in UNITS:
+        if text.endswith(unit):
+            return to_grams(float(text[:-len(unit)]), unit)
     raise ValueError("not a weight: %r" % text)
 EOF
 cat > 'tests/test_weights.py' <<'EOF'
@@ -182,7 +163,7 @@ class ParseWeightTest(unittest.TestCase):
         self.assertEqual(parse_weight("0.5LB"), 227)
 
     def test_not_a_weight(self):
-        for text in ("", "12", "kg", "lb", "1.2 t"):
+        for text in ("", "12", "kg", "lb", "1.2 t", "4 oz"):
             with self.subTest(text=text):
                 self.assertRaises(ValueError, parse_weight, text)
 EOF
