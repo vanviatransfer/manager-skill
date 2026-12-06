@@ -13,7 +13,7 @@ cat > 'units.py' <<'EOF'
 GRAMS_PER_UNIT = {
     "g": 1.0,
     "kg": 1000.0,
-    "lb": 453.592,
+    "lb": 453.592,  # 16 oz = 1 lb
     "oz": 2.835,
 }
 

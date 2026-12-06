@@ -3983,7 +3983,7 @@ Adopted:
 - `reviewer-brief.md`: a pattern blocker names every instance in added or changed lines; in a
   phase PR a bug whose failing path exists unchanged at the base is the note `N<k>. pre-existing:
   ...`, never a blocker (in doubt, a blocker); these notes come first at the notes cap. Word
-  ceiling 1481 → 1525 (owner approved; 1475 → 1519); the lean-note form moved to
+  ceiling 1481 → 1525 (owner approved; 1475 → 1522); the lean-note form moved to
   `brief-review-format.md`. `brief-light-range.md`: the run-end audit keeps such a defect a
   blocker.
 - `implementer-brief.md`: the fix round fixes every instance of a pattern, one failing test per
@@ -3994,3 +3994,28 @@ Adopted:
   rc-34 (planted L3, an old defect the diff newly reaches); 14 cases. `run.py` docstring: judge a
   reviewer-wording change by the affected tier before and after with `--runs 3`.
 - Tests: `Release0971Test`, `test_the_probe_at_the_base`, `test_pre_existing`.
+- Measured after landing: the hard tier before and after (`--runs 3`) was identical (25/27
+  recall, 0/9 false alarms), so no measured effect of this wording. rc-33 was never exercised
+  (no reviewer read its defect); rc-34's misses were detection (a wrong constant accepted as
+  right), not block-vs-note classification. Deferred: reviewer wording for "check a reached
+  constant against its meaning; an expected value computed by the code under test proves
+  nothing" (about 19 words: a ceiling raise the owner must approve, and its own A/B).
+
+### 89. Review leftovers, sharper rc-33/rc-34 (0.9.72)
+
+Why: the 0.9.71 review left small wording gaps, and its calibration pair did not measure
+block-vs-note (see 88).
+
+Adopted:
+- `implementer-brief.md`: "list skips and why under Validation" restored (1567 words,
+  unchanged; paid by dropping "parameter" after the Bash tool's `timeout`).
+- Manager `SKILL.md` **Brakes**: same blockers twice in a row (any round) stops the phase; at
+  the third fix round, and first on that brake while rounds are left, the approach check.
+- rc-33 and rc-34 are a matched pair: one units table with a plainly wrong "oz" entry (a
+  `# 16 oz = 1 lb` comment beside "lb"); rc-34's diff makes it reachable (planted L3), rc-33's
+  adds pounds through the same table and leaves ounces refused (`pre-existing`). `score.py`
+  adds `pre-existing noted: x/n` (runs that pass and name the defect in a note), changing no
+  other total.
+- Repo-local `plugin-pipeline` skill: who confirms a new item; the landing check compares the
+  head with the merge commit the merge call returns.
+- Tests: `Release0972Test`, `test_the_probe_at_the_base`, `test_pre_existing_noted`.

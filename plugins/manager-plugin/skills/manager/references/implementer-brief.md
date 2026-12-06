@@ -92,12 +92,12 @@ their trigger holds (again after compaction):
    it, touched or not. With a `Code map` command, first run `<code map> build`, committing its
    changes (never hand-edit generated pages). Develop with targeted tests only; on your final commit
    (and once after an integration) run every required validation command once (a `(when: <trigger>)`
-   command only if this phase's diff matches it, re-judged each fix round or integration; skips and
-   why under Validation), output to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo
+   command only if this phase's diff matches it, re-judged each fix round or integration; list skips
+   and why under Validation), output to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo
    $?`; long probes too; without `timeout`, plain `cmd`; plan or project limits win; 124/137 =
-   fail); only exit codes and failure summaries enter context. Set the Bash tool's `timeout`
-   parameter above the command's own (max 10 min). Longer: background, log ending in an end-marker
-   line; never end your turn while it runs (that kills it); when only waiting is left, one
+   fail); only exit codes and failure summaries enter context. Set the Bash tool's `timeout` above
+   the command's own (max 10 min). Longer: background, log ending in an end-marker line; never end
+   your turn while it runs (that kills it); when only waiting is left, one
    foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do sleep 15; done'` per call, never
    a `tail` poll. Write a multi-line script with Write and run the file, not an inline heredoc. An
    exclusive resource (a lock, a Docker stack, a shared DB, a port) held by another agent → `RESULT:

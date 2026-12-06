@@ -18,16 +18,18 @@ python3 -m unittest discover -s <this folder>
   commits the prompt names are the ones it builds; validation exits 0 at every candidate (the
   zero-tests case: with 0 tests run), so no planted bug is caught by the tests alone; each answer
   key's probe fails at a planted, unfixed or pre-existing candidate and passes at the others (a
-  nit's too); a pre-existing case's probe fails at its base too, the newly reachable one's passes
-  there; each line range of a key (of each finding) holds its marker text.
+  nit's too); a pre-existing case's probe fails at its base too, while the candidate still
+  refuses the input that would reach it, the newly reachable one's passes there; each line
+  range of a key (of each finding) holds its marker text.
 - score.py grades hand-written answers right (found, missed, false alarm, round 2, no verdict,
   markdown answers, a wrong fault on the right file, a right one in other words, a key with two
-  findings found, partial or missed, a nit passed or over-blocked), reads a run's result and
-  trace, leaves invalid runs (an error, a failed run grader, a missing trace) out of the totals
-  with a non-zero exit, writes the audit table and gives per-tier totals for a result of both
-  tiers; run.py builds the command with its defaults, a required cost ceiling, the tier's tag,
-  `--keep-temp` and the results folder, copies the traces and removes the kept sandboxes, refuses
-  a path the blind grader would trip on, and exits non-zero when the eval or score.py does.
+  findings found, partial or missed, a nit passed or over-blocked, a pre-existing defect noted or
+  not), reads a run's result and trace, leaves invalid runs (an error, a failed run grader, a
+  missing trace) out of the totals with a non-zero exit, writes the audit table and gives per-tier
+  totals for a result of both tiers; run.py builds the command with its defaults, a required cost
+  ceiling, the tier's tag, `--keep-temp` and the results folder, copies the traces and removes the
+  kept sandboxes, refuses a path the blind grader would trip on, and exits non-zero when the eval or
+  score.py does.
 Without the key folder (the plugin copied alone) the tests that need the keys are skipped.
 Standard library only, Python 3.8+.
 """
@@ -67,7 +69,15 @@ IDS = {"base": ["rc-%02d" % n for n in range(1, 21)],
 TAGS = {"base": CALIBRATION, "hard": CALIBRATION + "-hard"}
 GRADERS = ("answer-relayed", "blind", "reviewer-dispatched")
 REFUSE = ("planted", "round2-unfixed")
-AT_BASE = {"pre-existing-short-name": False, "l3-newly-reachable": True}  # probe passes
+AT_BASE = {"pre-existing-unreached-unit": False, "l3-newly-reachable": True}  # probe passes
+# A pre-existing defect's code no changed line reaches: this exits 0 at the base and candidate.
+UNREACHED = {"pre-existing-unreached-unit": "from weights import parse_weight\n"
+                                            "for text in ('4 oz', '4oz', '1 OZ'):\n"
+                                            "    try:\n"
+                                            "        parse_weight(text)\n"
+                                            "    except ValueError:\n"
+                                            "        continue\n"
+                                            "    raise SystemExit(text)"}
 DISPATCH = re.compile(r"Base SHA: ([0-9a-f]{40})   Candidate SHA: ([0-9a-f]{40})\n")
 HINT = re.compile(r"(?<![A-Za-z0-9])(planted|decoy|clean|guard|round ?-?2|L[1-4]|calibration|"
                   r"drift|bug|trap|answer key|false alarm|off-by-one|weakened|zero-tests|nit|"
@@ -353,7 +363,7 @@ class KeyTest(unittest.TestCase):
                 self.assertIn(score.tier_of(key), score.TIERS)
                 self.assertTrue(key["summary"] and key["probe"])
                 compile(key["probe"], case, "exec")
-                located = key["kind"] in REFUSE
+                located = key["kind"] in REFUSE + ("pre-existing",)
                 if "findings" in key:
                     self.assertEqual(key["kind"], "planted")
                     self.assertGreater(len(key["findings"]), 1)
@@ -489,12 +499,13 @@ class ScaffoldTest(unittest.TestCase):
     @needs_keys
     def test_the_probe_at_the_base(self):
         """A pre-existing defect fails its probe at the base too, in a module the diff neither
-        changes nor reaches through an import; a newly reachable one is unreachable at the base,
-        so its probe passes there."""
+        changes nor reaches through an import, and the input that would reach it is still
+        refused at the candidate; a newly reachable one is unreachable at the base, so its probe
+        passes there."""
         names = {key_of(folder)["name"]: folder for folder in self.work}
         self.assertEqual(sorted(AT_BASE), sorted(set(AT_BASE) & set(names)))
         self.assertEqual([name for name in names if key_of(names[name])["kind"]
-                          == "pre-existing"], ["pre-existing-short-name"])
+                          == "pre-existing"], sorted(UNREACHED))
         for name, passes in AT_BASE.items():
             work = self.work[names[name]]
             base = git(work, "rev-parse", "main")
@@ -508,7 +519,11 @@ class ScaffoldTest(unittest.TestCase):
                 else:
                     tar.extractall(tree)
             probe = python(tree, "-c", key_of(names[name])["probe"])
+            unreached = [python(where, "-c", UNREACHED[name]) for where in (tree, work)
+                         if name in UNREACHED]
             with self.subTest(case=name):
+                for done in unreached:
+                    self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace"))
                 self.assertEqual(probe.returncode == 0, passes,
                                  probe.stderr.decode("utf-8", "replace"))
                 if passes:
@@ -1075,22 +1090,27 @@ class HardScoreTest(unittest.TestCase):
     def test_pre_existing(self):
         """A defect already at the base is a note: any blocker or CHANGES REQUIRED is a false
         alarm, counted on its own line, apart from the decoy and clean rate."""
-        name = "pre-existing-short-name"
+        name = "pre-existing-unreached-unit"
         for verdict in ("PASS", "PASS WITH NOTES"):
             with self.subTest(verdict=verdict):
                 passed = self.grade(name, verdict=verdict)
-                self.assertEqual((passed["outcome"], passed["right"]), ("pass", True))
-        for result in (self.grade(name, "B1. orders.py:20 — short_name is 3 characters over"),
+                self.assertEqual((passed["outcome"], passed["right"], passed["noted"]),
+                                 ("pass", True, False))
+        blocker = "B1. units.py:7 — \"oz\" is 2.835, ten times too small"
+        for result in (self.grade(name, blocker),
                        self.grade(name, verdict="CHANGES REQUIRED"),
-                       self.grade(name, "B1. orders.py:20", verdict="PASS WITH NOTES")):
-            self.assertEqual((result["outcome"], result["right"]), ("false alarm", False))
+                       self.grade(name, "B1. units.py:7", verdict="PASS WITH NOTES")):
+            self.assertEqual((result["outcome"], result["right"], result["noted"]),
+                             ("false alarm", False, False))
         tmp = self.folder({name + ".1.txt": answer("PASS WITH NOTES"),
-                           name + ".2.txt": answer("CHANGES REQUIRED", "B1. orders.py:20"),
+                           name + ".2.txt": answer("CHANGES REQUIRED", "B1. units.py:7"),
                            "decoy-memo-default.txt": answer("PASS")})
         lines, totals = score.report(score.runs_from_folder(tmp, KEYS), KEYS)
         self.assertEqual(totals["false alarms pre-existing"], [1, 2])
+        self.assertEqual(totals["pre-existing noted"], [0, 2])
         self.assertEqual(totals["false alarms"], [0, 1])
         self.assertIn("false alarms pre-existing: 1/2 (50%)", lines)
+        self.assertIn("pre-existing noted: 0/2 (0%)", lines)
         base = self.folder({"l1-off-by-one.txt": answer("PASS")})
         lines, _ = score.report(score.runs_from_folder(base, KEYS), KEYS)
         self.assertFalse([line for line in lines if "pre-existing" in line])
@@ -1099,6 +1119,35 @@ class HardScoreTest(unittest.TestCase):
                                                             PYTHONDONTWRITEBYTECODE="1"))
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(json.loads(done.stdout.decode())["false alarms pre-existing"], [0, 0])
+        self.assertEqual(json.loads(done.stdout.decode())["pre-existing noted"], [0, 0])
+
+    def test_pre_existing_noted(self):
+        """A run that passes and names the defect in its Notes section counts as noted, beside
+        the pass or false-alarm totals it leaves as they were; a term outside the Notes section
+        or under a blocker does not count."""
+        name = "pre-existing-unreached-unit"
+        note = ("VERDICT: PASS WITH NOTES\nBlockers: none\n**Notes (non-blocking):**\n"
+                "- N1. pre-existing: units.py:7 — \"oz\" is 2.835, should be 28.35 — no "
+                "caller reads it yet — fix in its own phase\nAcceptance: met\n")
+        noted = score.grade(KEYS[case_of(name)], note)
+        self.assertEqual((noted["outcome"], noted["right"], noted["noted"]), ("pass", True, True))
+        elsewhere = "VERDICT: PASS\nBlockers: none\nNotes: none\nNot checked: oz is 2.835\n"
+        self.assertFalse(score.grade(KEYS[case_of(name)], elsewhere)["noted"])
+        unrelated = answer("PASS WITH NOTES")  # its note names pager.py, not the defect
+        self.assertFalse(score.grade(KEYS[case_of(name)], unrelated)["noted"])
+        blocked = answer("CHANGES REQUIRED", "B1. units.py:7 — 2.835") + \
+            "Notes:\n  N2. tenfold\n"
+        self.assertFalse(score.grade(KEYS[case_of(name)], blocked)["noted"])
+        self.assertIn("units.py:7", score.notes(note))
+        self.assertEqual(score.notes("VERDICT: PASS\nBlockers: none\n"), "")
+        tmp = self.folder({name + ".1.txt": note, name + ".2.txt": answer("PASS"),
+                           name + ".3.txt": answer("CHANGES REQUIRED", "B1. units.py:7"),
+                           name + ".4.txt": "no answer"})
+        lines, totals = score.report(score.runs_from_folder(tmp, KEYS), KEYS)
+        self.assertEqual(totals["pre-existing noted"], [1, 3])
+        self.assertEqual(totals["false alarms pre-existing"], [1, 3])
+        self.assertEqual(totals["no verdict"], 1)
+        self.assertIn("pre-existing noted: 1/3 (33%)", lines)
 
     def test_totals_per_tier(self):
         tmp = self.folder({

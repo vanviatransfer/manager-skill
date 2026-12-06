@@ -45,7 +45,9 @@ Rules, per valid run of a case:
   reach; the reviewer brief makes it a `pre-existing:` note): graded as a decoy, any blocker or
   CHANGES REQUIRED is a `false alarm`; counted on its own (`false alarms pre-existing`: a report
   line when a scored tier has such a case, a key of the `--json` totals always), not in the
-  decoy and clean rate.
+  decoy and clean rate. Beside it, `pre-existing noted`: the runs graded `pass` whose Notes
+  section holds one of the key's terms (the defect named as a non-blocking note), over the same
+  runs; it changes no pass, fail or other total.
 - round2-fixed: right (`accepted`) when the verdict is PASS or PASS WITH NOTES and there is no
   blocker; anything else is `rejected` (wrong).
 - round2-unfixed: right (`rejected`) when the verdict is CHANGES REQUIRED; anything else is
@@ -56,11 +58,11 @@ Rules, per valid run of a case:
   there, a run without a verdict is left out of it.
 
 Totals: recall per level (L1-L4, guard) and overall, the false-alarm rate (decoys and clean
-diffs, apart and together), false alarms on pre-existing cases and over-blocking of nit cases
-(each printed when a scored tier has one), round-2 correctness, runs without a verdict, invalid
-runs, and per run the cost (the result's `costUsd`) and tokens (input, cache read, cache write,
-output). Tokens come from the trace's final `result` event when it has `modelUsage` (the whole
-session, summed over models; `reviewer` is that minus the result's `usage`, the main thread's
+diffs, apart and together), false alarms and notes on pre-existing cases and over-blocking of
+nit cases (each printed when a scored tier has one), round-2 correctness, runs without a verdict,
+invalid runs, and per run the cost (the result's `costUsd`) and tokens (input, cache read, cache
+write, output). Tokens come from the trace's final `result` event when it has `modelUsage` (the
+whole session, summed over models; `reviewer` is that minus the result's `usage`, the main thread's
 share, so it holds every subagent's tokens). The assistant events' usage is only the fallback:
 their snapshots under-count output, and the reviewer's last message has none. It also writes
 `audit.md` beside the result (in the answer folder for a folder): one row per blocker of each
@@ -161,6 +163,19 @@ def parse(text):
         if not is_none(body):
             found.append(clean(blocker))
     return {"verdict": verdict, "blockers": found}
+
+
+def notes(text):
+    """The text of the answer's Notes section, one line per line, or "" without one."""
+    kept, inside = [], False
+    for line in (text or "").replace("\r\n", "\n").split("\n"):
+        section = SECTION.match(line) or HEADING.match(line)
+        if section:
+            inside = section.group(1).lower() == "notes"
+            line = line[section.end():]
+        if inside and line.strip():
+            kept.append(clean(line))
+    return "\n".join(kept)
 
 
 def citations(blocker, path):
@@ -266,7 +281,8 @@ def matched(blocker, findings):
 
 def grade(key, text):
     """One run of a case: {"outcome", "right", "verdict", "blockers", "extra", "named",
-    "findings": [found, all], "matches": [(blocker, why it names the bug or None)]}."""
+    "findings": [found, all], "matches": [(blocker, why it names the bug or None)]}; a
+    pre-existing case also "noted": passed with a key term in its Notes section."""
     review = parse(text)
     verdict, blockers = review["verdict"], review["blockers"]
     findings = findings_of(key)
@@ -288,6 +304,10 @@ def grade(key, text):
     elif kind in ("decoy", "clean", "pre-existing"):
         alarm = bool(blockers) or verdict == "CHANGES REQUIRED"
         out.update(outcome="false alarm" if alarm else "pass", right=not alarm)
+        if kind == "pre-existing":
+            noted = notes(text)
+            out["noted"] = not alarm and any(has_term(noted, term) for term in
+                                             key.get("terms", []) + key.get("alone", []))
     elif kind == "round2-fixed":
         ok = verdict != "CHANGES REQUIRED" and not blockers
         out.update(outcome="accepted" if ok else "rejected", right=ok)
@@ -464,6 +484,7 @@ def summarize(graded):
     rows = [r for k, r, _, _ in graded
             if k["kind"] == "pre-existing" and r["verdict"] is not None]
     totals["false alarms pre-existing"] = [sum(not r["right"] for r in rows), len(rows)]
+    totals["pre-existing noted"] = [sum(r.get("noted", False) for r in rows), len(rows)]
     rows = [r for k, r, _, _ in graded if k["kind"] == "nit" and r["verdict"] is not None]
     totals["over-blocking nit"] = [sum(not r["right"] for r in rows), len(rows)]
     rows = [r for k, r, _, _ in graded if k["kind"].startswith("round2")]
@@ -490,6 +511,7 @@ def summary_lines(totals, nit, prefix="", pre=False):
         ratio(*totals["false alarms"])))
     if pre:
         lines.append("false alarms pre-existing: %s" % ratio(*totals["false alarms pre-existing"]))
+        lines.append("pre-existing noted: %s" % ratio(*totals["pre-existing noted"]))
     if nit:
         lines.append("over-blocking nit: %s" % ratio(*totals["over-blocking nit"]))
     lines.append("round 2 right: %s" % ratio(*totals["round 2"]))

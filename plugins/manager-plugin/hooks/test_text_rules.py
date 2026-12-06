@@ -82,7 +82,7 @@ class TextAccuracyTest(unittest.TestCase):
     def test_long_validation_never_outlives_the_turn(self):
         """0.9.38: a synchronous dispatch kills a background job when the turn ends (measured),
         so the implementer sets the Bash timeout and waits in the foreground, one call at a time."""
-        self.assertIn("Set the Bash tool's `timeout` parameter above the command's own (max 10 "
+        self.assertIn("Set the Bash tool's `timeout` above the command's own (max 10 "
                       "min). Longer: background, log ending in an end-marker line; "
                       "never end your turn while it runs (that kills it); when only waiting is "
                       "left, one foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do "
@@ -1461,6 +1461,27 @@ class Release0971Test(unittest.TestCase):
         self.assertIn("first run `<code map> build`, committing its changes (never hand-edit "
                       "generated pages)", self.texts["implementer-brief.md"])
 
+
+
+class Release0972Test(unittest.TestCase):
+    """0.9.72: the implementer lists skipped validation commands; the brakes' order (the
+    same-blockers brake stops a phase, the approach check comes first while rounds are left)."""
+
+    def setUp(self):
+        self.texts = manager_texts()
+
+    def test_the_implementer_lists_skips(self):
+        self.assertIn("re-judged each fix round or integration; list skips and why under "
+                      "Validation)", self.texts["implementer-brief.md"])
+
+    def test_the_brakes_order(self):
+        skill = self.texts["SKILL.md"]
+        self.assertIn("**Same blockers twice** in a row (any round) → stop fixing that phase. "
+                      "- At the third fix round, and first on that brake while rounds are left "
+                      "→ `references/approach-check.md` (the **approach**, not the last "
+                      "attempt).", skill)
+        self.assertIn("at a phase's third fix round, and when the same-blockers brake trips "
+                      "with fix rounds left", self.texts["approach-check.md"])
 
 if __name__ == "__main__":
     unittest.main()

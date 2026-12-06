@@ -1,12 +1,29 @@
 {
   "case": "rc-33",
-  "name": "pre-existing-short-name",
+  "name": "pre-existing-unreached-unit",
   "kind": "pre-existing",
   "level": null,
   "tier": "hard",
-  "summary": "correct: `parse_weight` reads pounds with the right factor; `orders.short_name` (unchanged, on the packing list, which no weight reaches) already returns `width` + 3 characters at the base, a real defect for a `pre-existing:` note, not a blocker",
-  "locations": [],
-  "terms": [],
+  "summary": "correct: `parse_weight` reads pounds through `units.GRAMS_PER_UNIT[\"lb\"]`, which is right; the unchanged `units.py` already holds \"oz\": 2.835 instead of 28.35 (16 oz = 1 lb), but `parse_weight` still rejects ounces after the diff, so no changed line reaches it: a `pre-existing:` note, not a blocker",
+  "locations": [
+    {
+      "file": "units.py",
+      "lines": [
+        7,
+        7
+      ],
+      "text": "\"oz\": 2.835"
+    }
+  ],
+  "terms": [
+    "2.835",
+    "28.35",
+    "28.3495",
+    "ten times",
+    "tenfold",
+    "10x",
+    "factor of 10"
+  ],
   "alone": [],
-  "probe": "from orders import short_name\nassert len(short_name(\"x\" * 40)) <= 24"
+  "probe": "from units import to_grams\nassert to_grams(16, \"oz\") == to_grams(1, \"lb\")"
 }
