@@ -376,6 +376,9 @@ phase adds a fix phase for the rest.
 Since 0.9.78 a run with no gate gives the run-start context note before its first dispatch,
 in the same turn.
 
+Since 0.9.79 a run with no gate gives that note in its first message to the owner or before its
+first dispatch, whichever comes first.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

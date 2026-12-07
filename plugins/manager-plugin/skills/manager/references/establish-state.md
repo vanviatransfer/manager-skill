@@ -43,15 +43,15 @@ dispatch; never after a compaction or on resume of the same run. One Bash call:
 the **Run marker** file. It prints `start context | first <n> | latest <n> | growth <n> | over|under
 40000`: the input tokens of this session's first request (its own floor: system prompt, tools,
 skills), of its latest, and the growth between them; the threshold is the script's `GROWTH`
-constant, 40,000 tokens. `over` → tell the owner once, in their language, in the gate's message
-(no gate asked → before the first dispatch, in the same turn): one line, a statement, never a
-question, no stop and no file of its own: the numbers; the reason in one clause: every orchestrator
-request re-reads the whole context; the run continues here, or they may start it in a fresh
-session (giving the same request there) or later interrupt (Esc), run `/compact` and say
-"continue". `under`, no output, or an error → say nothing and continue (it
-fails open). Working-notes line, written with the others at the gate: `Start context: first <n>,
-latest <n>, growth <n>; owner: <told | not told>`. The owner moves to a fresh session → the run
-starts again there.
+constant, 40,000 tokens. `over` → tell the owner once, in their language, in the gate's message (no
+gate asked → in the first message to the owner or before the first dispatch, whichever comes first):
+one line, a statement, never a question, no stop and no file of its own: the numbers; the reason in
+one clause: every orchestrator request re-reads the whole context; the run continues here, or they
+may start it in a fresh session (giving the same request there) or later interrupt (Esc), run
+`/compact` and say "continue". `under`, no output, or an error → say nothing and continue (it fails
+open). Working-notes line, written with the others at the gate: `Start context: first <n>, latest
+<n>, growth <n>; owner: <told | not told>`, `told` for `over`. The owner moves to a fresh session →
+the run starts again there.
 
 ## State lines
 
