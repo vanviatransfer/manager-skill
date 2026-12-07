@@ -160,9 +160,9 @@ its `usage` line only (`references/run-record.md`).
 the range: keep the `Light range:` working-notes line; the next full review's dispatch carries it,
 or, at the next run end, a new audit.
 
-**Fix phase.** A fix phase from a light-range note, a `pre-existing:` note (a defect a phase
+**Fix phase.** A fix phase from a light-range note, a `pre-existing:` note (defects a phase
 review found already at its base) or an audit blocker is yours to add: put it in the living plan
 through `references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the new phase), then
-run it like any phase. A note whose defect an open fix phase of the plan already covers adds none.
+run it like any phase. A note whose defects an open fix phase of the plan already covers adds none.
 If the run cannot go on to it, the final report names it to the owner as an open fix phase. How it
 reports an unrun audit and its range: `references/final-report.md`.

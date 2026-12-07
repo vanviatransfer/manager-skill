@@ -53,9 +53,9 @@ quoting the owner's words unchanged. Sections:
   owner's model-strategy answer verbatim; the working-notes lines verbatim from
   `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session has another id and won't
   read this file by itself); phase in flight (PR, head SHA, review round, latest verdict,
-  blockers); answered decisions and merge approvals (lines as above); each bracketed
-  model-strategy item (session check, vault, code map, Python, landing) and its answer; pending
-  self-training records or a due retro.
+  blockers); answered decisions and merge approvals (lines as above); each session-check
+  recommendation and bracketed model-strategy item (vault, code map, Python, landing) and its
+  answer; pending self-training records or a due retro.
   Then remove the active marker file and keep the notes file.
 - Work outside any manager run that is half done, with enough to resume it.
 - The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.

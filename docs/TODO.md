@@ -4095,3 +4095,18 @@ Landed:
 From entry 91's Deferred list, the Brakes-order, handoff-list and pipeline-notes items are done.
 Still deferred: the reviewer 3-note cap, the printf-fallback `version` line and the
 implementer-brief `<python>` duplicate.
+
+### 93. Deferred leftovers closed (0.9.76)
+
+Landed:
+- Reviewer brief: pre-existing defects share one note (`<what is wrong>; … — fix phase`), and the
+  note cap reads "`pre-existing:`, `light range:` first"; review-round's **Fix phase** says
+  "defects", so one note still gives at most one fix phase. The `; …` form is unmeasured for 4+
+  defects (no case has them; rc-33 only checks it stays a note, not a blocker).
+- Run-record and manager-retro: a `printf` row gets no `version` line and counts under the
+  version above it. This documents the retro attribution of `printf` rows; it does not fix it.
+- Implementer brief: the plan read names `python3`, as the reviewer brief does; the fallbacks
+  stay in `brief-plan-read.md`.
+- Session handoff: each session-check recommendation and bracketed model-strategy item (vault,
+  code map, Python, landing) and its answer.
+- Tests: `Release0976Test`; the 0.9.75 brakes pin points to `Release0972Test`.

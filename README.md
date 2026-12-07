@@ -366,6 +366,9 @@ owner's first message names or attaches it.
 Since 0.9.75 a `/session-handoff` file is written in English (the owner's words quoted unchanged)
 and records each bracketed model-strategy item and its answer, so none is asked again.
 
+Since 0.9.76 a reviewer puts all pre-existing defects of a phase PR in one note, and a
+`/session-handoff` file keeps each session-check recommendation and its answer.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
