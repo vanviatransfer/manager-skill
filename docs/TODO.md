@@ -4052,3 +4052,27 @@ Adopted:
   filesystem noise. rc-34 is a tuning case, so this shows the wording works on it, not that it
   generalises. The reviewer-brief clause stays inside the Review-for list as measured, though a
   separate sentence would read better; any rewording needs its own A/B.
+
+### 91. Text audit after 0.9.73 (0.9.74)
+
+Landed:
+- Session-handoff: the owner-decisions bullet writes each merge approval as a `Merge approval PR
+  #<n> at <sha>: "<owner's words>"` line, in or out of a manager run; the Manager-run bullet
+  points to it ("lines as above"). Paid by dropping a sentence that repeated the section's
+  point-don't-copy rule (5059 chars, at the cap). `landing.md` drops the stale "written before
+  0.9.69" parenthetical; the no-SHA rule stays.
+- Which handoff counts: the one the owner's own first message names or attaches (cloud prompts
+  attach it) in `owner-decisions.md`, `model-strategy.md` and `landing.md`; SKILL.md says "file
+  they give"; `owner-decisions.md` counts only the file's verbatim quotes of the owner.
+- An unresolved Decided entry goes in with a recommendation unless hard to reverse, matching the
+  batch rule that a bare `evet` never answers a hard-to-reverse item.
+- `run-record.md`: the duplicate `version`-line sentence is cut; the later one keeps "(with a
+  note)". Tests: `Release0974Test` and the updated `Release0969Test` pins.
+
+Deferred:
+- Brakes rule order in SKILL.md: 4 chars of headroom; approach-check states the order.
+- Handoff lacks cc-plugin and Python-install answers: session-handoff is at its char cap.
+- Reviewer 3-note cap can drop a 4th `pre-existing:` note: reviewer-brief is at its word cap.
+- printf-fallback rows carry no `version` line: only `record_row.py` writes one (script change).
+- Plugin-pipeline notes may share the manager notes folder: only under a distinct file name.
+- implementer-brief `<python>` duplicates `brief-plan-read.md`: cut when the brief needs room.

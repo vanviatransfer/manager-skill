@@ -11,8 +11,8 @@ strategy is never applied by inference.
 **Which strategy applies** (first match):
 1. A strategy the owner gave in this conversation for this run — including, on a resume, words
    that adopt the recorded one ("aynı modelle devam") or the answer the owner's `/session-handoff`
-   file (the one the owner's own first message names) quotes verbatim — and, after compaction, the
-   working-notes line as the notes file (or, without one, the summary) carries it.
+   file (the one the owner's own first message names or attaches) quotes verbatim — and, after
+   compaction, the working-notes line as the notes file (or, without one, the summary) carries it.
 2. After a compaction that lost that line: the plan's `run` record on the default branch, only if
    its id equals this run's id as the notes file or the summary carries it. Otherwise **ask** —
    never fall back to a standing policy for a run already under way.
