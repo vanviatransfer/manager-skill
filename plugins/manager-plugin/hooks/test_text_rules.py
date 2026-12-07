@@ -499,7 +499,6 @@ class Release0953Test(unittest.TestCase):
         self.assertIn("**Owner questions batched** says", self.texts["final-report.md"])
 
 
-
 class ReviewerShortReturnTest(unittest.TestCase):
     """0.9.56: the reviewer writes its full review to a file and returns a short answer; fix
     rounds read the blockers there; later reviewers get blocker titles only."""
@@ -668,7 +667,6 @@ class Release0960Test(unittest.TestCase):
         self.assertIn("one sentence naming the general situation it applies to and the action to "
                       "take, not this use's facts. Train may add no lesson when nothing "
                       "transfers.", lessons)
-
 
 
 class Release0961Test(unittest.TestCase):
@@ -1465,7 +1463,6 @@ class Release0971Test(unittest.TestCase):
                       "generated pages)", self.texts["implementer-brief.md"])
 
 
-
 class Release0972Test(unittest.TestCase):
     """0.9.72: the implementer lists skipped validation commands; the brakes' order (the
     same-blockers brake stops a phase, the approach check comes first while rounds are left)."""
@@ -1656,13 +1653,18 @@ class Release0977Test(unittest.TestCase):
 
 
 class Release0978Test(unittest.TestCase):
-    """0.9.78: the start-context note without a gate; review-round.md ends with a newline."""
+    """0.9.78: the start-context note without a gate; review-round.md ends with a newline.
+    0.9.79: the note goes in the first owner message or before the first dispatch; `told`
+    for `over`."""
 
     def test_start_context_note_without_a_gate(self):
         state = " ".join(manager_texts()["establish-state.md"].split())
         start = state.split("`over` →")[1].split("## State lines")[0]
-        self.assertIn("in the gate's message (no gate asked → before the first dispatch, in the "
-                      "same turn): one line, a statement", start)
+        self.assertIn("in the gate's message (no gate asked → in the first message to the owner "
+                      "or before the first dispatch, whichever comes first): one line, a statement",
+                      start)
+        self.assertIn("`Start context: first <n>, latest <n>, growth <n>; owner: <told | not "
+                      "told>`, `told` for `over`.", start)
 
     def test_review_round_ends_with_a_newline(self):
         path = os.path.join(SKILLS, "manager", "references", "review-round.md")

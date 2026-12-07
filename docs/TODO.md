@@ -4133,6 +4133,18 @@ Landed:
 - Run-start check: the `over` note goes in the gate's message, or with no gate asked, before the
   first dispatch in the same turn.
 - `review-round.md` ends with a newline.
-- Tests: two blank lines before `Release0977Test` and `if __name__`; the `context_watch` import is
-  scoped (`try`/`finally: sys.path.pop(0)`).
+- Tests: two blank lines before `Release0977Test` and `if __name__`; the `context_watch` import in
+  `Release0977Test.test_the_hook_line_is_a_statement` (`test_text_rules.py`) is scoped:
+  `sys.path[:]` is saved and restored in `try`/`finally`. (0.9.79 correction)
 - Tests: `Release0978Test`.
+
+### 96. Start-context note placement, TODO 95 correction, test blank lines (0.9.79)
+
+Landed:
+- Run-start check: with no gate asked, the `over` note goes in the first message to the owner
+  or before the first dispatch, whichever comes first; the working-notes line records `told`
+  for `over`.
+- TODO 95: the `context_watch` import bullet now describes the `sys.path[:]` save and restore.
+- Tests: exactly two blank lines before `ReviewerShortReturnTest`, `Release0961Test` and
+  `Release0972Test`.
+- Tests: `Release0978Test` pins the new clause and "`told` for `over`".
