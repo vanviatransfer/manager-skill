@@ -946,9 +946,9 @@ class Release0965Test(unittest.TestCase):
 
     def test_stop_conditions_name_every_blocking_question(self):
         skill = self.read("manager", "SKILL.md")
-        self.assertIn("End the turn only for a question that blocks all work (the start-context "
-                      "question, the model-strategy gate, the code-map questions, the plan's "
-                      "location, a new plan's approval)", skill)
+        self.assertIn("End the turn only for a question that blocks all work (the "
+                      "model-strategy gate, the code-map questions, the plan's location, a new "
+                      "plan's approval)", skill)
 
     def test_living_plan_lands_before_the_handover(self):
         plan = self.read("living-plan", "SKILL.md")
@@ -1189,7 +1189,7 @@ class Release0967Test(unittest.TestCase):
 
     def test_blockers_none_is_normal(self):
         self.assertEqual(self.texts["reviewer-brief.md"].count(
-            "`Blockers: none` is a normal, expected result; never invent a blocker to justify "
+            "`Blockers: none` is a normal result; never invent a blocker to justify "
             "the review."), 1)
 
     def test_one_hour_cache_only_for_worker_and_implementer(self):
@@ -1419,11 +1419,11 @@ class Release0971Test(unittest.TestCase):
                       self.texts["brief-review-format.md"])
 
     def test_a_bug_already_at_the_base_is_a_pre_existing_note(self):
-        self.assertIn("In a phase PR, a bug whose failing path exists unchanged at the base SHA "
-                      "(the diff neither adds, moves, copies nor newly reaches it) is in one note "
-                      "`N<k>. pre-existing: <title> — <file:line> — <what is wrong>; … — fix "
-                      "phase`, "
-                      "never a blocker; in doubt, a blocker.", self.reviewer)
+        self.assertIn("In a phase PR, bugs whose failing paths exist unchanged at the base SHA "
+                      "(the diff neither adds, moves, copies nor newly reaches them) go in one "
+                      "note `N<k>. pre-existing: <title> — <file:line> — <what is wrong>; "
+                      "<title> — … — fix phase`, never a blocker; in doubt, a blocker.",
+                      self.reviewer)
         self.assertIn("**Notes:** at most 3 (lean ones included; `pre-existing:`, `light "
                       "range:` first)", self.reviewer)
         self.assertIn("The brief's `pre-existing:` note is for a phase PR only: here a real "
@@ -1449,7 +1449,7 @@ class Release0971Test(unittest.TestCase):
                       "(defects a phase review found already at its base) or an audit blocker "
                       "is yours to add", rounds)
         self.assertIn("A note whose defects an open fix phase of the plan already covers adds "
-                      "none.", rounds)
+                      "none;", rounds)
 
     def test_the_readme_names_the_pre_existing_exception(self):
         path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(AGENTS))),
@@ -1579,8 +1579,8 @@ class Release0976Test(unittest.TestCase):
 
     def test_one_pre_existing_note(self):
         reviewer = self.texts["reviewer-brief.md"]
-        self.assertIn("is in one note `N<k>. pre-existing: <title> — <file:line> — <what is "
-                      "wrong>; … — fix phase`", reviewer)
+        self.assertIn("go in one note `N<k>. pre-existing: <title> — <file:line> — <what is "
+                      "wrong>; <title> — … — fix phase`", reviewer)
         self.assertIn("at most 3 (lean ones included; `pre-existing:`, `light range:` first)",
                       reviewer)
         self.assertIn("a `pre-existing:` note (defects a phase review found already at its "
@@ -1601,6 +1601,55 @@ class Release0976Test(unittest.TestCase):
         self.assertIn("each session-check recommendation and bracketed model-strategy item "
                       "(vault, code map, Python, landing) and its answer", self.handoff)
 
+
+
+class Release0977Test(unittest.TestCase):
+    """0.9.77: one pre-existing note for several bugs; a fix phase for what an open one leaves
+    out; the retro's one-project referent; context notes are statements, never questions."""
+
+    def setUp(self):
+        self.texts = {k: " ".join(v.split()) for k, v in manager_texts().items()}
+        self.state = self.texts["establish-state.md"]
+
+    def read(self, *parts):
+        with open(os.path.join(SKILLS, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_several_pre_existing_bugs_share_one_note(self):
+        reviewer = self.texts["reviewer-brief.md"]
+        self.assertIn("bugs whose failing paths exist unchanged at the base SHA (the diff "
+                      "neither adds, moves, copies nor newly reaches them) go in one note",
+                      reviewer)
+        self.assertIn("<what is wrong>; <title> — … — fix phase`", reviewer)
+        self.assertIn("`Blockers: none` is a normal result;", reviewer)
+
+    def test_a_partly_covered_note_adds_a_fix_phase(self):
+        self.assertIn("adds none; one it covers only in part adds a fix phase for its other "
+                      "defects.", self.texts["review-round.md"])
+
+    def test_retro_one_project_pattern(self):
+        self.assertIn("A one-project pattern usually belongs in that project's rules: say so "
+                      "instead.", self.read("manager-retro", "SKILL.md"))
+
+    def test_the_hook_line_is_a_statement(self):
+        sys.path.insert(0, os.path.join(SKILLS, "manager", "scripts"))
+        import context_watch
+        self.assertIn("then tell the owner, no question, of `/compact`", context_watch.LINE)
+        self.assertNotIn("offer the owner", context_watch.LINE)
+
+    def test_context_notes_are_statements(self):
+        start = self.state.split("`over` →")[1].split("## State lines")[0]
+        self.assertIn("a statement, never a question, no stop and no file of its own", start)
+        self.assertIn("owner: <told | not told>`", start)
+        self.assertIn("The owner moves to a fresh session → the run starts again there.", start)
+        hook = self.state.split("## Context hook")[1].split("## Item 3")[0]
+        self.assertIn("Either way it is a statement, never a question or a `D<n>` item, and it "
+                      "writes no file but the notes file; never end a turn for it.", hook)
+
+    def test_no_start_context_stop(self):
+        skill = self.read("manager", "SKILL.md")
+        self.assertNotIn("start-context question", skill)
+        self.assertNotIn("not asked", self.state)
 
 if __name__ == "__main__":
     unittest.main()

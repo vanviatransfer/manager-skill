@@ -4110,3 +4110,19 @@ Landed:
 - Session handoff: each session-check recommendation and bracketed model-strategy item (vault,
   code map, Python, landing) and its answer.
 - Tests: `Release0976Test`; the 0.9.75 brakes pin points to `Release0972Test`.
+
+### 94. Pre-existing note, fix-phase cover, context notes (0.9.77)
+
+Landed:
+- Reviewer brief: the pre-existing sentence is plural ("bugs whose failing paths … go in one
+  note") and the template repeats `<title>` per defect; paid for by "`Blockers: none` is a normal
+  result" (was "normal, expected"), so the brief stays at 1525 words. The multi-defect form is
+  still unmeasured: no eval case has 2+ pre-existing defects; a new hard case is separate work.
+- Review round, **Fix phase**: a note an open fix phase covers only in part adds a fix phase for
+  its other defects.
+- Manager-retro step 3: "A one-project pattern usually belongs in that project's rules".
+- Context notes: the hook line tells the owner of `/compact`, no question; the run-start check
+  `over` is one statement in the gate's message (no stop, no file of its own; `owner: <told | not
+  told>`); a context line at a stop is a statement, never a question or a `D<n>` item, and writes
+  no file but the notes file; the start-context question left SKILL.md's stop list.
+- Tests: `Release0977Test`.

@@ -109,12 +109,12 @@ thresholds from these figures, not from context sizes alone. Sum `large results`
 
 ## 3. Propose (zero to three)
 
-Zero when the evidence supports none: say so and log it per step 4.4 with `no change`. For each:
-the evidence (numbers and how many runs and phases), the smallest change (file and section), the
-expected effect, its risk, and what in later records would show it failed. Prefer
-changes that cut fixed cost or repeated rework; never ones that remove a check. A pattern seen in
-one project only usually belongs in its rules: say so
-instead. Present the proposals numbered, with your recommendation, and end the turn.
+Zero when the evidence supports none: say so and log it per step 4.4 with `no change`. For each: the
+evidence (numbers and how many runs and phases), the smallest change (file and section), the
+expected effect, its risk, and what in later records would show it failed. Prefer changes that cut
+fixed cost or repeated rework; never ones that remove a check. A one-project pattern usually belongs
+in that project's rules: say so instead. Present the proposals numbered, with your recommendation,
+and end the turn.
 
 ## 4. Apply what the owner chose
 

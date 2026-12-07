@@ -262,9 +262,8 @@ execution needs. Auto mode never replaces an owner question: ask it and wait.
 
 ## Stop conditions
 
-End the turn only for a question that blocks all work (the start-context question, the
-model-strategy gate, the code-map questions, the plan's location, a new plan's approval), or when
-no ready phase is left; say which:
+End the turn only for a question that blocks all work (the model-strategy gate, the code-map
+questions, the plan's location, a new plan's approval), or when no ready phase is left; say which:
 - the plan is complete;
 - every remaining phase is blocked (owner decisions, tripped brakes, refused landings);
 - the environment is persistently broken after one repair attempt, or the shared checkout holds

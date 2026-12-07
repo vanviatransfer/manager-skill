@@ -369,6 +369,10 @@ and records each bracketed model-strategy item and its answer, so none is asked 
 Since 0.9.76 a reviewer puts all pre-existing defects of a phase PR in one note, and a
 `/session-handoff` file keeps each session-check recommendation and its answer.
 
+Since 0.9.77 context notes to the owner (the run-start check and the context hook) are statements,
+never questions, and never stop the run; a pre-existing note only partly covered by an open fix
+phase adds a fix phase for the rest.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
