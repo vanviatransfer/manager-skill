@@ -1631,11 +1631,12 @@ class Release0977Test(unittest.TestCase):
                       "instead.", self.read("manager-retro", "SKILL.md"))
 
     def test_the_hook_line_is_a_statement(self):
+        saved = sys.path[:]
         sys.path.insert(0, os.path.join(SKILLS, "manager", "scripts"))
         try:
             import context_watch
         finally:
-            sys.path.pop(0)
+            sys.path[:] = saved
         self.assertIn("then tell the owner, no question, of `/compact`", context_watch.LINE)
         self.assertNotIn("offer the owner", context_watch.LINE)
 
