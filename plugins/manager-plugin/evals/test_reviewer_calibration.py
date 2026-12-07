@@ -338,9 +338,9 @@ class KeyTest(unittest.TestCase):
         self.assertEqual(set(score.TIERS), set(MIX))
 
     def test_a_shuffled_order(self):
-        """Base: no two neighbours of one kind. Hard: 8 planted cases of 14 cannot all be apart,
-        so no two neighbours of one kind and level, and one planted pair at most; the cases
-        appended later stay out of it."""
+        """Base: no two neighbours of one kind. Hard, counting the shuffled cases only (the
+        APPENDED ones excluded): 8 planted cases of 14 cannot all be apart, so no two neighbours
+        of one kind and level, and one planted pair at most."""
         for tier, ids in IDS.items():
             ids = [case for case in ids if case not in APPENDED]
             kinds = [KEYS[case]["kind"] for case in ids]
