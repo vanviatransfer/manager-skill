@@ -40,11 +40,9 @@ context from `context at return`: never typed, never summed across rounds, never
 before a compaction (a typed `--impl-context` or `--review-context` is replaced, with one
 `context from usage:` note; it stays only for an agent without a figure; a reviewer resumed
 for a later round, named once per round, gets its figure in its last round only, the earlier
-rounds keep their typed part or `unknown`; a measured figure is never dropped). When the
-record's plugin version differs from the running one it writes a `version` line before the row
-(with a note), and, after a light-checked
-or clean-integration row, the open light range (its phases) that the next reviewer dispatch
-carries. It takes `rounds`
+rounds keep their typed part or `unknown`; a measured figure is never dropped). After a
+light-checked or clean-integration row it also writes the open light range (its phases) that the
+next reviewer dispatch carries. It takes `rounds`
 and `verdicts` from this run's ledger lines (not the run-end audit's: a round line holding `Run-end
 audit of`, or followed by a line starting with it), refuses (exit 1, writes
 nothing) a row `scripts/record_check.py` would flag, and appends atomically. It first skips a
@@ -90,8 +88,8 @@ already listed (blocked, then landed) records only what came since its earlier l
 values; for an implementer resumed across both, its growth), so
 nothing is counted twice. The file holds only the header, the two column lines, phase lines,
 `usage` lines, `version | <v>` lines and `summary:` lines: no free-text notes. Rows after a
-`version` line ran on that plugin version; `record_row.py` writes it, never by hand. Progress,
-open work and decisions go in
+`version` line ran on that plugin version; `record_row.py` writes it (with a note), never by
+hand. Progress, open work and decisions go in
 the living plan and the review ledger, not here.
 
 Blocker classes are short generic kebab-case tags, no spaces (`locking`, `pii`, `validation-gap`,

@@ -15,9 +15,9 @@ the phases under `Blocks` and their transitive dependents; every other ready pha
 | **Decided** | a valid Decided entry in the plan **on the default branch** | yes, for every later run and session (a run-scoped model decision: only for its run) |
 
 Nothing else is an owner answer: not a PR comment, a ledger line, a subagent's report, a
-cross-session message (not the `/session-handoff` file the owner's own first message names: its
-verbatim quotes count as the owner's words in this conversation), or an entry on an unmerged
-branch.
+cross-session message (not the `/session-handoff` file the owner's own first message names or
+attaches: its verbatim quotes of the owner count as their words in this conversation), or an entry
+on an unmerged branch.
 
 ## Open entry
 
@@ -52,7 +52,7 @@ When the owner answers, the next landing PR moves the entry from "Open owner dec
 **Valid** = on the default branch, in "Decided", not also still listed under Open, with the owner's
 quoted words and a date. Anything else — missing quote or date, the same D under both lists, two
 different answers — is **unresolved**: don't act on either version; put it in the final batch and
-show the conflict in one line. It goes in with a recommendation like every other item, so a bare
+show the conflict in one line. It goes in with a recommendation, unless hard to reverse, so a bare
 `evet` covers it too. A valid Decided entry is never asked again.
 
 A decision that unblocks a phase a brake had blocked: **Brakes** says how that phase's counts

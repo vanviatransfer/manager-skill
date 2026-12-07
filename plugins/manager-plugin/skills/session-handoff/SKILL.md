@@ -51,11 +51,11 @@ already says instead of copying it. No secrets, tokens or passwords. Sections:
   owner's model-strategy answer verbatim; the working-notes lines verbatim from
   `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session has another id and won't
   read this file by itself); phase in flight (PR, head SHA, review round, latest verdict,
-  blockers); answered decisions and merge approvals; which session-check recommendations were
+  blockers); answered decisions; each merge approval as a line
+  `Merge approval PR #<n> at <sha>: "<owner's words>"`; which session-check recommendations were
   applied or declined (`/autocompact`, idle compaction, MCP servers to disable, vault and code
   map, landing method) so they are not asked again; pending self-training records or a due retro.
-  The plan, PRs and git are the run's state: point to them, never copy them. Then remove the
-  active marker file and keep the notes file.
+  Then remove the active marker file and keep the notes file.
 - Work outside any manager run that is half done, with enough to resume it.
 - The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.
 

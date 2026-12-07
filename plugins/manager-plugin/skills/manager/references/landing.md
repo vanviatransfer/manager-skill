@@ -17,9 +17,8 @@ reviewed one; and by `refused-landing.md` for the **Landing-method offer**.
   `owner-decisions.md`); never in a PR or ledger comment (a classifier refused a ledger comment
   quoting an approval beside landing steps). No yes yet → that landing waits as an owner decision;
   independent work goes on. A merge approval handed over in a `/session-handoff` file (the one the
-  owner's own first message names) holds only for the same PR at the same reviewed head SHA; any
-  other head is asked again. An approval line without a SHA (a handoff written before 0.9.69, or
-  one made outside a manager run) does not hold; ask again.
+  owner's own first message names or attaches) holds only for the same PR at the same reviewed
+  head SHA; any other head is asked again. An approval line without a SHA does not hold; ask again.
 - **Linear history** (step 3, before Yes/No). When the landing keeps the branch's commits (rebase
   merge, fast-forward push) and the project requires linear history or merges by rebase, the
   commits above the default head must also be linear (`git rev-list --merges
