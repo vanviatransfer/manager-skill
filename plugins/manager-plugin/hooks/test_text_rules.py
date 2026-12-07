@@ -1602,7 +1602,6 @@ class Release0976Test(unittest.TestCase):
                       "(vault, code map, Python, landing) and its answer", self.handoff)
 
 
-
 class Release0977Test(unittest.TestCase):
     """0.9.77: one pre-existing note for several bugs; a fix phase for what an open one leaves
     out; the retro's one-project referent; context notes are statements, never questions."""
@@ -1633,7 +1632,10 @@ class Release0977Test(unittest.TestCase):
 
     def test_the_hook_line_is_a_statement(self):
         sys.path.insert(0, os.path.join(SKILLS, "manager", "scripts"))
-        import context_watch
+        try:
+            import context_watch
+        finally:
+            sys.path.pop(0)
         self.assertIn("then tell the owner, no question, of `/compact`", context_watch.LINE)
         self.assertNotIn("offer the owner", context_watch.LINE)
 
@@ -1650,6 +1652,22 @@ class Release0977Test(unittest.TestCase):
         skill = self.read("manager", "SKILL.md")
         self.assertNotIn("start-context question", skill)
         self.assertNotIn("not asked", self.state)
+
+
+class Release0978Test(unittest.TestCase):
+    """0.9.78: the start-context note without a gate; review-round.md ends with a newline."""
+
+    def test_start_context_note_without_a_gate(self):
+        state = " ".join(manager_texts()["establish-state.md"].split())
+        start = state.split("`over` →")[1].split("## State lines")[0]
+        self.assertIn("in the gate's message (no gate asked → before the first dispatch, in the "
+                      "same turn): one line, a statement", start)
+
+    def test_review_round_ends_with_a_newline(self):
+        path = os.path.join(SKILLS, "manager", "references", "review-round.md")
+        with open(path, encoding="utf-8") as fh:
+            self.assertTrue(fh.read().endswith("\n"))
+
 
 if __name__ == "__main__":
     unittest.main()
