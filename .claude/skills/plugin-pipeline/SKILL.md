@@ -34,7 +34,8 @@ verdict lines, the details stay in their files.
   **Authority** in `plugins/manager-plugin/skills/manager/SKILL.md`).
 - A pre-authorised loop covers only the items, version(s) and caps the owner named. Record the
   authorisation verbatim in private notes outside the repo (for example
-  `~/.claude/manager-runs/notes/`), never in the repo. If the notes are lost, ask again.
+  `~/.claude/manager-runs/notes/pipeline-<session id>.md`, never `<session id>.md`, a manager
+  run's notes file), never in the repo. If the notes are lost, ask again.
 - Always owner-gated: starting a pipeline and its scope (unless pre-authorised); design changes a
   consult raises beyond the authorised scope; more than 3 new items per release; every paid eval
   and its cap; anything the owner reserved.

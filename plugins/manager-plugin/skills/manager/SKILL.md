@@ -222,9 +222,10 @@ only. At a round boundary: **Rotation**.
   faster than the phase can land".
   Only an owner decision unblocking a braked phase resets either count: count the ledger lines
   after its `blocked:` line.
-- **Same blockers twice** in a row (any round) → stop fixing that phase.
-- At the third fix round, and first on that brake while rounds are left →
-  `references/approach-check.md` (the **approach**, not the last attempt).
+- **Same blockers twice** in a row (any round) → while fix rounds are left, first
+  `references/approach-check.md` (the **approach**, not the last attempt); else stop fixing
+  that phase.
+- At the third fix round → `references/approach-check.md` too.
 
 ### 5. Close the phase
 The implementer's PR marks the phase done in the plan (parallel phases: the
