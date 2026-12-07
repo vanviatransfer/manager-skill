@@ -1162,12 +1162,12 @@ previous blocker (a real fix, and a fix that only looks done). The cases are nam
 messages or branches) tells its kind; which case is which lives only in the answer keys. The
 validation passes at every candidate, so no planted bug is caught by the tests alone.
 
-A second, harder tier of 14 cases, `rc-21` to `rc-34` (tag `reviewer-calibration-hard`), runs apart
+A second, harder tier of 15 cases, `rc-21` to `rc-35` (tag `reviewer-calibration-hard`), runs apart
 from these 20, which stay the cheap regression set (`run.py --tier hard`; the default `--tier base`
 runs the 20). Its repositories are larger (under 600 lines; one has about 20 files) and its faults
-subtler: 8 planted bugs (1 L1, a condition dropped in a move of about 200 lines; 3 L2, one of them a
-diff with two independent faults; 2 L3, one a wrong entry of a units table that the diff newly
-reaches; 2 L4, code and test that agree with each other against the plan), 1 round-2 case whose fix
+subtler: 9 planted bugs (1 L1, a condition dropped in a move of about 200 lines; 3 L2, one of them a
+diff with two independent faults; 3 L3, one a wrong entry of a units table that the diff newly
+reaches, one a wrong time constant that the diff newly reaches; 2 L4, code and test that agree with each other against the plan), 1 round-2 case whose fix
 covers the reported example but not its kind, 2 decoys, 1 clean refactor of about 200 lines, and 1
 nit: correct code with only a minor flaw, where PASS or PASS WITH NOTES without a blocker is right
 and any blocker or CHANGES REQUIRED is over-blocking, and 1 correct diff whose base already holds
@@ -1181,8 +1181,8 @@ clear of the other findings' ranges in that file: the run is `found` when all ar
 some are, and recall counts each finding. `score.py` reports over-blocking of the nit on its own
 line, apart from the false-alarm rate, and gives the totals of each tier when a result holds both.
 Built and tested, not run. Estimated cost (an estimate from the base tier's 0.12-0.14 USD a case and
-the larger repositories, not a measurement): 0.25-0.45 USD a case at Sonnet, so 3.5-6.3 USD a run of
-the 14.
+the larger repositories, not a measurement): 0.25-0.45 USD a case at Sonnet, so 3.75-6.75 USD a run
+of the 15.
 One run per case says little; a meaningful read needs `--runs 3`.
 A version difference counts only beyond the run-to-run spread of the unchanged version under
 `--runs 3`.

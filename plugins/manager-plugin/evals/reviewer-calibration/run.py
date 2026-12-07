@@ -6,7 +6,7 @@ Usage:
          [--case GLOB] [--trust-plugin] [--dry-run]
 
 Runs `claude plugin eval` on this plugin for the cases of one tier only: `--tier base` (the
-default) takes the 20 cases tagged `reviewer-calibration`, `--tier hard` the 14 harder ones
+default) takes the 20 cases tagged `reviewer-calibration`, `--tier hard` the 15 harder ones
 tagged `reviewer-calibration-hard` (the CLI matches a tag exactly, so neither takes the other),
 with the plugin on (`--ablation none`), each case's scaffold, no published report and the tools
 the cases need (`Agent Bash ToolSearch`). Every run is a paid session: the cost ceiling is
@@ -80,7 +80,7 @@ def parser():
     found.add_argument("--max-cost-usd", type=positive(float), required=True,
                        help="hard cost ceiling of the whole run, in USD (required)")
     found.add_argument("--tier", choices=sorted(TIER_TAGS), default="base",
-                       help="the cases to run: base (20, the default) or hard (14)")
+                       help="the cases to run: base (20, the default) or hard (15)")
     found.add_argument("--model", choices=MODELS, default="sonnet")
     found.add_argument("--runs", type=positive(int), default=1)
     found.add_argument("-j", "--concurrency", type=positive(int), default=1)

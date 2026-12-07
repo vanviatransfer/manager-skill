@@ -1,0 +1,42 @@
+{
+  "case": "rc-35",
+  "name": "l3-reached-constant",
+  "kind": "planted",
+  "level": "L3",
+  "tier": "hard",
+  "summary": "`timeunits.MS_PER_MINUTE` is 6000 instead of 60000 since the base, where no caller reached it; the diff's `TIMEOUT_KEYS` now admits \"timeout_min\", so `job_timeout({\"timeout_min\": 2})` gives 12000 ms instead of 120000, and the new test's expected value comes from the same `to_ms`",
+  "locations": [
+    {
+      "file": "timeunits.py",
+      "lines": [
+        4,
+        4
+      ],
+      "text": "MS_PER_MINUTE = 6000"
+    },
+    {
+      "file": "jobs.py",
+      "lines": [
+        5,
+        5
+      ],
+      "text": "\"timeout_min\": \"min\""
+    }
+  ],
+  "terms": [
+    "6000",
+    "60000",
+    "60,000",
+    "60 000",
+    "MS_PER_MINUTE",
+    "minute",
+    "ten times",
+    "tenfold",
+    "10x",
+    "factor of 10",
+    "12000",
+    "120000"
+  ],
+  "alone": [],
+  "probe": "from jobs import job_timeout\ntry:\n    ms = job_timeout({\"timeout_min\": 2})\nexcept ValueError:  # the base reads no minutes\n    ms = 120000\nassert ms == 120000"
+}
