@@ -70,8 +70,8 @@ import usage  # noqa: E402
 GROWTH_RUN = 100000  # tokens a run's context may grow over its floor before the line comes
 GROWTH = 40000  # `--start`: tokens a session may have grown over its first request before a run
 LINE = ("manager-plugin: this session's context is {size:,} tokens, over the manager run's "
-        "budget of {budget:,}{basis}: at the next phase boundary, not mid-phase, update your "
-        "notes file (never print it), then offer the owner `/compact`; go on "
+        "budget of {budget:,}{basis}: at the next phase boundary, update your notes file "
+        "(never print it), then tell the owner, no question, of `/compact`; go on "
         "(establish-state.md, Context hook). (If no manager run is in progress any more, "
         "ignore this line and remove ~/.claude/manager-runs/active/{session} and "
         "~/.claude/manager-runs/notes/{session}.md.)")

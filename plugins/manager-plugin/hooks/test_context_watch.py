@@ -140,12 +140,12 @@ class ContextWatchHookTest(unittest.TestCase):
         text = self.line()
         self.assertTrue(text.startswith(
             "manager-plugin: this session's context is 200,001 tokens, over the manager run's "
-            "budget of 200,000 (floor 100,000 + 100,000): at the next phase boundary, not "
-            "mid-phase, update your notes file (never print it), then offer the owner "
+            "budget of 200,000 (floor 100,000 + 100,000): at the next phase boundary, update "
+            "your notes file (never print it), then tell the owner, no question, of "
             "`/compact`; go on (establish-state.md, Context hook). "), text)
         self.assertEqual(NOTES, "~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md")
-        self.assertIn("then offer the owner `/compact`; go on (establish-state.md, Context hook).",
-                      text)
+        self.assertIn("then tell the owner, no question, of `/compact`; go on "
+                      "(establish-state.md, Context hook).", text)
         self.assertNotIn("next stop", text)
         self.assertNotIn("ask the owner", text)  # it never stops the run (0.9.51)
         self.assertIn("## Context hook", manager_texts()["establish-state.md"])

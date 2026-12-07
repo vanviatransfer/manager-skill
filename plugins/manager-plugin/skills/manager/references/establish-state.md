@@ -43,16 +43,14 @@ dispatch; never after a compaction or on resume of the same run. One Bash call:
 the **Run marker** file. It prints `start context | first <n> | latest <n> | growth <n> | over|under
 40000`: the input tokens of this session's first request (its own floor: system prompt, tools,
 skills), of its latest, and the growth between them; the threshold is the script's `GROWTH`
-constant, 40,000 tokens. `over` → ask the owner once, in their language, before the gate, with
-your recommendation: start the run in a fresh session (the owner gives the same request there),
-or run `/compact` first (then the owner sends the same request again), or continue here; the
-reason in one clause: every orchestrator request re-reads the whole context. `under`, no output,
-or an error → say nothing and continue (it fails open). Working-notes line, written with the
-others at the gate: `Start context: first <n>, latest <n>, growth <n>; owner: <choice | not
-asked>`. A fresh session or `/compact` chosen → no notes file exists yet: state the numbers once in
-your stop message (as for a line that can't be written) and stop here; the run starts again there
-or after the compaction (then without this check; its gate writes the line, `not asked` after a
-compaction).
+constant, 40,000 tokens. `over` → tell the owner once, in their language, in the gate's message:
+one line, a statement, never a question, no stop and no file of its own: the numbers; the reason
+in one clause: every orchestrator request re-reads the whole context; the run continues here, or
+they may start it in a fresh session (giving the same request there) or later interrupt (Esc), run
+`/compact` and say "continue". `under`, no output, or an error → say nothing and continue (it
+fails open). Working-notes line, written with the others at the gate: `Start context: first <n>,
+latest <n>, growth <n>; owner: <told | not told>`. The owner moves to a fresh session → the run
+starts again there.
 
 ## State lines
 
@@ -73,10 +71,12 @@ re-reads the whole context); and that they may at any time interrupt (Esc), run 
 say "continue" (or its equivalent in their language) to resume from the notes, best when the next
 agent returns, since an interrupt stops the one just dispatched. Once per crossing:
 no new line until the hook's next one. Already at a stop (a decision batch, the final report) →
-put the same suggestion there instead of a separate line. Resumed after such an interrupt and
-`/compact`: as after any compaction (step 0), the notes file and the brief files are the state;
-subagents the interrupt did not stop keep running and their results still arrive, so check which
-are alive before relaunching anything (`no-report.md`, its interrupted-turn check).
+put the same line there instead of a separate one. Either way it is a statement, never a question
+or a `D<n>` item, and it writes no file but the notes file; never end a turn for it. Resumed after
+such an interrupt and `/compact`: as after any compaction (step 0), the notes file and the brief
+files are the state; subagents the interrupt did not stop keep running and their results still
+arrive, so check which are alive before relaunching anything (`no-report.md`, its interrupted-turn
+check).
 
 ## Item 3: the project rules and the plan
 
