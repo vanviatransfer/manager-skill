@@ -4126,3 +4126,13 @@ Landed:
   told>`); a context line at a stop is a statement, never a question or a `D<n>` item, and writes
   no file but the notes file; the start-context question left SKILL.md's stop list.
 - Tests: `Release0977Test`.
+
+### 95. Start-context note without a gate, review-round newline, test tidy (0.9.78)
+
+Landed:
+- Run-start check: the `over` note goes in the gate's message, or with no gate asked, before the
+  first dispatch in the same turn.
+- `review-round.md` ends with a newline.
+- Tests: two blank lines before `Release0977Test` and `if __name__`; the `context_watch` import is
+  scoped (`try`/`finally: sys.path.pop(0)`).
+- Tests: `Release0978Test`.

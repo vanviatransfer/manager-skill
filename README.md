@@ -373,6 +373,9 @@ Since 0.9.77 context notes to the owner (the run-start check and the context hoo
 never questions, and never stop the run; a pre-existing note only partly covered by an open fix
 phase adds a fix phase for the rest.
 
+Since 0.9.78 a run with no gate gives the run-start context note before its first dispatch,
+in the same turn.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
