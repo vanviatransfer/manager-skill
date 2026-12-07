@@ -89,8 +89,8 @@ values; for an implementer resumed across both, its growth), so
 nothing is counted twice. The file holds only the header, the two column lines, phase lines,
 `usage` lines, `version | <v>` lines and `summary:` lines: no free-text notes. Rows after a
 `version` line ran on that plugin version; `record_row.py` writes it (with a note), never by
-hand. Progress, open work and decisions go in
-the living plan and the review ledger, not here.
+hand; a `printf` row gets none, so it counts under the version above it. Progress, open work
+and decisions go in the living plan and the review ledger, not here.
 
 Blocker classes are short generic kebab-case tags, no spaces (`locking`, `pii`, `validation-gap`,
 `plan-record`), never names of products, vendors, customers or code. Apart from the repository name

@@ -1420,11 +1420,12 @@ class Release0971Test(unittest.TestCase):
 
     def test_a_bug_already_at_the_base_is_a_pre_existing_note(self):
         self.assertIn("In a phase PR, a bug whose failing path exists unchanged at the base SHA "
-                      "(the diff neither adds, moves, copies nor newly reaches it) is the note "
-                      "`N<k>. pre-existing: <title> — <file:line> — <what is wrong> — fix phase`, "
+                      "(the diff neither adds, moves, copies nor newly reaches it) is in one note "
+                      "`N<k>. pre-existing: <title> — <file:line> — <what is wrong>; … — fix "
+                      "phase`, "
                       "never a blocker; in doubt, a blocker.", self.reviewer)
-        self.assertIn("**Notes:** at most 3 (lean ones included; `pre-existing:` and `light "
-                      "range:` ones first)", self.reviewer)
+        self.assertIn("**Notes:** at most 3 (lean ones included; `pre-existing:`, `light "
+                      "range:` first)", self.reviewer)
         self.assertIn("The brief's `pre-existing:` note is for a phase PR only: here a real "
                       "defect stays a blocker.", self.texts["brief-light-range.md"])
 
@@ -1445,9 +1446,9 @@ class Release0971Test(unittest.TestCase):
         self.assertIn("Non-blocking notes, except `pre-existing:` ones (**Fix phase** below), go "
                       "to the next relevant phase's brief", rounds)
         self.assertIn("**Fix phase.** A fix phase from a light-range note, a `pre-existing:` note "
-                      "(a defect a phase review found already at its base) or an audit blocker "
+                      "(defects a phase review found already at its base) or an audit blocker "
                       "is yours to add", rounds)
-        self.assertIn("A note whose defect an open fix phase of the plan already covers adds "
+        self.assertIn("A note whose defects an open fix phase of the plan already covers adds "
                       "none.", rounds)
 
     def test_the_readme_names_the_pre_existing_exception(self):
@@ -1541,7 +1542,6 @@ class Release0974Test(unittest.TestCase):
         self.assertNotIn("file they name)", self.texts["SKILL.md"])
 
 
-
 class Release0975Test(unittest.TestCase):
     """0.9.75: the handoff file is written in English; it keeps each bracketed model-strategy
     item and its answer. The Turkish prompt stays pinned by Release0966Test.test_no_prompt_file."""
@@ -1555,15 +1555,52 @@ class Release0975Test(unittest.TestCase):
                       "words unchanged. Sections:", self.text)
 
     def test_settled_answers(self):
-        self.assertIn("(lines as above); each bracketed model-strategy item (session check, "
-                      "vault, code map, Python, landing) and its answer; pending", self.text)
+        self.assertIn("(lines as above); each session-check recommendation and bracketed "
+                      "model-strategy item (vault, code map, Python, landing) and its answer; "
+                      "pending", self.text)
         self.assertNotIn("session-check recommendations were applied or declined", self.text)
 
     def test_brakes_approach_check_first(self):
+        """The full brakes order is pinned by Release0972Test.test_the_brakes_order."""
         skill = " ".join(manager_texts()["SKILL.md"].split())
         self.assertNotIn("(any round) → stop fixing that phase.", skill)
-        self.assertIn("(any round) → while fix rounds are left, first "
-                      "`references/approach-check.md`", skill)
+
+
+class Release0976Test(unittest.TestCase):
+    """0.9.76: pre-existing defects share one note; `printf` rows get no `version` line; the
+    implementer brief's plan read names `python3`; the handoff keeps session-check answers."""
+
+    def setUp(self):
+        self.texts = {k: " ".join(v.split()) for k, v in manager_texts().items()}
+        with open(os.path.join(SKILLS, "session-handoff", "SKILL.md"), encoding="utf-8") as fh:
+            self.handoff = " ".join(fh.read().split())
+        with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
+            self.retro = " ".join(fh.read().split())
+
+    def test_one_pre_existing_note(self):
+        reviewer = self.texts["reviewer-brief.md"]
+        self.assertIn("is in one note `N<k>. pre-existing: <title> — <file:line> — <what is "
+                      "wrong>; … — fix phase`", reviewer)
+        self.assertIn("at most 3 (lean ones included; `pre-existing:`, `light range:` first)",
+                      reviewer)
+        self.assertIn("a `pre-existing:` note (defects a phase review found already at its "
+                      "base)", self.texts["review-round.md"])
+
+    def test_printf_rows_and_the_version_line(self):
+        self.assertIn("never by hand; a `printf` row gets none, so it counts under the version "
+                      "above it.", self.texts["run-record.md"])
+        self.assertIn("(a `version` line sets it for the rows below (a `printf` fallback writes "
+                      "none))", self.retro)
+
+    def test_implementer_brief_has_no_python_placeholder(self):
+        self.assertNotIn("<python>", self.texts["implementer-brief.md"])
+        self.assertIn("No `python3` → try `python`, then `py -3`",
+                      self.texts["brief-plan-read.md"])
+
+    def test_handoff_keeps_session_check_answers(self):
+        self.assertIn("each session-check recommendation and bracketed model-strategy item "
+                      "(vault, code map, Python, landing) and its answer", self.handoff)
+
 
 if __name__ == "__main__":
     unittest.main()

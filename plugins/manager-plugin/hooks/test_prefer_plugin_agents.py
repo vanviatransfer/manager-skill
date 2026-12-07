@@ -671,7 +671,7 @@ def command_in(path, marker):
 class PlanSectionCommandTest(unittest.TestCase):
     """The briefs' section-only plan read: `git show <base-sha>:<plan-path> | awk ...`
     (the constraints, the binding decisions, the `## Phases` preamble and one phase's section),
-    the fallback of `git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>`."""
+    the fallback of `git show <base-sha>:<plan-path> | python3 "<plan.py>" phase <id>`."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -682,8 +682,8 @@ class PlanSectionCommandTest(unittest.TestCase):
         self.command = command_in(os.path.join(refs, "brief-plan-read.md"), "awk -v id=<id>")
         self.assertTrue(self.command.startswith("git show <base-sha>:<plan-path> | awk "))
         self.script = command_in(os.path.join(refs, "implementer-brief.md"), "plan.py")
-        # 0.9.73: the reviewer brief names `python3`; brief-plan-read.md has the others.
-        self.assertEqual(self.script.replace("<python>", "python3"),
+        # 0.9.76: both briefs name `python3`; brief-plan-read.md has the others.
+        self.assertEqual(self.script,
                          command_in(os.path.join(refs, "reviewer-brief.md"), "plan.py"),
                          "both briefs give the same command")
 
@@ -779,22 +779,22 @@ class PlanSectionCommandTest(unittest.TestCase):
         plan as on the base SHA; it prints what the `awk` prints, and the open owner decisions
         and the model-strategy record too. The `awk` stays for a machine without Python."""
         self.assertEqual(self.script,
-                         'git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>')
+                         'git show <base-sha>:<plan-path> | python3 "<plan.py>" phase <id>')
         refs = os.path.join(MANAGER, "references")
         script = os.path.join(refs, "..", "..", "living-plan", "scripts", "plan.py")
         self.assertTrue(os.path.isfile(script))
         with open(os.path.join(refs, "implementer-brief.md"), encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
         self.assertIn("``` %s ``` `<plan.py>`: `../../living-plan/scripts/plan.py` from this "
-                      "file's folder; `<python>`: `python3`, else `python` or `py -3`. Also "
-                      "printed: open decisions and the model-strategy record. No "
-                      "Python, or a section missing from the output → `brief-plan-read.md`."
+                      "file's folder. Also printed: open decisions and the model-strategy "
+                      "record. No Python, or a section missing from the output → "
+                      "`brief-plan-read.md`."
                       % self.script, text)
         with open(os.path.join(refs, "reviewer-brief.md"), encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
         self.assertIn("``` %s ``` `<plan.py>`: `../../living-plan/scripts/plan.py` from this "
                       "file's folder. No Python, or a section missing from the output → "
-                      "`brief-plan-read.md`." % self.script.replace("<python>", "python3"), text)
+                      "`brief-plan-read.md`." % self.script, text)
         self.assertNotIn("<python>", text)
         with open(os.path.join(refs, "brief-plan-read.md"), encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
@@ -802,8 +802,8 @@ class PlanSectionCommandTest(unittest.TestCase):
         self.assertIn("the open owner decisions and the model-strategy record", text)
         self.assertIn("the same read without the open owner decisions and the model-strategy "
                       "record: ``` git show <base-sha>:<plan-path> | awk -v id=<id> '", text)
-        filled = self.script.replace("<python>", '"%s"' % sys.executable).replace("<plan.py>",
-                                                                                  script)
+        filled = (self.script.replace("| python3 ", '| "%s" ' % sys.executable)
+                  .replace("<plan.py>", script))
         template = command_in(os.path.join(SKILLS, "living-plan", "references",
                                            "plan-template.md"), "## Binding decisions")
         plan = template.replace("### P2. <title>\n...\n",

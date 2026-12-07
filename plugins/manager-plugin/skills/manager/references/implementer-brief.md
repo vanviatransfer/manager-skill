@@ -45,10 +45,10 @@ their trigger holds (again after compaction):
    `Handoff` note and, of the plan, only this phase's section, the constraints, the binding
    decisions and the `## Phases` preamble (no base SHA: step 3's fetch first):
    ```
-   git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>
+   git show <base-sha>:<plan-path> | python3 "<plan.py>" phase <id>
    ```
-   `<plan.py>`: `../../living-plan/scripts/plan.py` from this file's folder; `<python>`: `python3`,
-   else `python` or `py -3`. Also printed: open decisions and the model-strategy record.
+   `<plan.py>`: `../../living-plan/scripts/plan.py` from this file's folder. Also printed: open
+   decisions and the model-strategy record.
    No Python, or a section missing from the output → `brief-plan-read.md`. Read the phase's
    knowledge paths and cited `D<n>` entries (`grep -n`). With a `Code map` command, `<code map>
    query <term>` and the vault index precede broad searches. Locate, then read (`<code map> explore

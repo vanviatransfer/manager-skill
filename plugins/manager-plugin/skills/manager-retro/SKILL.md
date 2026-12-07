@@ -63,22 +63,22 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
 - Read the run records through Bash: only the dated files (`cat ~/.claude/manager-runs/[0-9]*.md`;
   the last `summary:` line of a file is current) and, if present, the earlier retros in
   `~/.claude/manager-runs/retro-log.md`. With fewer than two dated records, say so and stop; the
-  owner can paste run audits instead and you continue from those.
-- `git fetch origin` and work from the default branch's current head. Read skill files only where a
+  owner can paste run audits instead to continue from.
+- `git fetch origin` and work from the default branch's current head. Read skill files only as a
   proposal needs them.
 
 ## 2. Measure
 
-Aggregate by plugin version (a `version` line sets it for the rows below) and model: phases;
-context sizes per phase for implementer and reviewer (`impl context` / `review context per
-round`, before plugin 0.8.3 `impl tokens` / `review tokens`: an agent's context size at
-its last request, not cumulative usage); review rounds per phase and the share needing a second
-round; blocker classes with counts and in
+Aggregate by plugin version (a `version` line sets it for the rows below (a `printf`
+fallback writes none)) and model: phases; context sizes per phase for implementer and reviewer
+(`impl context` / `review context per round`, before plugin 0.8.3 `impl tokens` / `review tokens`:
+an agent's context size at its last request, not cumulative usage); review rounds per phase and
+the share needing a second round; blocker classes with counts and in
 how many projects; skipped `when:` commands; fallback dispatches; compactions. Light rows (verdict
 `PASS (light check)`, rounds `0`) count apart from reviewed phases: leave them out of the
 reviewer-context and round averages and give their number on its own; a batched `<a>+<b>+<c>` row
 is one row covering N plan phases; the run-end audit's usage-only line has no phase.
-Watch item (not yet in the skill, add it only on evidence): a replacement implementer
+Watch item (add it to the skill only on evidence): a replacement implementer
 repeating an approach an earlier round already tried and failed with. Proxy: a phase with two or
 more CHANGES REQUIRED verdicts that share a blocker class (rounds that only waited on the owner or
 a device, or only integrated or re-checked a delta, don't count; judge this only as far as the
@@ -113,7 +113,7 @@ Zero when the evidence supports none: say so and log it per step 4.4 with `no ch
 the evidence (numbers and how many runs and phases), the smallest change (file and section), the
 expected effect, its risk, and what in later records would show it failed. Prefer
 changes that cut fixed cost or repeated rework; never ones that remove a check. A pattern seen in
-one project only usually belongs in that project's rules: say so
+one project only usually belongs in its rules: say so
 instead. Present the proposals numbered, with your recommendation, and end the turn.
 
 ## 4. Apply what the owner chose
