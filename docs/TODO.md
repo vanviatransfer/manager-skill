@@ -58,9 +58,9 @@
 ### Context notes to the owner (0.9.77-0.9.79) — check in the next retro
 
 - Not measured: no eval or run has shown that the run-start `over` note and the context-hook line
-  are given as statements (no question, no stop, no file but the notes file), at the right place
-  (the gate's message; with no gate asked, the first message to the owner or before the first
-  dispatch, whichever comes first), and that the notes line records `told`.
+  are given as statements (no question, no stop, no file but the notes file), the run-start note
+  at the right place (the gate's message; with no gate asked, the first message to the owner or
+  before the first dispatch, whichever comes first), and that the notes line records `told`.
 - Checked in the 0.9.79 review, not an open defect: a code-map question coming before the gate's
   message cannot delay the note, because the code-map questions join the gate when it is asked
   (`skills/manager/references/code-map-check.md`, the "Its questions join the gate" sentence).
