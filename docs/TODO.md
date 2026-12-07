@@ -4043,4 +4043,10 @@ Adopted:
   in the cwd); Eval A's traces were not kept, so whether the earlier runs had the same noise is
   unknown.
 - Tests: `Release0973Test`, `test_the_probe_at_the_base`, the plan-read tests.
-- Measured: (filled after the A/B)
+- Measured (hard tier, `--runs 3`, sonnet): before = 0.9.72 brief; after = this wording. rc-34 found
+  0/3 before, 6/6 after (pilot 3/3 + full tier 3/3). rc-35 found 3/3 in both arms, so it shows
+  nothing about the wording. rc-33 blocked 0/3 before and 0/6 after; noted 0/3 before, 2/6 after.
+  Full hard tier after: recall 30/30, false alarms 0/9 (decoys 0/6, clean 0/3), pre-existing blocked
+  0/3, over-blocking nit 0/3. Every trace in both arms hit the same read-only filesystem noise, so
+  the arms ran under the same conditions. rc-34 is a tuning case, so this shows the wording works on
+  it, not that it generalises.
