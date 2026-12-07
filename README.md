@@ -359,8 +359,9 @@ Since 0.9.73 a reviewer checks the constants a change reaches against their mean
 expected value from the tested code proves nothing), and the hard tier adds rc-35: a wrong time
 constant the diff starts using.
 
-Since 0.9.74 a `/session-handoff` file carries each merge approval with its PR and reviewed SHA,
-and a handoff file counts when the owner's first message names or attaches it.
+Since 0.9.74 a `/session-handoff` file records each of the owner's merge approvals, in or out of
+a manager run, as a `Merge approval PR #<n> at <sha>` line, and a handoff file counts when the
+owner's first message names or attaches it.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

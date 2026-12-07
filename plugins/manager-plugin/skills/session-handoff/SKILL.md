@@ -43,18 +43,19 @@ already says instead of copying it. No secrets, tokens or passwords. Sections:
 
 - Goal of the work and what is done.
 - Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight.
-- The owner's decisions, preferences and standing instructions, in their exact words: merge
-  approvals, what needs their approval, what they declined and must not be asked again.
+- The owner's decisions, preferences and standing instructions, in their exact words: each merge
+  approval as a line `Merge approval PR #<n> at <sha>: "<owner's words>"`, what needs their
+  approval, what they declined and must not be asked again.
 - Open questions waiting for the owner.
 - The exact next step.
 - Manager run, only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists: run id; the
   owner's model-strategy answer verbatim; the working-notes lines verbatim from
   `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session has another id and won't
   read this file by itself); phase in flight (PR, head SHA, review round, latest verdict,
-  blockers); answered decisions; each merge approval as a line
-  `Merge approval PR #<n> at <sha>: "<owner's words>"`; which session-check recommendations were
-  applied or declined (`/autocompact`, idle compaction, MCP servers to disable, vault and code
-  map, landing method) so they are not asked again; pending self-training records or a due retro.
+  blockers); answered decisions and merge approvals (lines as above); which session-check
+  recommendations were applied or declined (`/autocompact`, idle compaction, MCP servers to
+  disable, vault and code map, landing method) so they are not asked again; pending
+  self-training records or a due retro.
   Then remove the active marker file and keep the notes file.
 - Work outside any manager run that is half done, with enough to resume it.
 - The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.

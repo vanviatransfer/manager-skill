@@ -1515,9 +1515,11 @@ class Release0974Test(unittest.TestCase):
     def test_handoff_merge_approval_line_format(self):
         with open(os.path.join(SKILLS, "session-handoff", "SKILL.md"), encoding="utf-8") as fh:
             handoff = " ".join(fh.read().split())
-        self.assertIn("answered decisions; each merge approval as a line "
-                      "`Merge approval PR #<n> at <sha>: \"<owner's words>\"`;", handoff)
-        self.assertNotIn("answered decisions and merge approvals", handoff)
+        self.assertIn("standing instructions, in their exact words: each merge approval as a "
+                      "line `Merge approval PR #<n> at <sha>: \"<owner's words>\"`, what needs "
+                      "their approval,", handoff)
+        self.assertIn("answered decisions and merge approvals (lines as above);", handoff)
+        self.assertEqual(handoff.count("`Merge approval PR #<n> at <sha>:"), 1)
         self.assertIn("`Merge approval PR #<n> at <sha>: \"<owner's words>\"`",
                       self.texts["landing.md"])
 
