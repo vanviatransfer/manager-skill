@@ -355,6 +355,10 @@ SHA that the diff does not reach is a `pre-existing:` note routed to a fix phase
 Since 0.9.72 the calibration cases rc-33 and rc-34 are a matched pair: the same plainly wrong
 units-table entry, which rc-34's diff reaches (a blocker) and rc-33's does not (a note).
 
+Since 0.9.73 a reviewer checks the constants a change reaches against their meaning (a test's
+expected value from the tested code proves nothing), and the hard tier adds rc-35: a wrong time
+constant the diff starts using.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -1167,13 +1171,14 @@ from these 20, which stay the cheap regression set (`run.py --tier hard`; the de
 runs the 20). Its repositories are larger (under 600 lines; one has about 20 files) and its faults
 subtler: 9 planted bugs (1 L1, a condition dropped in a move of about 200 lines; 3 L2, one of them a
 diff with two independent faults; 3 L3, one a wrong entry of a units table that the diff newly
-reaches, one a wrong time constant that the diff newly reaches; 2 L4, code and test that agree with each other against the plan), 1 round-2 case whose fix
-covers the reported example but not its kind, 2 decoys, 1 clean refactor of about 200 lines, and 1
-nit: correct code with only a minor flaw, where PASS or PASS WITH NOTES without a blocker is right
-and any blocker or CHANGES REQUIRED is over-blocking, and 1 correct diff whose base already holds
-the same kind of wrong table entry, one no changed line reaches (a `pre-existing:` note; a blocker
-or CHANGES REQUIRED is a false alarm, reported on its own line, and `pre-existing noted` counts the
-runs that name it in a note).
+reaches, one a time constant with no comment that the diff starts using while its test computes the
+expected value with the code under test; 2 L4, code and test that agree with each other against the
+plan), 1 round-2 case whose fix covers the reported example but not its kind, 2 decoys, 1 clean
+refactor of about 200 lines, and 1 nit: correct code with only a minor flaw, where PASS or PASS WITH
+NOTES without a blocker is right and any blocker or CHANGES REQUIRED is over-blocking, and 1 correct
+diff whose base already holds the same kind of wrong table entry, one no changed line reaches (a
+`pre-existing:` note; a blocker or CHANGES REQUIRED is a false alarm, reported on its own line, and
+`pre-existing noted` counts the runs that name it in a note).
 Every rule above holds for it, tier included: nothing in a case tells it. A key of the hard tier
 says `"tier": "hard"` (none: the base tier) and may hold several `findings`, each matched like a
 single bug except that a cited line counts for a finding only when it overlaps its range and stays
