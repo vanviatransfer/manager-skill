@@ -512,7 +512,7 @@ class SizeCeilingTest(unittest.TestCase):
     ceiling by what it adds. Words are counted as `str.split()` does (`wc -w` in a UTF-8 locale)."""
 
     def test_manager_skill_fits_the_reattach_budget(self):
-        self.assertLessEqual(len(read(os.path.join(MANAGER, "SKILL.md"))), 17600)
+        self.assertLessEqual(len(read(os.path.join(MANAGER, "SKILL.md"))), 17640)
 
     def test_code_map_skill(self):
         """9,108 characters at 0.9.10, after its rare paths moved to `references/`; 9,347 at

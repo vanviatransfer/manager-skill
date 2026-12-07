@@ -39,7 +39,8 @@ wait for (role, PR, head SHA).
 Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md` (`mkdir -p`), outside every repository;
 never commit it. Each item names its durable source (file, plan section, PR number, commit SHA);
 anything that exists only in this conversation is marked `ONLY HERE`. Point to what a file or PR
-already says instead of copying it. No secrets, tokens or passwords. Sections:
+already says instead of copying it. No secrets, tokens or passwords. Write it in English,
+quoting the owner's words unchanged. Sections:
 
 - Goal of the work and what is done.
 - Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight.
@@ -52,9 +53,8 @@ already says instead of copying it. No secrets, tokens or passwords. Sections:
   owner's model-strategy answer verbatim; the working-notes lines verbatim from
   `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session has another id and won't
   read this file by itself); phase in flight (PR, head SHA, review round, latest verdict,
-  blockers); answered decisions and merge approvals (lines as above); which session-check
-  recommendations were applied or declined (`/autocompact`, idle compaction, MCP servers to
-  disable, vault and code map, landing method) so they are not asked again; pending
+  blockers); answered decisions and merge approvals (lines as above); each bracketed
+  model-strategy item (session check, vault, code map, Python, landing) and its answer; pending
   self-training records or a due retro.
   Then remove the active marker file and keep the notes file.
 - Work outside any manager run that is half done, with enough to resume it.

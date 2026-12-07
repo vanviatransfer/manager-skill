@@ -4076,3 +4076,22 @@ Deferred:
 - printf-fallback rows carry no `version` line: only `record_row.py` writes one (script change).
 - Plugin-pipeline notes may share the manager notes folder: only under a distinct file name.
 - implementer-brief `<python>` duplicates `brief-plan-read.md`: cut when the brief needs room.
+
+### 92. Handoff language and settled answers (0.9.75)
+
+The owner asked for the handoff file in English, with the new-session prompt kept in Turkish.
+
+Landed:
+- Session-handoff step 2: "Write it in English, quoting the owner's words unchanged."; the
+  Turkish prompt and its `<FILE>` wording are unchanged.
+- The Manager-run bullet records each bracketed model-strategy item (session check, vault, code
+  map, Python, landing) and its answer, so cc-plugin and Python-install answers are kept too.
+- Repo-local plugin-pipeline notes go to `pipeline-<session id>.md`, never a manager run's
+  `<session id>.md`.
+- Brakes order in manager SKILL.md: on the same blockers twice, the approach check comes first
+  while fix rounds are left, else the phase stops. The SKILL.md ceiling goes 17,600 → 17,640 with
+  the owner's approval. Tests: `Release0975Test` and the updated `test_the_brakes_order`.
+
+From entry 91's Deferred list, the Brakes-order, handoff-list and pipeline-notes items are done.
+Still deferred: the reviewer 3-note cap, the printf-fallback `version` line and the
+implementer-brief `<python>` duplicate.

@@ -1478,10 +1478,10 @@ class Release0972Test(unittest.TestCase):
 
     def test_the_brakes_order(self):
         skill = self.texts["SKILL.md"]
-        self.assertIn("**Same blockers twice** in a row (any round) → stop fixing that phase. "
-                      "- At the third fix round, and first on that brake while rounds are left "
-                      "→ `references/approach-check.md` (the **approach**, not the last "
-                      "attempt).", skill)
+        self.assertIn("**Same blockers twice** in a row (any round) → while fix rounds are "
+                      "left, first `references/approach-check.md` (the **approach**, not the "
+                      "last attempt); else stop fixing that phase. - At the third fix round → "
+                      "`references/approach-check.md` too.", skill)
         self.assertIn("at a phase's third fix round, and when the same-blockers brake trips "
                       "with fix rounds left", self.texts["approach-check.md"])
 
@@ -1540,6 +1540,30 @@ class Release0974Test(unittest.TestCase):
         self.assertIn("(quotes in a `/session-handoff` file they give)", self.texts["SKILL.md"])
         self.assertNotIn("file they name)", self.texts["SKILL.md"])
 
+
+
+class Release0975Test(unittest.TestCase):
+    """0.9.75: the handoff file is written in English; it keeps each bracketed model-strategy
+    item and its answer. The Turkish prompt stays pinned by Release0966Test.test_no_prompt_file."""
+
+    def setUp(self):
+        with open(os.path.join(SKILLS, "session-handoff", "SKILL.md"), encoding="utf-8") as fh:
+            self.text = " ".join(fh.read().split())
+
+    def test_handoff_in_english(self):
+        self.assertIn("No secrets, tokens or passwords. Write it in English, quoting the owner's "
+                      "words unchanged. Sections:", self.text)
+
+    def test_settled_answers(self):
+        self.assertIn("(lines as above); each bracketed model-strategy item (session check, "
+                      "vault, code map, Python, landing) and its answer; pending", self.text)
+        self.assertNotIn("session-check recommendations were applied or declined", self.text)
+
+    def test_brakes_approach_check_first(self):
+        skill = " ".join(manager_texts()["SKILL.md"].split())
+        self.assertNotIn("(any round) → stop fixing that phase.", skill)
+        self.assertIn("(any round) → while fix rounds are left, first "
+                      "`references/approach-check.md`", skill)
 
 if __name__ == "__main__":
     unittest.main()

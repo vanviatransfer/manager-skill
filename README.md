@@ -363,6 +363,9 @@ Since 0.9.74 a `/session-handoff` file records each of the owner's merge approva
 a manager run, as a `Merge approval PR #<n> at <sha>` line, and a handoff file counts when the
 owner's first message names or attaches it.
 
+Since 0.9.75 a `/session-handoff` file is written in English (the owner's words quoted unchanged)
+and records each bracketed model-strategy item and its answer, so none is asked again.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
