@@ -1483,5 +1483,25 @@ class Release0972Test(unittest.TestCase):
         self.assertIn("at a phase's third fix round, and when the same-blockers brake trips "
                       "with fix rounds left", self.texts["approach-check.md"])
 
+
+class Release0973Test(unittest.TestCase):
+    """0.9.73: the reviewer checks the constants a change reaches; its plan read names
+    `python3`, and brief-plan-read.md the other Pythons."""
+
+    def setUp(self):
+        self.texts = {k: " ".join(v.split()) for k, v in manager_texts().items()}
+
+    def test_reached_constants(self):
+        self.assertIn("tests covering the risky parts; check constants the change reaches "
+                      "against their meaning; a test's expected value from the tested code "
+                      "proves nothing; out-of-scope changes;", self.texts["reviewer-brief.md"])
+
+    def test_the_plan_read_python(self):
+        self.assertIn('| python3 "<plan.py>" phase <id>', self.texts["reviewer-brief.md"])
+        self.assertNotIn("<python>", self.texts["reviewer-brief.md"])
+        self.assertIn("No `python3` → try `python`, then `py -3`, before the awk read.",
+                      self.texts["brief-plan-read.md"])
+
+
 if __name__ == "__main__":
     unittest.main()

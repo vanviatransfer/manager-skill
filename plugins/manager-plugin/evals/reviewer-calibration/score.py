@@ -12,7 +12,7 @@ else the run's final message. The answer keys, one `<case>.json` per case, live 
 plugin folder (KEYS: `evals-keys/reviewer-calibration/` at the repository root, found from this
 file's path), so the run's session does not find them beside the cases; the case names (`rc-01`
 ...) say nothing of the kind, which only the keys hold. A key's `tier` is `base` (the 20 cases
-`rc-01` to `rc-20`, no `tier` field) or `hard` (`rc-21` to `rc-34`, tagged
+`rc-01` to `rc-20`, no `tier` field) or `hard` (`rc-21` to `rc-35`, tagged
 `reviewer-calibration-hard`, run apart with `run.py --tier hard`).
 
 Invalid runs: a run of the result whose `error` is set, whose `blind`, `reviewer-dispatched` or

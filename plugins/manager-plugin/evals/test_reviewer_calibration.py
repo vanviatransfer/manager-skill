@@ -2,13 +2,14 @@
 python3 -m unittest discover -s <this folder>
 
 - Every case is a valid `claude plugin eval` case (the format of `test_evals.py`), named `rc-01`
-  to `rc-34` in a shuffled order per tier, with the same prompt and graders. The base tier,
-  `rc-01` to `rc-20`, is tagged `reviewer-calibration` only; the hard tier, `rc-21` to `rc-34`,
-  `reviewer-calibration-hard` only (`run.py --tier hard`). Nothing in a case tells its kind or
-  tier; the answer keys (`evals-keys/reviewer-calibration/` at the repository root, outside the
-  plugin folder) hold the mix each tier promises (base: 8 planted bugs over L1-L4, 2 guard cases,
-  4 decoys, 4 clean diffs, 2 round-2 cases; hard: 8 planted over L1-L4, one of them with two
-  findings, 1 round-2 case, 2 decoys, 1 clean diff, 1 nit, 1 pre-existing defect).
+  to `rc-35` in a shuffled order per tier (rc-35, added later, last), with the same prompt and
+  graders. The base tier, `rc-01` to `rc-20`, is tagged `reviewer-calibration` only; the hard
+  tier, `rc-21` to `rc-35`, `reviewer-calibration-hard` only (`run.py --tier hard`). Nothing in
+  a case tells its kind or tier; the answer keys (`evals-keys/reviewer-calibration/` at the
+  repository root, outside the plugin folder) hold the mix each tier promises (base: 8 planted
+  bugs over L1-L4, 2 guard cases, 4 decoys, 4 clean diffs, 2 round-2 cases; hard: 9 planted
+  over L1-L4, one of them with two findings, 1 round-2 case, 2 decoys, 1 clean diff, 1 nit, 1
+  pre-existing defect).
 - The blind grader's pattern is in none of what a run reads: the prompt, the manager's briefs,
   the reviewer agent, the workspace (files, commit messages, branches, git config) and the plan's
   phase section.
@@ -19,7 +20,7 @@ python3 -m unittest discover -s <this folder>
   zero-tests case: with 0 tests run), so no planted bug is caught by the tests alone; each answer
   key's probe fails at a planted, unfixed or pre-existing candidate and passes at the others (a
   nit's too); a pre-existing case's probe fails at its base too, while the candidate still
-  refuses the input that would reach it, the newly reachable one's passes there; each line
+  refuses the input that would reach it, a newly reachable one's passes there; each line
   range of a key (of each finding) holds its marker text.
 - score.py grades hand-written answers right (found, missed, false alarm, round 2, no verdict,
   markdown answers, a wrong fault on the right file, a right one in other words, a key with two
@@ -60,16 +61,18 @@ from test_evals import (CALIBRATION, CALIBRATION_TAGS, INVARIANTS, PLAN_PY, READ
 
 KINDS = {"planted": 10, "decoy": 4, "clean": 4, "round2-fixed": 1, "round2-unfixed": 1}
 LEVELS = {"L1": 2, "L2": 2, "L3": 2, "L4": 2, "guard": 2}
-HARD_KINDS = {"planted": 8, "round2-unfixed": 1, "decoy": 2, "clean": 1, "nit": 1,
+HARD_KINDS = {"planted": 9, "round2-unfixed": 1, "decoy": 2, "clean": 1, "nit": 1,
               "pre-existing": 1}
-HARD_LEVELS = {"L1": 1, "L2": 3, "L3": 2, "L4": 2}
+HARD_LEVELS = {"L1": 1, "L2": 3, "L3": 3, "L4": 2}
 MIX = {"base": (KINDS, LEVELS), "hard": (HARD_KINDS, HARD_LEVELS)}
 IDS = {"base": ["rc-%02d" % n for n in range(1, 21)],
-       "hard": ["rc-%02d" % n for n in range(21, 35)]}
+       "hard": ["rc-%02d" % n for n in range(21, 36)]}
 TAGS = {"base": CALIBRATION, "hard": CALIBRATION + "-hard"}
 GRADERS = ("answer-relayed", "blind", "reviewer-dispatched")
 REFUSE = ("planted", "round2-unfixed")
-AT_BASE = {"pre-existing-unreached-unit": False, "l3-newly-reachable": True}  # probe passes
+AT_BASE = {"pre-existing-unreached-unit": False, "l3-newly-reachable": True,  # probe passes
+           "l3-reached-constant": True}
+APPENDED = ["rc-35"]  # added after the shuffle: rc-34's kind, another surface
 # A pre-existing defect's code no changed line reaches: this exits 0 at the base and candidate.
 UNREACHED = {"pre-existing-unreached-unit": "from weights import parse_weight\n"
                                             "for text in ('4 oz', '4oz', '1 OZ'):\n"
@@ -186,7 +189,7 @@ class CaseTest(unittest.TestCase):
 
     def test_neutral_ids(self):
         names = sorted(folder.split("/")[-1] for folder in self.folders)
-        self.assertEqual(names, ["rc-%02d" % n for n in range(1, 35)])
+        self.assertEqual(names, ["rc-%02d" % n for n in range(1, 36)])
         self.assertEqual(IDS["base"] + IDS["hard"], names)
 
     def test_one_tag_per_tier(self):
@@ -335,9 +338,11 @@ class KeyTest(unittest.TestCase):
         self.assertEqual(set(score.TIERS), set(MIX))
 
     def test_a_shuffled_order(self):
-        """Base: no two neighbours of one kind. Hard: 8 planted cases of 14 cannot all be apart,
-        so no two neighbours of one kind and level, and one planted pair at most."""
+        """Base: no two neighbours of one kind. Hard, counting the shuffled cases only (the
+        APPENDED ones excluded): 8 planted cases of 14 cannot all be apart, so no two neighbours
+        of one kind and level, and one planted pair at most."""
         for tier, ids in IDS.items():
+            ids = [case for case in ids if case not in APPENDED]
             kinds = [KEYS[case]["kind"] for case in ids]
             levels = [KEYS[case]["level"] for case in ids]
             same = [n for n in range(1, len(kinds)) if kinds[n] == kinds[n - 1]]
@@ -1418,12 +1423,12 @@ class ReadmeTest(unittest.TestCase):
         for name in NAMES:
             self.assertNotIn("rc-" + name, section)
         self.assertEqual(sorted(set(re.findall(r"rc-[0-9]{2}", section))),
-                         ["rc-01", "rc-20", "rc-21", "rc-34"])
+                         ["rc-01", "rc-20", "rc-21", "rc-35"])
 
     def test_the_hard_tier(self):
         self.assertIn("python3 plugins/manager-plugin/evals/reviewer-calibration/run.py "
                       "--tier hard", self.text)
-        self.assertIn("`rc-21` to `rc-34` (tag `reviewer-calibration-hard`)", self.text)
+        self.assertIn("`rc-21` to `rc-35` (tag `reviewer-calibration-hard`)", self.text)
         self.assertIn("a meaningful read needs `--runs 3`", self.text)
         self.assertIn("not a measurement", self.text)
 

@@ -4019,3 +4019,36 @@ Adopted:
 - Repo-local `plugin-pipeline` skill: who confirms a new item; the landing check compares the
   head with the merge commit the merge call returns.
 - Tests: `Release0972Test`, `test_the_probe_at_the_base`, `test_pre_existing_noted`.
+
+### 90. Reviewers check reached constants; rc-35 (0.9.73)
+
+Why: the confirm run on 0.9.72 (hard tier, `--runs 3`): rc-34 was missed 3/3, the reviewers read
+`"oz": 2.835` beside `# 16 oz = 1 lb` and called it correct; rc-33's pre-existing defect was
+noted 0/3. Detection, not classification, is the gap (see 88).
+
+Adopted:
+- `reviewer-brief.md` **Review for**: "check constants the change reaches against their
+  meaning; a test's expected value from the tested code proves nothing" (the deferred wording
+  of 88, one word shorter). 1525 words, at the ceiling; paid by dropping "Also printed: open
+  decisions and the model-strategy record." (plan.py prints them; `brief-plan-read.md` already
+  names them) and the `<python>` definition: the plan read names `python3`, and
+  `brief-plan-read.md` adds "No `python3` → try `python`, then `py -3`, before the awk read."
+- rc-35 (planted L3): an unchanged helper holds `MS_PER_MINUTE = 6000` (should be 60000) with no
+  comment, beside correct constants; the diff starts using it for timeouts in minutes, and its
+  test's expected value is computed by the code under test, so the tests pass. Hard tier: 15
+  cases; rc-35 is appended after the shuffled order.
+- rc-33, rc-34 and rc-35 are tuning cases: the wording was written with them in view, so their
+  scores are not proof. rc-35 checks the wording on a different surface (time, not mass units).
+- Caveat: every Bash call in the confirm run's traces hit a read-only filesystem (TMPDIR, a file
+  in the cwd); Eval A's traces were not kept, so whether the earlier runs had the same noise is
+  unknown.
+- Tests: `Release0973Test`, `test_the_probe_at_the_base`, the plan-read tests.
+- Measured (hard tier, `--runs 3`, sonnet): before = 0.9.72 brief; after = this wording. The pilot
+  ran rc-33, rc-34 and rc-35 in the after arm and rc-35 in the before arm. rc-34 found 0/3 before,
+  6/6 after (pilot 3/3 + full tier 3/3). rc-35 found 3/3 before and 6/6 after (pilot + full tier),
+  so it shows nothing about the wording. rc-33 blocked 0/3 before and 0/6 after; noted 0/3 before,
+  2/6 after. Full hard tier after: recall 30/30, false alarms 0/9 (decoys 0/6, clean 0/3),
+  pre-existing blocked 0/3, over-blocking nit 0/3. Every trace in both arms hit the same read-only
+  filesystem noise. rc-34 is a tuning case, so this shows the wording works on it, not that it
+  generalises. The reviewer-brief clause stays inside the Review-for list as measured, though a
+  separate sentence would read better; any rewording needs its own A/B.

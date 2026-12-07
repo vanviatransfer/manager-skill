@@ -53,11 +53,10 @@ show <base-sha>:<path>`) and, of the plan, only this phase's section, the constr
 decisions and the `## Phases` preamble (status values, fix-round limit):
 
 ```
-git show <base-sha>:<plan-path> | <python> "<plan.py>" phase <id>
+git show <base-sha>:<plan-path> | python3 "<plan.py>" phase <id>
 ```
 
-`<plan.py>`: `../../living-plan/scripts/plan.py` from this file's folder; `<python>`: `python3`,
-else `python` or `py -3`. Also printed: open decisions and the model-strategy record.
+`<plan.py>`: `../../living-plan/scripts/plan.py` from this file's folder.
 No Python, or a section missing from the output → `brief-plan-read.md`.
 
 A cited entry (`D<n>`) → `grep -n` it. **Read at the candidate:** the full
@@ -73,7 +72,9 @@ plus grep.
 
 **Review for.** Phase PR: acceptance criteria; bugs,
 edge cases, broken invariants in touched code and its callers; security and data safety; project
-rules; tests covering the risky parts; out-of-scope changes; plan updates that misstate reality.
+rules; tests covering the risky parts; check constants the change reaches against their meaning;
+a test's expected value from the tested code proves nothing; out-of-scope changes; plan updates
+that misstate reality.
 A **blocker** (shouldn't merge as is) cites its ground, one of: unmet acceptance criterion;
 reproducible bug (give the reproduction or the failing path; a real validation failure counts);
 security or data-safety issue; project-rule breach; missing required test; out-of-scope change;

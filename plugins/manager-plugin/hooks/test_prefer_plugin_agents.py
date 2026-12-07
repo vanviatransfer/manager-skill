@@ -682,7 +682,8 @@ class PlanSectionCommandTest(unittest.TestCase):
         self.command = command_in(os.path.join(refs, "brief-plan-read.md"), "awk -v id=<id>")
         self.assertTrue(self.command.startswith("git show <base-sha>:<plan-path> | awk "))
         self.script = command_in(os.path.join(refs, "implementer-brief.md"), "plan.py")
-        self.assertEqual(self.script,
+        # 0.9.73: the reviewer brief names `python3`; brief-plan-read.md has the others.
+        self.assertEqual(self.script.replace("<python>", "python3"),
                          command_in(os.path.join(refs, "reviewer-brief.md"), "plan.py"),
                          "both briefs give the same command")
 
@@ -782,16 +783,23 @@ class PlanSectionCommandTest(unittest.TestCase):
         refs = os.path.join(MANAGER, "references")
         script = os.path.join(refs, "..", "..", "living-plan", "scripts", "plan.py")
         self.assertTrue(os.path.isfile(script))
-        for brief in ("implementer-brief.md", "reviewer-brief.md"):
-            with open(os.path.join(refs, brief), encoding="utf-8") as fh:
-                text = " ".join(fh.read().split())
-            self.assertIn("``` %s ``` `<plan.py>`: `../../living-plan/scripts/plan.py` from this "
-                          "file's folder; `<python>`: `python3`, else `python` or `py -3`. Also "
-                          "printed: open decisions and the model-strategy record. No "
-                          "Python, or a section missing from the output → `brief-plan-read.md`."
-                          % self.script, text, brief)
+        with open(os.path.join(refs, "implementer-brief.md"), encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.assertIn("``` %s ``` `<plan.py>`: `../../living-plan/scripts/plan.py` from this "
+                      "file's folder; `<python>`: `python3`, else `python` or `py -3`. Also "
+                      "printed: open decisions and the model-strategy record. No "
+                      "Python, or a section missing from the output → `brief-plan-read.md`."
+                      % self.script, text)
+        with open(os.path.join(refs, "reviewer-brief.md"), encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.assertIn("``` %s ``` `<plan.py>`: `../../living-plan/scripts/plan.py` from this "
+                      "file's folder. No Python, or a section missing from the output → "
+                      "`brief-plan-read.md`." % self.script.replace("<python>", "python3"), text)
+        self.assertNotIn("<python>", text)
         with open(os.path.join(refs, "brief-plan-read.md"), encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
+        self.assertIn("No `python3` → try `python`, then `py -3`, before the awk read.", text)
+        self.assertIn("the open owner decisions and the model-strategy record", text)
         self.assertIn("the same read without the open owner decisions and the model-strategy "
                       "record: ``` git show <base-sha>:<plan-path> | awk -v id=<id> '", text)
         filled = self.script.replace("<python>", '"%s"' % sys.executable).replace("<plan.py>",
