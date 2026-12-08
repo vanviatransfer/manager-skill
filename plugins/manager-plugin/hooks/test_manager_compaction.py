@@ -345,9 +345,9 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.count("\n"), 1)
         self.assertLess(len(out), 800, "short: the notes come back from the file")
-        self.assertIn(" and uncommitted work. Keep decisions with reasons, unresolved error lines "
-                      "exactly as printed; mark an inexact owner quote \"(paraphrased)\". Leave "
-                      "out code,", out)
+        self.assertIn(" and uncommitted work. Keep unresolved error lines verbatim, and decisions "
+                      "with reasons; mark an inexact owner quote \"(paraphrased)\". Leave out "
+                      "code,", out)
         self.assertTrue(out.startswith("manager-plugin: a manager run is in progress"))
         self.assertIn("Its working-notes lines are in ~/.claude/manager-runs/notes/%s.md and "
                       "come back verbatim after the compaction: don't copy them into the summary"

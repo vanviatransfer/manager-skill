@@ -1938,10 +1938,12 @@ class Release0985Test(unittest.TestCase):
         self.assertIn("An answer submitted by the question timeout is not the owner's answer: "
                       "ask again.", self.plan)
         # 0.9.86: a mixed round still uses the tool; the numbered-text questions follow it
-        self.assertIn("a round of more than 4 questions, stays numbered text. The rest of the "
-                      "round still goes through the tool; the numbered-text questions (the "
-                      "first round's trap question among them) follow in the same message, "
-                      "after the tool's answers.", self.plan)
+        self.assertIn("no recommendation in it. When only some questions of a round stay "
+                      "numbered text (no fitting options, hard to reverse), the rest still go "
+                      "through the tool; the numbered-text questions (the first round's trap "
+                      "question among them) follow in the same message, after the tool's "
+                      "answers.", self.plan)
+        self.assertNotIn("The rest of the round still goes through the tool", self.plan)
 
 
 class Release0986Test(unittest.TestCase):

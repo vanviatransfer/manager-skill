@@ -770,8 +770,9 @@ agent, one more line: the runnable `skills/manager/scripts/recall.py "<transcrip
 command, to find one exact detail the summary lost (literal, case-insensitive; newest 8 matches,
 `--max` up to 20, 150 characters either side, 4,000 characters in all). It reads only the
 `user` and `assistant` message text, tool inputs and tool results (`mode fields`), skipping its
-own earlier calls; on no match, one raw scan of each line (`mode raw`, each hit tagged with its
-record type; a term with a quote, backslash or newline may miss there).
+own earlier calls; on no match, one raw scan of each line (`mode raw`: every record type,
+including those fields mode skips; each hit tagged with its record type; a term with a quote,
+backslash or newline may miss there).
 Since 0.9.55, a session opened above its repository (no repository upward from its folder) gets the
 same line when exactly one folder one level down is such a repository, and one line naming up to 3
 of several (each with its commands, then `and <n> more`, and to cd into the one in use); non-hidden
@@ -849,9 +850,8 @@ it is set or changes, and the hooks fall back to the summary.
   head SHAs, review round and verdict), the paths of brief, report and working files,
   uncommitted work, failed approaches ("tried X: failed because Y") and open objectives with
   their completion conditions (since 0.9.86), and open questions; leave out code, file contents,
-  diffs and brief or skill
-  text; end with re-reading the brief and report files the next step needs. A plain `grep -q`
-  of the transcript decides it; any other session stays silent.
+  diffs and brief or skill text; end with re-reading the brief and report files the next step
+  needs. A plain `grep -q` of the transcript decides it; any other session stays silent.
 - `SessionStart` with matcher `compact`: one line after the compaction, to re-read the manager
   skill and the references whose triggers apply, and never to work from a summary of a file;
   then the notes file verbatim, whole lines up to 8,000 characters (a longer file is cut, and a

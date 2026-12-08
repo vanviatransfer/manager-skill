@@ -78,8 +78,8 @@ case "${1:-}" in
         "~/.claude/manager-runs/notes/$id.md and come back verbatim after the compaction: don't" \
         'copy them into the summary; keep verbatim only a working-notes line not yet in that' \
         'file, any subagent result not yet acted on (reviewer blockers not yet sent to a fix' \
-        'round) and uncommitted work. Keep decisions with reasons, unresolved error lines exactly' \
-        'as printed; mark an inexact owner quote "(paraphrased)". Leave out code, file contents' \
+        'round) and uncommitted work. Keep unresolved error lines verbatim, and decisions with' \
+        'reasons; mark an inexact owner quote "(paraphrased)". Leave out code, file contents' \
         'and diffs in the repository,' \
         'and plugin skill or brief text: re-read them there. End the summary with: "Before the' \
         'next action, re-read the manager skill and every file in its references/ whose trigger' \

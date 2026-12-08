@@ -10,7 +10,9 @@ line by line, read-only. Prints the newest matches first, one line each:
 
 with 150 characters either side of the match, whitespace and control characters collapsed; at
 most 8 matches (--max up to 20) and 4,000 characters in all. The last line gives the counts and
-the mode: `recall | matches <n> | shown <k> | records <r> | mode fields`.
+the mode: `recall | matches <n> | shown <k> | records <r> | mode fields`. `matches` counts
+snippets: occurrences within one snippet's reach (the next is searched 150 characters past the
+last; in raw mode, one per line) count once.
 
 Fields mode reads only `user` and `assistant` records, and in them only message.content: text
 blocks, tool_use input and tool_result content. It skips every other record type
