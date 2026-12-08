@@ -40,8 +40,9 @@ answers go into the affected phases' acceptance criteria or into the binding dec
 Auto mode never replaces these questions: ask them and wait for the answers.
 When the `AskUserQuestion` tool is available, ask a round with it: at most 4 questions per call,
 2-4 options each, your best guess first with `(önerim)` in its label; a question without fitting
-options, or a round over 4, stays numbered text. An answer submitted by the question timeout is not
-the owner's answer: ask again.
+options, or a round of more than 4 questions, stays numbered text. A picked option is recorded in
+Decided without the `(önerim)` marker. An answer submitted by the question timeout is not the
+owner's answer: ask again.
 
 **Prior art.** Before writing a new plan (never for an update), offer the owner once (with the
 first question batch, if any) an optional short research step: how the job is best done (the

@@ -6,9 +6,9 @@ Read by the living-plan skill when the owner said yes to the optional prior-art 
 **Dispatch.** One `manager-plugin:researcher` (Agent tool, foreground), a narrow brief:
 - the goal in one or two sentences and the stack and constraints step 1 found, in generic words:
   no private project details (code, paths, names, secrets), since they would reach web searches;
-- first: how this job is best done: the approach the stack's official docs recommend,
-  alternatives, and known pitfalls, each with its source;
-- question: which existing open-source projects, products or reference UIs solve the same goal or
+- question 1: how this job is best done (the approach the stack's official docs recommend,
+  alternatives, and known pitfalls, each with its source);
+- question 2: which existing open-source projects, products or reference UIs solve the same goal or
   a large part of it; per candidate: what to reuse (a library or service), what to copy as a
   reference only (a design, a flow, a data model) and what to avoid (and why);
 - licence notes per candidate: the licence, and whether reusing or copying code from it would bind

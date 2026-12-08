@@ -1903,11 +1903,11 @@ class Release0985Test(unittest.TestCase):
                       "official docs recommend, alternatives, known pitfalls) and existing "
                       "open-source projects, products or reference UIs for the same goal.",
                       self.plan)
-        self.assertIn("- first: how this job is best done: the approach the stack's official "
-                      "docs recommend, alternatives, and known pitfalls, each with its source;",
-                      self.ref)
-        self.assertLess(self.ref.index("- first: how this job is best done"),
-                        self.ref.index("- question: which existing open-source projects"))
+        self.assertIn("- question 1: how this job is best done (the approach the stack's "
+                      "official docs recommend, alternatives, and known pitfalls, each with its "
+                      "source);", self.ref)
+        self.assertLess(self.ref.index("- question 1: how this job is best done"),
+                        self.ref.index("- question 2: which existing open-source projects"))
         self.assertIn("Known pitfalls go into the affected phases' acceptance criteria or the "
                       "binding decisions; a recommended approach that differs from the owner's "
                       "brief becomes an owner question.", self.ref)
@@ -1916,17 +1916,21 @@ class Release0985Test(unittest.TestCase):
     def test_researcher_offers_one_run_first(self):
         with open(os.path.join(AGENTS, "researcher.md"), encoding="utf-8") as fh:
             text = fh.read()
-        line = ("Offer the user one research run first, in one line a yes accepts, when a task "
-                "turns on outside behaviour (a library, API, tool or platform) not yet checked in "
-                "this session, or after two failed attempts at the same problem.")
+        line = ("Outside a manager run, offer the user one research run first, in one line a yes "
+                "accepts, when a task turns on outside behaviour (a library, API, tool or "
+                "platform) not yet checked in this session, or after two failed attempts at the "
+                "same problem.")
         self.assertEqual(text.count(line), 1)
+        self.assertEqual(text.count("offer the user one research run first"), 1)
         self.assertIn(line, text.split("\n---")[0])
 
     def test_living_plan_option_questions(self):
         self.assertIn("When the `AskUserQuestion` tool is available, ask a round with it: at "
                       "most 4 questions per call, 2-4 options each, your best guess first with "
                       "`(önerim)` in its label; a question without fitting options, or a round "
-                      "over 4, stays numbered text.", self.plan)
+                      "of more than 4 questions, stays numbered text.", self.plan)
+        self.assertIn("A picked option is recorded in Decided without the `(önerim)` marker.",
+                      self.plan)
         self.assertIn("An answer submitted by the question timeout is not the owner's answer: "
                       "ask again.", self.plan)
 
