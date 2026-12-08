@@ -1010,7 +1010,7 @@ class Release0966Test(unittest.TestCase):
         self.assertIn("\nname: session-handoff\n", front)
 
     def test_ceiling(self):
-        self.assertLessEqual(len(self.raw), 5059)
+        self.assertLessEqual(len(self.raw), 5143)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1050,12 +1050,16 @@ class Release0966Test(unittest.TestCase):
                       "result; note any you cannot wait for (role, PR, head SHA).", self.text)
 
     def test_handoff_file_and_only_here(self):
-        for needle in ("Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md` (`mkdir -p`), "
-                       "outside every repository; never commit it.",
+        for needle in ("Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>-${CLAUDE_SESSION_ID}"
+                       ".md` (stamp from `date`, `mkdir -p`; never overwrite a file: name taken "
+                       "→ add `-2`, `-3`), outside every repository; never commit it.",
+                       "stamp from `date`",
+                       "never overwrite a file: name taken → add `-2`, `-3`",
                        "anything that exists only in this conversation is marked `ONLY HERE`.",
                        "No secrets, tokens or passwords.",
                        "The language the owner wants used with them (`ONLY HERE`)"):
             self.assertIn(needle, self.text)
+        self.assertNotIn("handoff-<YYYY-MM-DD-HHMM>.md", self.text)
 
     def test_marker_removed_and_notes_kept(self):
         for needle in ("only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists",

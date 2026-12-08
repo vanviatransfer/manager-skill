@@ -4160,3 +4160,12 @@ Landed:
 - Tests: exactly two blank lines before `ReviewerShortReturnTest`, `Release0961Test` and
   `Release0972Test`.
 - Tests: `Release0978Test` pins the new clause and "`told` for `over`".
+
+### 97. Unique, never-overwritten handoff file names (0.9.80)
+
+Landed:
+- `session-handoff`: the file is `handoff-<YYYY-MM-DD-HHMM>-${CLAUDE_SESSION_ID}.md`, stamp from
+  `date`; a taken name gets `-2`, `-3`, so a later session never overwrites an earlier file.
+- README: the handoff path names the session id; release note for 0.9.80.
+- Tests: the session-handoff ceiling is 5143; pins for the new sentence, "stamp from `date`" and
+  the never-overwrite clause; the old `handoff-<YYYY-MM-DD-HHMM>.md` name is asserted absent.
