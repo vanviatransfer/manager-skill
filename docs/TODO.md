@@ -4223,3 +4223,25 @@ Landed:
 - Watch: with no session id, a compaction between an ignored-data before and after measurement
   may lose the run id the list names need; the run id is still in the PR bodies and ledger
   comments, and a missing list stops the run (fails safe). Change only on evidence.
+
+### 100. No-session-id wording fixes (0.9.83)
+
+Landed:
+- `approach-check.md`: options (1) and (2) both used and the same-blockers brake trips again →
+  stop fixing that phase (was "the same blockers twice again").
+- `dispatch.md`: the no-id ignored-data lists use `<run-id>`; `<repo>` is the bare repository
+  name (no owner, no slash), each space replaced by `-`.
+- `establish-state.md`: invoking the manager skill again for the session id is done once and
+  continues the same run (no context check, no new run id); still empty → no id. After a
+  compaction a no-id run rebuilds its notes lines from the plan (its `Model strategy:` run line),
+  the PR bodies and the ledger comments, and asks the owner again only for answers none holds.
+- session-handoff: the "Manager run" section is written whenever the conversation holds a manager
+  run; with a session id the marker file stays the test; with none the notes lines come from the
+  conversation, each marked `ONLY HERE`, and the marker is removed only with an id (its ceiling
+  is 5390). Manager SKILL.md unchanged.
+- Dropped from the same audit: same-minute run-id collisions for no-id lists (rare); an
+  `owner: not told` gloss (`establish-state.md` already defines told and not told); a notes file
+  for no-id runs (it cannot be found again after a compaction without the session id).
+- Tests: `Release0983Test`; `Release0981Test` and `Release0982Test` follow the new text.
+- Review round 1: id-check pointer and scope, model-strategy reference, dispatch.md compaction
+  clause.

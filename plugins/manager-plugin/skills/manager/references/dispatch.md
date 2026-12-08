@@ -39,8 +39,8 @@ asked.
 Fill fields with paths, not pasted documents (an excerpt only when clearly better); an undecided
 question is an owner decision, never a placeholder in a field. Keep the project-specific Rulings
 you add to every dispatch as one working-notes line, written verbatim before the run's first
-dispatch. After a compaction, dispatch fields come only from the notes and the brief files, never
-from the transcript.
+dispatch. After a compaction, dispatch fields come only from the notes (no session id: the notes
+lines rebuilt per `establish-state.md`) and the brief files, never from the transcript.
 
 The implementer's fields (loop step 1): derive its `Integration method` from the project rules and
 landing method (**Integration method** below). Branch name: the designated branch if any; else
@@ -62,8 +62,9 @@ it (`${CLAUDE_SESSION_ID}`: the literal id SKILL.md gives, never a shell variabl
 the phase id, else a label unique among running dispatches (`<role>-<n>`). Give it as an absolute
 path or with an unquoted `~`, never single-quoted, with `/` separators. No session id
 (`establish-state.md`) → name the lists
-`~/.claude/manager-runs/notes/<run id>-<repo>-ignored-<id>-before.tsv` (`-after.tsv`) instead:
-`<run id>` the run's id (SKILL.md), `<repo>` the bare repository name.
+`~/.claude/manager-runs/notes/<run-id>-<repo>-ignored-<id>-before.tsv` (`-after.tsv`) instead:
+`<run-id>` the run's id (SKILL.md), `<repo>` the bare repository name (no owner, no slash), each
+space replaced by `-`.
 
 ```
 f=<list> && git rev-parse --show-toplevel >/dev/null && mkdir -p "${f%/*}" &&
