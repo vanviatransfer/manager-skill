@@ -58,8 +58,11 @@ number of non-empty directories. The command writes the per-entry list (name, `f
 or `d` with `1` non-empty / `0` empty) to `<list>`, outside every repository and one pair per
 dispatch, so parallel dispatches keep their own baselines:
 `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}-ignored-<id>-before.tsv`, `-after.tsv` after
-it; `<id>` is the phase id, else a label unique among running dispatches (`<role>-<n>`). Give it
-as an absolute path or with an unquoted `~`, never single-quoted, with `/` separators.
+it (`${CLAUDE_SESSION_ID}`: the literal id SKILL.md gives, never a shell variable); `<id>` is
+the phase id, else a label unique among running dispatches (`<role>-<n>`). Give it as an absolute
+path or with an unquoted `~`, never single-quoted, with `/` separators. No session id
+(`establish-state.md`) → skip the guard: no list is written, none is missing, and that is no
+failed measurement.
 
 ```
 f=<list> && git rev-parse --show-toplevel >/dev/null && mkdir -p "${f%/*}" &&

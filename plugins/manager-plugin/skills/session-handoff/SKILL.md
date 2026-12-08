@@ -38,10 +38,11 @@ wait for (role, PR, head SHA).
 
 Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>-${CLAUDE_SESSION_ID}.md` (stamp from
 `date`, `mkdir -p`; never overwrite a file: name taken → add `-2`, `-3`), outside every
-repository; never commit it. Each item names its durable source (file, plan section, PR number,
-commit SHA); anything that exists only in this conversation is marked `ONLY HERE`. Point to what
-a file or PR already says instead of copying it. No secrets, tokens or passwords. Write it in
-English, quoting the owner's words unchanged. Sections:
+repository; never commit it. The id empty or still `${...}` → the name ends at the stamp. Each
+item names its durable source (file, plan section, PR number, commit SHA); anything that exists
+only in this conversation is marked `ONLY HERE`. Point to what a file or PR already says instead
+of copying it. No secrets, tokens or passwords. Write it in English, quoting the owner's words
+unchanged. Sections:
 
 - Goal of the work and what is done.
 - Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight.
@@ -50,13 +51,13 @@ English, quoting the owner's words unchanged. Sections:
   approval, what they declined and must not be asked again.
 - Open questions waiting for the owner.
 - The exact next step.
-- Manager run, only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists: run id; the
-  owner's model-strategy answer verbatim; the working-notes lines verbatim from
-  `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session has another id and won't
-  read this file by itself); phase in flight (PR, head SHA, review round, latest verdict,
-  blockers); answered decisions and merge approvals (lines as above); each session-check
-  recommendation and bracketed model-strategy item (vault, code map, Python, landing) and its
-  answer; pending self-training records or a due retro.
+- Manager run, only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists and that id is
+  neither empty nor still `${...}`: run id; the owner's model-strategy answer verbatim; the
+  working-notes lines verbatim from `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the
+  new session has another id and won't read this file by itself); phase in flight (PR, head SHA,
+  review round, latest verdict, blockers); answered decisions and merge approvals (lines as above);
+  each session-check recommendation and bracketed model-strategy item (vault, code map, Python,
+  landing) and its answer; pending self-training records or a due retro.
   Then remove the active marker file and keep the notes file.
 - Work outside any manager run that is half done, with enough to resume it.
 - The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.

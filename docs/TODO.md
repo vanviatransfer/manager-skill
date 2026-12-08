@@ -66,6 +66,17 @@
   (`skills/manager/references/code-map-check.md`, the "Its questions join the gate" sentence).
 - Next retro: look for a run whose start check printed `over` and confirm the note's place and
   wording and the `Start context:` line. A paid eval case for it needs the owner's approval.
+- 2026-12-08 retro: the note was not exercised (1 run's check never ran because its session id
+  was empty; that run's growth, recomputed afterwards from its transcript, was under the
+  threshold); still unmeasured.
+
+### Skill-directory variable in SKILL.md, `--resume` session id (0.9.81) — on evidence only
+
+- Unverified: SKILL.md's "`${CLAUDE_SKILL_DIR}` are this skill's" sentence may load with the
+  variable already substituted, in which case the wording issue 0.9.81 fixed for the session id
+  applies to it too. No failure observed; reword only on evidence.
+- Unverified: that a session resumed with `--resume` keeps the same session id (and so the same
+  marker and notes file).
 
 ### Advisor model (`/advisor`) in the manager's model strategy — research after the retro
 
@@ -4169,3 +4180,26 @@ Landed:
 - README: the handoff path names the session id; release note for 0.9.80.
 - Tests: the session-handoff ceiling is 5143; pins for the new sentence, "stamp from `date`" and
   the never-overwrite clause; the old `handoff-<YYYY-MM-DD-HHMM>.md` name is asserted absent.
+
+### 98. Session id usable in Bash (0.9.81)
+
+Landed:
+- Manager SKILL.md, **Run marker**: one sentence carries `${CLAUDE_SESSION_ID}`, which the client
+  substitutes when the skill loads (reference files read with Read are not substituted); the
+  references use that literal id, never a shell variable. "; the hooks read both" left SKILL.md
+  (`establish-state.md` still says it).
+- `establish-state.md`: the run-start check's `<session id>` is the id SKILL.md gives (was the
+  **Run marker** file's name, which does not exist yet then); an empty or unsubstituted id →
+  no check, `Start context: none (no session id); owner: not told`, no files under an empty
+  name; no output or an error → `Start context: none (<reason>); owner: not told`.
+- `dispatch.md`, `run-record.md`: the session id in paths and `<session id>` is the literal id.
+- Review round 1: with no id the ignored-data measurement and the `usage` lines are skipped and
+  the final report says so; after a compaction, or with the variable unsubstituted, the id is the
+  file name in the `active/<id>` path the compaction hook prints.
+- Review round 2: `dispatch.md`'s ignored-data guard is skipped with no session id (no failed
+  measurement).
+- Review round 3: the id is the one SKILL.md gave at load, else the hook's `active/<id>` name
+  after a compaction, else the manager skill invoked again; with no id no marker, notes file or
+  `-ignored` tsv at all (lines stated once); session-handoff drops the id from the file name and
+  writes no manager-run section with no id (its ceiling is 5252).
+- Tests: `Release0981Test`.

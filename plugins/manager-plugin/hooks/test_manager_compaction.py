@@ -251,8 +251,9 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
         # 0.9.53: the marker and notes detail moved to establish-state.md's **Run marker**.
         state = " ".join(read(os.path.join(MANAGER, "references", "establish-state.md")).split())
-        self.assertIn("(`references/establish-state.md`, **Run marker**); the hooks read both.",
-                      skill)
+        # 0.9.81: "the hooks read both" left SKILL.md; establish-state.md's section says it.
+        self.assertIn("(`references/establish-state.md`, **Run marker**). Remove both", skill)
+        self.assertIn("The hooks read both.", state.split("## Run marker")[1])
         self.assertIn("write the run id to this session's marker file, `%s`" % MARKER, state)
         self.assertIn("outside every repository", state)
         self.assertIn("can't be written → go on without it", state)
@@ -512,7 +513,7 @@ class SizeCeilingTest(unittest.TestCase):
     ceiling by what it adds. Words are counted as `str.split()` does (`wc -w` in a UTF-8 locale)."""
 
     def test_manager_skill_fits_the_reattach_budget(self):
-        self.assertLessEqual(len(read(os.path.join(MANAGER, "SKILL.md"))), 17640)
+        self.assertLessEqual(len(read(os.path.join(MANAGER, "SKILL.md"))), 17741)
 
     def test_code_map_skill(self):
         """9,108 characters at 0.9.10, after its rare paths moved to `references/`; 9,347 at

@@ -30,14 +30,14 @@ data, and never repeat a phase-and-outcome already listed (a phase blocked and l
 both lines). Write a phase line in the same turn as its ledger comment, through
 `<python> "${CLAUDE_SKILL_DIR}/scripts/record_row.py" <file> <phase> --outcome <landed | blocked>
 --ledger <file of the phase PR's comment bodies> --header '<header line>'` (the code-map skill's
-`<python>`; none → `printf` as above) plus `--session <session id>` (Usage lines, below),
-`--impl-agent <id>[=<model>]` once per implementer of the phase and `--review-agent
-<id>[=<model>]` once per review round (ids as the Agent tool returned them; `=<model>` as for
-`usage.py`), and `--risk`, `--models <impl>/<rev>`, `--blockers`, `--skipped` and `--fallback`
-for what the ledger lacks. Without ids it refuses, unless `--no-agents <why>` (an id lost to a
-compaction). It writes those agents' `usage` lines and the row in one append, and takes each
-context from `context at return`: never typed, never summed across rounds, never a size from
-before a compaction (a typed `--impl-context` or `--review-context` is replaced, with one
+`<python>`; none → `printf` as above) plus `--session <session id>` (the literal id; Usage
+lines, below), `--impl-agent <id>[=<model>]` once per implementer of the phase and
+`--review-agent <id>[=<model>]` once per review round (ids as the Agent tool returned them;
+`=<model>` as for `usage.py`), and `--risk`, `--models <impl>/<rev>`, `--blockers`, `--skipped`
+and `--fallback` for what the ledger lacks. Without ids it refuses, unless `--no-agents <why>`
+(an id lost to a compaction). It writes those agents' `usage` lines and the row in one append, and
+takes each context from `context at return`: never typed, never summed across rounds, never a size
+from before a compaction (a typed `--impl-context` or `--review-context` is replaced, with one
 `context from usage:` note; it stays only for an agent without a figure; a reviewer resumed
 for a later round, named once per round, gets its figure in its last round only, the earlier
 rounds keep their typed part or `unknown`; a measured figure is never dropped). After a
@@ -107,9 +107,10 @@ A script reads this session's transcripts (writing nothing) and prints one `usag
 in the `usage` columns above: `<python> "${CLAUDE_SKILL_DIR}/scripts/usage.py" <session id>
 <agent>[=<model>]... >> <file>`. For a phase, `record_row.py` runs it in-process (`--session`)
 and writes the lines with the row. `<python>` is the Python as the code-map skill's rule picks it
-(none → no `usage` lines; say so in the final report); `<session id>` is the name of the **Run
-marker** file; an `<agent>` is an agent id as the Agent tool returned it, or `orchestrator` for you;
-`=<model>` (subagents only): the strategy's model.
+(none → no `usage` lines; say so in the final report); `<session id>` is this session's id as
+SKILL.md gives it (**Run marker** paragraph), written in literally; an `<agent>` is an agent id
+as the Agent tool returned it, or `orchestrator` for you; `=<model>` (subagents only): the
+strategy's model.
 
 - With a phase's line: that phase's agents (every implementer and every round's reviewer),
   written by `record_row.py`, so an interrupted run still leaves them. The run-end audit's

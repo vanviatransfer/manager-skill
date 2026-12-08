@@ -79,8 +79,10 @@ strategy allows, read `references/model-strategy.md`: **Which strategy applies**
 **Applying**, **Not enough model**.
 
 **Run marker.** Once the strategy is settled, write this session's run marker and notes file
-(`references/establish-state.md`, **Run marker**); the hooks read both. Remove both (`rm -f`) with
-a final report that leaves no decision batch open, or when the owner ends the run.
+(`references/establish-state.md`, **Run marker**). Remove both (`rm -f`) with a final report that
+leaves no decision batch open, or when the owner ends the run. This session's id:
+${CLAUDE_SESSION_ID}; use it, as written here, wherever a reference file names the session-id
+variable or `<session id>`, never a shell variable.
 
 ## 0. Establish state (also how you resume after compaction or in a new session)
 

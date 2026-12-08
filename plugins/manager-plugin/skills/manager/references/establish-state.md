@@ -39,17 +39,25 @@ dispatch; never after a compaction or on resume of the same run. One Bash call:
 ```
 
 `<python>`: the first of `python3`, `python`, `py -3` whose `--version` exits 0 and prints
-`Python 3.8` or later (`code-map-check.md`'s rule); `<session id>`: this session's id, the name of
-the **Run marker** file. It prints `start context | first <n> | latest <n> | growth <n> | over|under
-40000`: the input tokens of this session's first request (its own floor: system prompt, tools,
-skills), of its latest, and the growth between them; the threshold is the script's `GROWTH`
-constant, 40,000 tokens. `over` → tell the owner once, in their language, in the gate's message (no
-gate asked → in the first message to the owner or before the first dispatch, whichever comes first):
-one line, a statement, never a question, no stop and no file of its own: the numbers; the reason in
-one clause: every orchestrator request re-reads the whole context; the run continues here, or they
+`Python 3.8` or later (`code-map-check.md`'s rule); `<session id>`: this session's id as SKILL.md
+gives it (**Run marker** paragraph), written in literally. That id empty or still in `${...}`
+form → the session has no id: skip the check and write no marker, notes file or `-ignored` tsv
+at all; state the notes lines once instead (**Run marker**, "Can't be written"), among them
+`Start context: none (no session id); owner: not told`. With no id the run also skips the
+ignored-data measurement (`dispatch.md`) and the `usage` lines (`record_row.py` without
+`--session`, no `usage.py`), and the final report says the session id was missing. Otherwise it
+prints
+`start context | first <n> | latest <n> | growth <n> | over|under 40000`: the input tokens of
+this session's first request (its own floor: system prompt, tools, skills), of its latest, and
+the growth between them; the threshold is the script's `GROWTH` constant, 40,000 tokens. `over` →
+tell the owner once, in their language, in the gate's message (no gate asked → in the first message
+to the owner or before the first dispatch, whichever comes first): one line, a statement, never a
+question, no stop and no file of its own: the numbers; the reason in one clause: every orchestrator
+request re-reads the whole context; the run continues here, or they
 may start it in a fresh session (giving the same request there) or later interrupt (Esc), run
-`/compact` and say "continue". `under`, no output, or an error → say nothing and continue (it fails
-open). Working-notes line, written with the others at the gate: `Start context: first <n>, latest
+`/compact` and say "continue". `under` → say nothing and continue. No output, or an error → say
+nothing and continue (it fails open); the notes line is `Start context: none (<reason>); owner: not
+told`. Working-notes line, written with the others at the gate: `Start context: first <n>, latest
 <n>, growth <n>; owner: <told | not told>`, `told` for `over`. The owner moves to a fresh session →
 the run starts again there.
 
@@ -163,7 +171,10 @@ your working-notes lines in `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.m
 compaction keeps it); edit only the line that changed, never print the block. Can't be written →
 state each line once, when set or changed. The hooks read both. A session the owner started with a
 `/session-handoff` file writes that file's `Owner standing:`, model-strategy and `Merge approval`
-lines into its notes at once.
+lines into its notes at once. `${CLAUDE_SESSION_ID}` in these paths is the literal id: the one
+SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file name in the
+`~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available → invoke
+the manager skill again for the substituted id. Never a shell variable.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's
