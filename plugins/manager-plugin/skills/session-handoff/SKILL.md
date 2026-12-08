@@ -51,15 +51,15 @@ unchanged. Sections:
   approval, what they declined and must not be asked again.
 - Open questions waiting for the owner.
 - The exact next step.
-- Manager run, whenever this conversation holds one; with a session id (neither empty nor still
-  `${...}`) only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists: run id; the
-  owner's model-strategy answer verbatim; the working-notes lines verbatim from
+- Manager run, whenever this conversation holds one not yet ended (no final report that left no
+  decision batch open, not ended by the owner): run id; the owner's model-strategy answer
+  verbatim; the working-notes lines verbatim from
   `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session has another id and won't
-  read this file by itself), with no id as last stated in this conversation, each marked `ONLY
-  HERE`; phase in flight (PR, head SHA, review round, latest verdict, blockers); answered decisions
-  and merge approvals (lines as above); each session-check recommendation and bracketed
-  model-strategy item (vault, code map, Python, landing) and its answer; pending self-training
-  records or a due retro.
+  read this file by itself), or, with no id or no such file, as last stated in this conversation,
+  each of those marked `ONLY HERE`; phase in flight (PR, head SHA, review round, latest verdict,
+  blockers); answered decisions and merge approvals (lines as above); each session-check
+  recommendation and bracketed model-strategy item (vault, code map, Python, landing) and its
+  answer; pending self-training records or a due retro.
   Then, only with an id, remove the active marker file and keep the notes file.
 - Work outside any manager run that is half done, with enough to resume it.
 - The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.

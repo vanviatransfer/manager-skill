@@ -4245,3 +4245,22 @@ Landed:
 - Tests: `Release0983Test`; `Release0981Test` and `Release0982Test` follow the new text.
 - Review round 1: id-check pointer and scope, model-strategy reference, dispatch.md compaction
   clause.
+
+### 101. No-session-id rebuild and handoff fixes (0.9.84)
+
+Landed:
+- `establish-state.md`: after a compaction a no-id run rebuilds its notes lines also from the
+  brief files' `Run:` field and the compaction summary (its `Owner standing:` and Rulings lines
+  verbatim), states the rebuilt lines once, and with no run id found anywhere runs the gate again
+  and takes a new run id, said in one line. An id still empty or still in `${...}` form after
+  invoking the manager skill again → no id.
+- session-handoff: the "Manager run" section is written for any run not yet ended (no final
+  report that left no decision batch open, not ended by the owner), without the marker-file
+  test; with no id or no notes file the notes lines come from the conversation, marked `ONLY
+  HERE`. The marker is still removed only with an id (ceiling now 5387). Manager SKILL.md
+  unchanged.
+- Dropped from the same audit: SKILL.md compaction line pointing at the no-id rebuild (reachable
+  through `establish-state.md`; SKILL.md must not grow); `<repo>` space rule in `run-record.md`
+  (record file named the same for every run, harmless).
+- Tests: `Release0984Test`; `Release0966Test`, `Release0981Test` and `Release0983Test` follow
+  the new text.

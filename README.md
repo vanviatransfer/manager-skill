@@ -393,6 +393,9 @@ id is missing.
 Since 0.9.83 a run with no session id rebuilds its notes after a compaction from the plan, PR
 bodies and ledger comments, and `/session-handoff` still writes its manager-run section.
 
+Since 0.9.84 that rebuild also reads the brief files and the compaction summary, and takes a new
+run id when none is found; `/session-handoff` writes the section of any run not yet ended.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
