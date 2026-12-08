@@ -49,8 +49,8 @@ report says the session id was missing; the gate's message (no gate asked → th
 the owner or before the first dispatch, whichever comes first) also says so once, in one line, a
 statement and not a question: no run marker, notes file, compaction or context hooks this run.
 After a compaction such a run rebuilds its notes lines from the plan (its `Model strategy:` run
-line), the PR bodies and the ledger comments, and asks the owner again only for answers none of
-them holds. Otherwise it prints
+line as `model-strategy.md` takes it), the PR bodies and the ledger comments, and asks the owner
+again only for answers none of them holds. Otherwise it prints
 `start context | first <n> | latest <n> | growth <n> | over|under 40000`: the input tokens of
 this session's first request (its own floor: system prompt, tools, skills), of its latest, and
 the growth between them; the threshold is the script's `GROWTH` constant, 40,000 tokens. `over` →
@@ -178,8 +178,10 @@ state each line once, when set or changed. The hooks read both. A session the ow
 lines into its notes at once. `${CLAUDE_SESSION_ID}` in these paths is the literal id: the one
 SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file name in the
 `~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available → invoke
-the manager skill again once for the substituted id; this is the same run (no context check, no
-new run id); still empty → the session has no id (context check). Never a shell variable.
+the manager skill again for the substituted id, once per compaction (a run already known to have
+no id skips it); this is the same run (no context check, no new run id); still empty → the
+session has no id: the no-id rules of **Run start: the context check** apply. Never a shell
+variable.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's

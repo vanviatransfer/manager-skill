@@ -4243,3 +4243,5 @@ Landed:
   `owner: not told` gloss (`establish-state.md` already defines told and not told); a notes file
   for no-id runs (it cannot be found again after a compaction without the session id).
 - Tests: `Release0983Test`; `Release0981Test` and `Release0982Test` follow the new text.
+- Review round 1: id-check pointer and scope, model-strategy reference, dispatch.md compaction
+  clause.

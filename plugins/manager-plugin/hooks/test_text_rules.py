@@ -1735,11 +1735,14 @@ class Release0981Test(unittest.TestCase):
         self.assertIn("`${CLAUDE_SESSION_ID}` in these paths is the literal id: the one SKILL.md "
                       "gave at load (**Run marker** paragraph); after a compaction, the file name "
                       "in the `~/.claude/manager-runs/active/<id>` path the compaction hook "
-                      "prints; neither available → invoke the manager skill again once for the "
-                      "substituted id; this is the same run (no context check, no new run id); "
-                      "still empty → the session has no id (context check). Never a shell "
-                      "variable.", marker)
-        self.assertNotIn("invoke the manager skill again for the substituted id", marker)
+                      "prints; neither available → invoke the manager skill again for the "
+                      "substituted id, once per compaction (a run already known to have no id "
+                      "skips it); this is the same run (no context check, no new run id); still "
+                      "empty → the session has no id: the no-id rules of **Run start: the "
+                      "context check** apply. Never a shell variable.", marker)
+        self.assertNotIn("the session has no id (context check)", marker)
+        self.assertNotIn("invoke the manager skill again once for", marker)
+        self.assertNotIn("invoke the manager skill again for the substituted id. Never", marker)
         self.assertNotIn("re-read with Read), the id is the file name", marker)
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                "manager-run-compact.sh"), encoding="utf-8") as fh:
@@ -1811,15 +1814,25 @@ class Release0983Test(unittest.TestCase):
 
     def test_no_id_run_rebuilds_its_notes_after_a_compaction(self):
         self.assertIn("compaction or context hooks this run. After a compaction such a run "
-                      "rebuilds its notes lines from the plan (its `Model strategy:` run line), "
-                      "the PR bodies and the ledger comments, and asks the owner again only for "
-                      "answers none of them holds.", self.state)
+                      "rebuilds its notes lines from the plan (its `Model strategy:` run line as "
+                      "`model-strategy.md` takes it), the PR bodies and the ledger comments, and "
+                      "asks the owner again only for answers none of them holds.", self.state)
+        self.assertNotIn("(its `Model strategy:` run line),", self.state)
 
     def test_invoking_again_is_once_and_the_same_run(self):
         marker = self.state.split("## Run marker")[1]
-        self.assertIn("invoke the manager skill again once for the substituted id; this is the "
-                      "same run (no context check, no new run id); still empty → the session has "
-                      "no id (context check).", marker)
+        self.assertIn("invoke the manager skill again for the substituted id, once per "
+                      "compaction (a run already known to have no id skips it); this is the same "
+                      "run (no context check, no new run id); still empty → the session has no "
+                      "id: the no-id rules of **Run start: the context check** apply.", marker)
+        self.assertNotIn("no id (context check).", marker)
+
+    def test_no_id_dispatch_fields_after_a_compaction(self):
+        dispatch = manager_texts()["dispatch.md"]
+        self.assertIn("After a compaction, dispatch fields come only from the notes (no session "
+                      "id: the notes lines rebuilt per `establish-state.md`) and the brief files, "
+                      "never from the transcript.", dispatch)
+        self.assertNotIn("come only from the notes and the brief files", dispatch)
 
     def test_handoff_writes_a_no_id_run_from_the_conversation(self):
         self.assertIn("with no id as last stated in this conversation, each marked `ONLY HERE`;",
