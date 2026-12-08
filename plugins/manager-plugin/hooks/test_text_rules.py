@@ -1782,9 +1782,10 @@ class Release0982Test(unittest.TestCase):
         self.assertNotIn("no list is written, none is missing", self.dispatch)
 
     def test_gate_says_the_id_is_missing(self):
-        self.assertIn("the gate's message also says so once, in one line, a statement and not a "
-                      "question: no run marker, notes file, compaction or context hooks this "
-                      "run.", self.state)
+        self.assertIn("the gate's message (no gate asked → the first message to the owner or "
+                      "before the first dispatch, whichever comes first) also says so once, in "
+                      "one line, a statement and not a question: no run marker, notes file, "
+                      "compaction or context hooks this run.", self.state)
 
 
 if __name__ == "__main__":

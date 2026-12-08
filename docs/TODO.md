@@ -4220,3 +4220,6 @@ Landed:
   record is per run with its version in the header, and a `printf` row is told apart by its
   missing `usage` lines.
 - Tests: `Release0982Test`; `Release0981Test.test_empty_id_guard` follows the new text.
+- Watch: with no session id, a compaction between an ignored-data before and after measurement
+  may lose the run id the list names need; the run id is still in the PR bodies and ledger
+  comments, and a missing list stops the run (fails safe). Change only on evidence.

@@ -45,7 +45,8 @@ form → the session has no id: skip the check and write no marker or notes file
 lines once instead (**Run marker**, "Can't be written"), among them `Start context: none (no
 session id); owner: not told`. With no id the ignored-data lists take the run id (`dispatch.md`),
 the run skips the `usage` lines (`record_row.py` without `--session`, no `usage.py`), and the final
-report says the session id was missing; the gate's message also says so once, in one line, a
+report says the session id was missing; the gate's message (no gate asked → the first message to
+the owner or before the first dispatch, whichever comes first) also says so once, in one line, a
 statement and not a question: no run marker, notes file, compaction or context hooks this run.
 Otherwise it prints
 `start context | first <n> | latest <n> | growth <n> | over|under 40000`: the input tokens of
