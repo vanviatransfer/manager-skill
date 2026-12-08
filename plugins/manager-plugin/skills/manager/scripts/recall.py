@@ -182,9 +182,11 @@ def echo_line(msg, echoes):
 
 
 def holds_echo_id(text, echoes):
-    """True if the raw line names an earlier recall call's tool_use id, as a JSON string or an
-    escaped one inside another string (a nested copy of the call or its result)."""
-    return any(isinstance(i, str) and i and ('"%s"' % i in text or '\\"%s\\"' % i in text)
+    """True if the raw line names an earlier recall call's tool_use id as a whole word, however
+    often escaped (a nested copy of the call or its result); a longer id that starts the same
+    is no match."""
+    return any(isinstance(i, str) and i and
+               re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(i), text)
                for i in echoes)
 
 

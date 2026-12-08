@@ -2016,16 +2016,18 @@ class Release0987Test(unittest.TestCase):
         self.assertIn("\nname: second-opinion\n", front)
         self.assertNotIn("disable-model-invocation", front, "model-invoked")
         description = re.search(r"^description: (.*)$", front, re.M).group(1)
-        self.assertLessEqual(len(description.split()), 65)
+        self.assertLessEqual(len(description.split()), 56)
         for words in ("Use when about to ask the user a costly or hard-to-reverse decision, "
-                      "asked for the best way, on a hard task, or when research feeds such a "
-                      "decision;",
+                      "one they asked the best way for, or one a research report feeds;",
                       "blind second opinion once, in one line a yes accepts.",
-                      "Never for lookups, reversible, cosmetic or already made decisions, a "
-                      "repeat consult, every question round, or inside a manager phase."):
+                      "Never for lookups, reversible, cosmetic or settled decisions, a repeat "
+                      "consult, every question round, or inside a manager phase."):
             self.assertIn(words, description)
-        for words in ("Offer it in one line a yes accepts, at most once per decision",
-                      "the user asks for the best way or the task is judged hard",
+        self.assertNotIn("hard task", description, "a hard task alone is no trigger")
+        for words in ("Offer it in one line a yes accepts, at most once per decision, and only "
+                      "when the session is about to ask the user a decision: one that is costly "
+                      "or hard to reverse, one the user asked the best way for, or one a "
+                      "research report feeds. A hard task alone is no trigger.",
                       "Never for lookups, reversible or cosmetic choices, a decision already "
                       "made, a second consult on the same question, every question round, or "
                       "inside a manager phase"):
@@ -2040,7 +2042,7 @@ class Release0987Test(unittest.TestCase):
                       "State the question neutrally; pass the inputs by path; never the "
                       "session's view or a paraphrase of it.",
                       "**One reconcile.** After the answer, send the sealed view to the same "
-                      "agent: compare, and change the verdict only with evidence.",
+                      "agent (SendMessage): compare, and change the verdict only with evidence.",
                       "If a resume is unavailable or cold, give a fresh agent of the same type "
                       "the consult's output and the sealed view, under the same rule.",
                       "both positions side by side: the options, the recommendation and one line "
@@ -2077,7 +2079,9 @@ class Release0987Test(unittest.TestCase):
                       "hard-to-reverse item; it runs only on the owner's yes, is not a round's "
                       "advisor (SKILL.md's one-implementer-one-reviewer rule is unchanged), and "
                       "its result rewrites that item's Recommendation / Strongest-case lines "
-                      "before the item is asked again.", batch)
+                      "before the item is asked again, still as a hard-to-reverse item (no "
+                      "bracketed recommendation), with the consult's answer path so the owner "
+                      "can read it.", batch)
         self.assertLess(batch.index("## Asking the batch"), batch.index("The batch may offer"))
         self.assertLess(batch.index("The batch may offer"), batch.index("## Owner questions"))
         manager = manager_texts()["SKILL.md"]

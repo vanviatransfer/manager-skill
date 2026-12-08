@@ -1,6 +1,6 @@
 ---
 name: second-opinion
-description: Use when about to ask the user a costly or hard-to-reverse decision, asked for the best way, on a hard task, or when research feeds such a decision; offer a fresh agent's blind second opinion once, in one line a yes accepts. Never for lookups, reversible, cosmetic or already made decisions, a repeat consult, every question round, or inside a manager phase.
+description: Use when about to ask the user a costly or hard-to-reverse decision, one they asked the best way for, or one a research report feeds; offer a blind second opinion once, in one line a yes accepts. Never for lookups, reversible, cosmetic or settled decisions, a repeat consult, every question round, or inside a manager phase.
 ---
 
 # Second opinion
@@ -10,9 +10,9 @@ seeing the session's view, then weighs that view once. The user still decides.
 
 ## When
 
-- Offer it in one line a yes accepts, at most once per decision, when the session is about to ask
-  the user a costly or hard-to-reverse decision, when the user asks for the best way or the task
-  is judged hard, or when a research report feeds such a decision.
+- Offer it in one line a yes accepts, at most once per decision, and only when the session is
+  about to ask the user a decision: one that is costly or hard to reverse, one the user asked the
+  best way for, or one a research report feeds. A hard task alone is no trigger.
 - Never for lookups, reversible or cosmetic choices, a decision already made, a second consult on
   the same question, every question round, or inside a manager phase (a manager run offers it
   only in its owner batch, under the manager skill's **Asking the batch**).
@@ -28,9 +28,9 @@ seeing the session's view, then weighs that view once. The user still decides.
    `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` when the load-bearing claims
    are web sources. State the question neutrally; pass the inputs by path; never the session's
    view or a paraphrase of it.
-4. **One reconcile.** After the answer, send the sealed view to the same agent: compare, and
-   change the verdict only with evidence. If a resume is unavailable or cold, give a fresh agent
-   of the same type the consult's output and the sealed view, under the same rule.
+4. **One reconcile.** After the answer, send the sealed view to the same agent (SendMessage):
+   compare, and change the verdict only with evidence. If a resume is unavailable or cold, give a
+   fresh agent of the same type the consult's output and the sealed view, under the same rule.
 5. **To the user.** One recommendation. Disagreement left after the reconcile goes to the user,
    both positions side by side: the options, the recommendation and one line
    `Strongest case for <the other option>`. No consensus loop and no tie-break consult: the user

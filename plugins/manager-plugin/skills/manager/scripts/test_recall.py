@@ -270,14 +270,18 @@ class RecallTest(unittest.TestCase):
                                          {"role": "user", "content": [result]}]}}
         flat = {"type": "api-request-blob", "uuid": "b2",
                 "body": json.dumps({"messages": [{"role": "user", "content": [result]}]})}
+        twice = {"type": "api-request-blob", "uuid": "b3",
+                 "body": json.dumps(json.dumps({"messages": [{"role": "user",
+                                                              "content": [result]}]}))}
+        self.assertIn('\\\\\\"toolu_r1\\\\\\"', json.dumps(twice), "serialized twice")
         path = self.write(
             user("nothing here", 1),
             {"type": "attachment", "uuid": "at1", "attachment": {"content": "the lost-term"}},
-            assistant([call], 2), user([result], 3), blob, flat,
+            assistant([call], 2), user([result], 3), blob, flat, twice,
             {"type": "other", "uuid": "o1", "note": "lost-term", "id": "toolu_r12"})
         rows = self.recall(path, "lost-term")[1]
-        self.assertEqual(rows[-1], "recall | matches 2 | shown 2 | lines 7 | mode raw", rows)
-        self.assertTrue(rows[0].startswith("L7 raw/other "), rows[0])
+        self.assertEqual(rows[-1], "recall | matches 2 | shown 2 | lines 8 | mode raw", rows)
+        self.assertTrue(rows[0].startswith("L8 raw/other "), rows[0])
         self.assertTrue(rows[1].startswith("L2 raw/attachment "), rows[1])
 
     def test_compaction_label(self):

@@ -4352,8 +4352,8 @@ Landed:
 
 Landed:
 - New model-invoked skill `second-opinion`: offered in one line a yes accepts, at most once per
-  decision, before a costly or hard-to-reverse decision, when the user asks for the best way or
-  the task is judged hard, or when a research report feeds such a decision; never for lookups,
+  decision, and only before asking the user a decision that is costly or hard to reverse, that
+  the user asked the best way for, or that a research report feeds; never for lookups,
   reversible or cosmetic choices, a decision already made, a second consult on the same
   question, every question round or inside a manager phase. Inputs saved as produced, the
   session's view sealed in a scratch note before dispatch, a fresh `manager-plugin:reviewer`
