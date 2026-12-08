@@ -1709,6 +1709,21 @@ class Release0981Test(unittest.TestCase):
         self.assertIn("No output, or an error → say nothing and continue (it fails open); the "
                       "notes line is `Start context: none (<reason>); owner: not told`.",
                       self.start)
+        self.assertIn("With no id the run also skips the ignored-data measurement (`dispatch.md`) "
+                      "and the `usage` lines (`record_row.py` without `--session`, no "
+                      "`usage.py`), and the final report says the session id was missing.",
+                      self.start)
+        self.assertNotIn("under an empty name (can't be written", self.start)
+
+    def test_id_after_a_compaction_is_the_hook_path_name(self):
+        marker = self.state.split("## Run marker")[1]
+        self.assertIn("After a compaction, or whenever SKILL.md's sentence shows the variable "
+                      "unsubstituted (e.g. re-read with Read), the id is the file name in the "
+                      "`~/.claude/manager-runs/active/<id>` path the compaction hook prints, the "
+                      "literal id.", marker)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "manager-run-compact.sh"), encoding="utf-8") as fh:
+            self.assertIn("~/.claude/manager-runs/active/$id", fh.read())
 
     def test_marker_paths_and_other_references_use_the_literal_id(self):
         marker = self.state.split("## Run marker")[1]

@@ -43,7 +43,9 @@ dispatch; never after a compaction or on resume of the same run. One Bash call:
 gives it (**Run marker** paragraph), written in literally. That id empty or still in `${...}`
 form → the session has no id: skip the check, write the notes line as
 `Start context: none (no session id); owner: not told`, and write no marker, notes file or
-`-ignored` tsv under an empty name (can't be written → go on without it). Otherwise it prints
+`-ignored` tsv under an empty name. With no id the run also skips the ignored-data measurement
+(`dispatch.md`) and the `usage` lines (`record_row.py` without `--session`, no `usage.py`), and
+the final report says the session id was missing. Otherwise it prints
 `start context | first <n> | latest <n> | growth <n> | over|under 40000`: the input tokens of
 this session's first request (its own floor: system prompt, tools, skills), of its latest, and
 the growth between them; the threshold is the script's `GROWTH` constant, 40,000 tokens. `over` →
@@ -169,7 +171,9 @@ compaction keeps it); edit only the line that changed, never print the block. Ca
 state each line once, when set or changed. The hooks read both. A session the owner started with a
 `/session-handoff` file writes that file's `Owner standing:`, model-strategy and `Merge approval`
 lines into its notes at once. `${CLAUDE_SESSION_ID}` in these paths is the literal id SKILL.md
-gives (**Run marker** paragraph), never a shell variable.
+gives (**Run marker** paragraph), never a shell variable. After a compaction, or whenever SKILL.md's
+sentence shows the variable unsubstituted (e.g. re-read with Read), the id is the file name in the
+`~/.claude/manager-runs/active/<id>` path the compaction hook prints, the literal id.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's

@@ -67,13 +67,14 @@
 - Next retro: look for a run whose start check printed `over` and confirm the note's place and
   wording and the `Start context:` line. A paid eval case for it needs the owner's approval.
 - 2026-12-08 retro: the note was not exercised (1 run's check never ran because its session id
-  was empty; that run's growth was under the threshold); still unmeasured.
+  was empty; that run's growth, recomputed afterwards from its transcript, was under the
+  threshold); still unmeasured.
 
 ### Skill-directory variable in SKILL.md, `--resume` session id (0.9.81) — on evidence only
 
-- SKILL.md's "`${CLAUDE_SKILL_DIR}` are this skill's" sentence loads with the variable already
-  substituted, so the wording issue 0.9.81 fixed for the session id may apply to it too. No
-  failure observed; reword only on evidence.
+- Unverified: SKILL.md's "`${CLAUDE_SKILL_DIR}` are this skill's" sentence may load with the
+  variable already substituted, in which case the wording issue 0.9.81 fixed for the session id
+  applies to it too. No failure observed; reword only on evidence.
 - Unverified: that a session resumed with `--resume` keeps the same session id (and so the same
   marker and notes file).
 
@@ -4192,4 +4193,7 @@ Landed:
   no check, `Start context: none (no session id); owner: not told`, no files under an empty
   name; no output or an error → `Start context: none (<reason>); owner: not told`.
 - `dispatch.md`, `run-record.md`: the session id in paths and `<session id>` is the literal id.
+- Review round 1: with no id the ignored-data measurement and the `usage` lines are skipped and
+  the final report says so; after a compaction, or with the variable unsubstituted, the id is the
+  file name in the `active/<id>` path the compaction hook prints.
 - Tests: `Release0981Test`.
