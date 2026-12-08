@@ -1714,6 +1714,9 @@ class Release0981Test(unittest.TestCase):
                       "`usage.py`), and the final report says the session id was missing.",
                       self.start)
         self.assertNotIn("under an empty name (can't be written", self.start)
+        guard = self.dispatch.split("**Ignored-data guard.**")[1].split("failed measurement: stop")[0]
+        self.assertIn("No session id (`establish-state.md`) → skip the guard: no list is written, "
+                      "none is missing, and that is no failed measurement.", guard)
 
     def test_id_after_a_compaction_is_the_hook_path_name(self):
         marker = self.state.split("## Run marker")[1]
