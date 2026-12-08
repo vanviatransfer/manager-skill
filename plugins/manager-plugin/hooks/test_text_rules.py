@@ -2037,8 +2037,9 @@ class Release0987Test(unittest.TestCase):
         sealed = self.skill.index("**Sealed view.** Before dispatch, write the session's own view")
         self.assertLess(sealed, self.skill.index("**Consult.**"), "sealed before dispatch")
         for words in ("It never goes into the consult brief.",
-                      "dispatch a fresh `manager-plugin:reviewer`, or a fresh "
-                      "`manager-plugin:researcher` when the load-bearing claims are web sources",
+                      "pass it as the dispatch prompt (a manual consult, not a review brief) to "
+                      "a fresh `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` "
+                      "when the load-bearing claims are web sources",
                       "State the question neutrally; pass the inputs by path; never the "
                       "session's view or a paraphrase of it.",
                       "**One reconcile.** After the answer, send the sealed view to the same "
@@ -2080,8 +2081,8 @@ class Release0987Test(unittest.TestCase):
                       "advisor (SKILL.md's one-implementer-one-reviewer rule is unchanged), and "
                       "its result rewrites that item's Recommendation / Strongest-case lines "
                       "before the item is asked again, still as a hard-to-reverse item (no "
-                      "bracketed recommendation), with the consult's answer path so the owner "
-                      "can read it.", batch)
+                      "bracketed recommendation): the owner's own view first, then the "
+                      "consult's answer path, shown only after that answer.", batch)
         self.assertLess(batch.index("## Asking the batch"), batch.index("The batch may offer"))
         self.assertLess(batch.index("The batch may offer"), batch.index("## Owner questions"))
         manager = manager_texts()["SKILL.md"]
@@ -2105,6 +2106,8 @@ class Release0987Test(unittest.TestCase):
         self.assertEqual(self.version, "0.9.87")
         self.assertIn("A Claude Code plugin with eight skills:", self.readme)
         self.assertIn("- **`second-opinion`** —", self.readme)
+        self.assertIn("a settled decision, a repeat consult, every question round or inside a "
+                      "manager phase)", self.readme)
         self.assertIn("Since 0.9.87 the `second-opinion` skill", self.readme)
         self.assertLess(self.readme.index("Since 0.9.86 "), self.readme.index("Since 0.9.87 "))
         self.assertIn("### 104. Opt-in second opinion and recall fixes (0.9.87)", self.todo)
