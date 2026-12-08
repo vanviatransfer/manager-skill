@@ -36,11 +36,12 @@ wait for (role, PR, head SHA).
 
 ## 2. Handoff file
 
-Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>.md` (`mkdir -p`), outside every repository;
-never commit it. Each item names its durable source (file, plan section, PR number, commit SHA);
-anything that exists only in this conversation is marked `ONLY HERE`. Point to what a file or PR
-already says instead of copying it. No secrets, tokens or passwords. Write it in English,
-quoting the owner's words unchanged. Sections:
+Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>-${CLAUDE_SESSION_ID}.md` (stamp from
+`date`, `mkdir -p`; never overwrite a file: name taken → add `-2`, `-3`), outside every
+repository; never commit it. Each item names its durable source (file, plan section, PR number,
+commit SHA); anything that exists only in this conversation is marked `ONLY HERE`. Point to what
+a file or PR already says instead of copying it. No secrets, tokens or passwords. Write it in
+English, quoting the owner's words unchanged. Sections:
 
 - Goal of the work and what is done.
 - Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight.

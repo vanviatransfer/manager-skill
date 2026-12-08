@@ -138,9 +138,10 @@ A Claude Code plugin with seven skills:
   long-context break (owner-invoked only, never from a phrase). It updates the plugins from listed
   marketplaces and compares the loaded and updated versions (an older loaded copy: quit the app,
   reopen, type `devam`), stops at a safe point (starts and merges nothing, waits for running
-  subagents), then writes `~/.claude/handoffs/handoff-<stamp>.md` outside every repository (each
-  item with its durable source; what only the conversation holds marked `ONLY HERE`; a manager run's
-  notes lines carried over, its marker removed), gives it as an attachment and ends with the
+  subagents), then writes `~/.claude/handoffs/handoff-<stamp>-<session id>.md` outside every
+  repository (each item with its durable source; what only the conversation holds marked
+  `ONLY HERE`; a manager run's notes lines carried over, its marker removed), gives it as an
+  attachment and ends with the
   new-session prompt in a fence: in a local session the prompt names the file's path and you need
   not attach it; in a cloud session it refers to the attached file and you attach it to the new
   session's first message (without a file-sending tool, the reply also holds its contents to save
@@ -378,6 +379,9 @@ in the same turn.
 
 Since 0.9.79 a run with no gate gives that note in its first message to the owner or before its
 first dispatch, whichever comes first.
+
+Since 0.9.80 handoff files get the session id and the clock time in their name and are never
+overwritten.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
