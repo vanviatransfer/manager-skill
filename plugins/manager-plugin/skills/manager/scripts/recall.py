@@ -10,9 +10,12 @@ line by line, read-only. Prints the newest matches first, one line each:
 
 with 150 characters either side of the match, whitespace and control characters collapsed; at
 most 8 matches (--max up to 20) and 4,000 characters in all. The last line gives the counts and
-the mode: `recall | matches <n> | shown <k> | records <r> | mode fields`. `matches` counts
+the mode: `recall | matches <n> | shown <k> | records <r> | mode fields` (`records`: the user and
+assistant records read), or `... | lines <r> | mode raw` (every line read). `matches` counts
 snippets: occurrences within one snippet's reach (the next is searched 150 characters past the
-last; in raw mode, one per line) count once.
+last; in raw mode, one per line) count once. With no match, the last line adds a hint: try
+another exact phrase or ask the user; never grep, Read or open the transcript (raw mode already
+read every line).
 
 Fields mode reads only `user` and `assistant` records, and in them only message.content: text
 blocks, tool_use input and tool_result content. It skips every other record type
@@ -23,10 +26,11 @@ results, matched by tool_use id.
 
 Only when fields mode finds nothing, raw mode scans each line's text as stored, every record
 type included, skipping only the lines of those earlier calls and of their tool_results (by
-tool_use id); repeats of one record (same uuid or message id) or one snippet count once,
-and each hit is tagged with its record type. The transcript format is undocumented, and in the
-raw text a quote, a backslash or a newline is escaped, so a term holding one may miss there: for
-such a term the last line says so.
+tool_use id, and any line whose text holds one of those ids, such as a nested copy); repeats
+of one record (same uuid or message id) or one snippet count once, and each hit is tagged with
+its record type. The transcript format is undocumented, and in the raw text a quote, a backslash
+or a newline is escaped, so a term holding one may miss there: for such a term the last line says
+so.
 
 Exit 0 (also with no match or no transcript); 2 for bad arguments. Standard library only.
 """
@@ -44,15 +48,19 @@ DEFAULT_MAX = 8
 MOST = 20
 SHELLS = ("Bash", "PowerShell")
 # A shell command that runs recall.py: a Python launcher (python, python3, py, with options such as
-# -3 or -I) followed by a path whose last part is recall.py, or recall.py run as a command itself;
+# -3 or -I, and -X / -W with one separate value) followed by a path whose last part is
+# recall.py, or recall.py run as a command itself;
 # `git diff ... recall.py`, `cat recall.py` or `-p test_recall.py` don't count.
 RUNS = re.compile(
     r"""(?:^|[\s;&|(`])["']?(?:[^\s"';&|]*[/\\])?(?:python[\d.]*|py)(?:\.exe)?["']?"""
-    r"""(?:\s+-[\w.-]+)*\s+(?:"(?:[^"]*[/\\])?recall\.py"|'(?:[^']*[/\\])?recall\.py'"""
+    r"""(?:\s+-[XW]\s+[^\s"';&|-][^\s"';&|]*|\s+-[\w.-]+)*"""
+    r"""\s+(?:"(?:[^"]*[/\\])?recall\.py"|'(?:[^']*[/\\])?recall\.py'"""
     r"""|(?:[^\s"';&|]*[/\\])?recall\.py(?=$|[\s;&|)]))"""
     r"""|(?:^|[;&|(\n])\s*["']?(?:[^\s"';&|]*[/\\])?recall\.py["']?(?=$|\s)""",
     re.IGNORECASE)
 SKIP_BLOCKS = ("thinking", "redacted_thinking", "image", "document", "tool_reference")
+NO_MATCH = (" (no match: try another exact phrase from the detail or ask the user; never grep, "
+            "Read or open the transcript: raw mode already read every line)")
 SPACE = re.compile(r"[\s\x00-\x1f\x7f]+")
 
 
@@ -173,9 +181,17 @@ def echo_line(msg, echoes):
         for b in content)
 
 
+def holds_echo_id(text, echoes):
+    """True if the raw line names an earlier recall call's tool_use id, as a JSON string or an
+    escaped one inside another string (a nested copy of the call or its result)."""
+    return any(isinstance(i, str) and i and ('"%s"' % i in text or '\\"%s\\"' % i in text)
+               for i in echoes)
+
+
 def search_raw(path, pattern, keep, echoes=()):
     """Raw fallback: (total matches, the last `keep` hits, lines read). Skips the lines of
-    earlier recall calls and of their tool_results (ids in `echoes`)."""
+    earlier recall calls and of their tool_results, and any line naming one of their tool_use
+    ids (`echoes`), whatever its shape."""
     hits = collections.deque(maxlen=keep)
     total = records = 0
     seen = set()
@@ -190,7 +206,7 @@ def search_raw(path, pattern, keep, echoes=()):
             rec = None
         rec = rec if isinstance(rec, dict) else {}
         msg = rec.get("message") if isinstance(rec.get("message"), dict) else {}
-        if echo_line(msg, echoes):
+        if echo_line(msg, echoes) or holds_echo_id(text, echoes):
             continue
         snip = snippet(text, m.start(), m.end())
         keys = [("u", rec.get("uuid")), ("m", msg.get("id")), ("s", snip)]
@@ -254,11 +270,13 @@ def main(argv=None):
         emit(["recall | no transcript"])
         return 0
     rows = render(hits, boundary)
-    tail = "recall | matches %d | shown %d | records %d | mode %s" % (
-        total, len(rows), records, mode)
+    tail = "recall | matches %d | shown %d | %s %d | mode %s" % (
+        total, len(rows), "lines" if mode == "raw" else "records", records, mode)
     if mode == "raw" and any(c in args.text for c in '"\\\n'):
         tail += (" (raw JSON text: a term with a quote, a backslash or a newline may miss; "
                  "fields mode found none)")
+    if not total:
+        tail += NO_MATCH
     emit(rows + [tail])
     return 0
 

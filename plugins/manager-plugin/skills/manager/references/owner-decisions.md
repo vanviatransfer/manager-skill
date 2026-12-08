@@ -87,6 +87,10 @@ again in the next batch. A bare yes (`evet`) accepts every recommendation. A har
 shows only its question, no bracketed recommendation; a bare `evet` does not answer it. The batch
 opens with the four-line header of `references/final-report.md` (awaiting you, goal, how, went
 wrong). Inside the final report, the report's own header serves; no second one.
+The batch may offer a consult (the `second-opinion` skill) on a named hard-to-reverse item; it
+runs only on the owner's yes, is not a round's advisor (SKILL.md's one-implementer-one-reviewer
+rule is unchanged), and its result rewrites that item's Recommendation / Strongest-case lines
+before the item is asked again.
 
 ```
 Devam etmek için <k> karar gerekiyor. Önerim köşeli parantezde.

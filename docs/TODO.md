@@ -4347,3 +4347,36 @@ Landed:
   the `records` count reduce that; watch for zero-match misses of details that are there.
 - Tests: `test_recall.py`, the recall-line tests in `test_scan_guard.py`, the PreCompact
   sentences in `test_manager_compaction.py`, `Release0986Test`.
+
+### 104. Opt-in second opinion and recall fixes (0.9.87)
+
+Landed:
+- New model-invoked skill `second-opinion`: offered in one line a yes accepts, at most once per
+  decision, before a costly or hard-to-reverse decision, when the user asks for the best way or
+  the task is judged hard, or when a research report feeds such a decision; never for lookups,
+  reversible or cosmetic choices, a decision already made, a second consult on the same
+  question, every question round or inside a manager phase. Inputs saved as produced, the
+  session's view sealed in a scratch note before dispatch, a fresh `manager-plugin:reviewer`
+  (`manager-plugin:researcher` for web-sourced claims) with `references/consult-template.md`
+  (no slot for the view, read-only, an `Answer` path outside the repository, a final
+  `Strongest objection:` line), then one reconcile with the sealed view (change only with
+  evidence; a fresh agent if the resume is unavailable or cold). Disagreement left goes to the
+  user, two-sided. The only always-loaded addition is its skill-listing entry.
+- living-plan: one line after the prior-art offer; the session may offer the skill before a
+  step-1 round that holds a hard-to-reverse choice.
+- owner-decisions.md, **Asking the batch**: the batch may offer a consult on a named
+  hard-to-reverse item, run only on the owner's yes; not a round's advisor; its result rewrites
+  that item's Recommendation / Strongest-case lines. Manager SKILL.md unchanged.
+- recall.py: a raw line that names an earlier recall call's tool_use id (any shape, such as a
+  nested copy of the request's messages) is skipped; `-X` / `-W` with a separate value are
+  launcher options; the raw-mode last line counts `lines`; on no match it says to try another
+  exact phrase or ask the user, never grep or read the transcript. The post-compaction recall
+  line says the same, also when recall finds nothing.
+- Not taken: a new consult agent; consult sentences in the reviewer's or researcher's
+  descriptions; a hook trigger; a consensus loop; a tie-break consult for users; consults inside
+  manager phases.
+- Watch: over-offering. The skill description is the only throttle; if sessions offer a consult
+  on ordinary questions, narrow the triggers.
+- Tests: `Release0987Test`, the rare-path pointer test now covering `second-opinion`,
+  `test_recall.py` (nested copy, `-X` / `-W`, `lines`, no-match hint), the recall-line tests in
+  `test_scan_guard.py`.

@@ -545,7 +545,7 @@ class SizeCeilingTest(unittest.TestCase):
     def test_rare_path_pointers_resolve(self):
         """A rare-path block moved out of a SKILL.md leaves a pointer: every `references/<file>`
         the skill names exists, and every file in its `references/` is named there."""
-        for skill in ("code-map", "self-training-skills"):
+        for skill in ("code-map", "self-training-skills", "second-opinion"):
             folder = os.path.join(SKILLS, skill)
             text = " ".join(read(os.path.join(folder, "SKILL.md")).split())
             named = set(re.findall(r"`references/([a-z0-9-]+\.md)`", text))
