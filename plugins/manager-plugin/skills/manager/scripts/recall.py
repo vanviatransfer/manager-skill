@@ -21,7 +21,8 @@ and meta records, and thinking blocks; and its own earlier calls (a tool_use who
 recall.py) with their results, matched by tool_use id.
 
 Only when fields mode finds nothing, raw mode scans each line's text as stored, skipping lines
-that name recall.py; repeats of one record (same uuid or message id) or one snippet count once,
+that name recall.py and tool_result lines of those earlier calls (the tool_use ids fields mode
+found); repeats of one record (same uuid or message id) or one snippet count once,
 and each hit is tagged with its record type. The transcript format is undocumented, and in the
 raw text a quote, a backslash or a newline is escaped, so a term holding one may miss there: the
 last line says so.
@@ -116,7 +117,8 @@ def stamp(rec):
 
 
 def search_fields(path, pattern, keep):
-    """(total matches, the last `keep` hits, records read, compaction boundary line)."""
+    """(total matches, the last `keep` hits, records read, compaction boundary line, the
+    tool_use ids of earlier recall calls)."""
     hits = collections.deque(maxlen=keep)
     total = records = 0
     boundary = None
@@ -142,11 +144,20 @@ def search_fields(path, pattern, keep):
             for start, end in finds(pattern, body):
                 total += 1
                 hits.append((n, "%s/%s" % (kind, block), stamp(rec), snippet(body, start, end)))
-    return total, hits, records, boundary
+    return total, hits, records, boundary, echoes
 
 
-def search_raw(path, pattern, keep):
-    """Raw fallback: (total matches, the last `keep` hits, lines read)."""
+def echo_result(msg, echoes):
+    """True if the message holds a tool_result of an earlier recall call."""
+    content = msg.get("content")
+    return isinstance(content, list) and any(
+        isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id") in echoes
+        for b in content)
+
+
+def search_raw(path, pattern, keep, echoes=()):
+    """Raw fallback: (total matches, the last `keep` hits, lines read). Skips lines naming
+    recall.py and the tool_result lines of the earlier calls in `echoes`."""
     hits = collections.deque(maxlen=keep)
     total = records = 0
     seen = set()
@@ -163,6 +174,8 @@ def search_raw(path, pattern, keep):
             rec = None
         rec = rec if isinstance(rec, dict) else {}
         msg = rec.get("message") if isinstance(rec.get("message"), dict) else {}
+        if echoes and echo_result(msg, echoes):
+            continue
         snip = snippet(text, m.start(), m.end())
         keys = [("u", rec.get("uuid")), ("m", msg.get("id")), ("s", snip)]
         keys = [k for k in keys if isinstance(k[1], str) and k[1]]
@@ -215,10 +228,11 @@ def main(argv=None):
         return 0
     pattern = re.compile(re.escape(args.text), re.IGNORECASE)
     try:
-        total, hits, records, boundary = search_fields(args.transcript, pattern, args.most)
+        total, hits, records, boundary, echoes = search_fields(args.transcript, pattern,
+                                                               args.most)
         mode = "fields"
         if not total:
-            total, hits, records = search_raw(args.transcript, pattern, args.most)
+            total, hits, records = search_raw(args.transcript, pattern, args.most, echoes)
             mode = "raw"
     except OSError:
         emit(["recall | no transcript"])

@@ -179,6 +179,21 @@ class RecallTest(unittest.TestCase):
         self.assertTrue(rows[1].startswith("L4 raw/other "), rows[1])
         self.assertTrue(rows[2].startswith("L2 raw/new-kind "), rows[2])
 
+    def test_raw_fallback_skips_an_earlier_calls_output(self):
+        call = {"type": "tool_use", "id": "r1", "name": "Bash",
+                "input": {"command": 'py -3 "x/recall.py" "t.jsonl" "lost-term"'}}
+        path = self.write(
+            user("nothing here", 1),
+            {"type": "attachment", "uuid": "at1", "attachment": {"content": "the lost-term"}},
+            assistant([call], 2),
+            user([{"type": "tool_result", "tool_use_id": "r1",
+                   "content": "L2 raw/attachment -: the lost-term\nrecall | matches 1 | "
+                              "shown 1 | records 2 | mode raw"}], 3))
+        rows = self.recall(path, "lost-term")[1]
+        self.assertTrue(rows[-1].startswith(
+            "recall | matches 1 | shown 1 | records 4 | mode raw"), rows)
+        self.assertTrue(rows[0].startswith("L2 raw/attachment "), rows[0])
+
     def test_compaction_label(self):
         path = self.write(user("early marker-term", 1),
                           {"type": "system", "subtype": "compact_boundary"},
