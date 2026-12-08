@@ -17,15 +17,16 @@ last; in raw mode, one per line) count once.
 Fields mode reads only `user` and `assistant` records, and in them only message.content: text
 blocks, tool_use input and tool_result content. It skips every other record type
 (api-request-blob, attachment, system, ...), the toolUseResult copy, sidechain, compact-summary
-and meta records, and thinking blocks; and its own earlier calls (a tool_use whose input names
-recall.py) with their results, matched by tool_use id.
+and meta records, and thinking blocks; and its own earlier calls (a Bash or PowerShell tool_use
+whose command runs recall.py; a Read, an Edit or a `git diff` of it is no call) with their
+results, matched by tool_use id.
 
-Only when fields mode finds nothing, raw mode scans each line's text as stored, skipping lines
-that name recall.py and tool_result lines of those earlier calls (the tool_use ids fields mode
-found); repeats of one record (same uuid or message id) or one snippet count once,
+Only when fields mode finds nothing, raw mode scans each line's text as stored, every record
+type included, skipping only the lines of those earlier calls and of their tool_results (by
+tool_use id); repeats of one record (same uuid or message id) or one snippet count once,
 and each hit is tagged with its record type. The transcript format is undocumented, and in the
-raw text a quote, a backslash or a newline is escaped, so a term holding one may miss there: the
-last line says so.
+raw text a quote, a backslash or a newline is escaped, so a term holding one may miss there: for
+such a term the last line says so.
 
 Exit 0 (also with no match or no transcript); 2 for bad arguments. Standard library only.
 """
@@ -41,7 +42,16 @@ SIDE = 150
 LIMIT = 4000
 DEFAULT_MAX = 8
 MOST = 20
-SELF = "recall.py"
+SHELLS = ("Bash", "PowerShell")
+# A shell command that runs recall.py: a Python launcher (python, python3, py, with options such as
+# -3 or -I) followed by a path whose last part is recall.py, or recall.py run as a command itself;
+# `git diff ... recall.py`, `cat recall.py` or `-p test_recall.py` don't count.
+RUNS = re.compile(
+    r"""(?:^|[\s;&|(`])["']?(?:[^\s"';&|]*[/\\])?(?:python[\d.]*|py)(?:\.exe)?["']?"""
+    r"""(?:\s+-[\w.-]+)*\s+(?:"(?:[^"]*[/\\])?recall\.py"|'(?:[^']*[/\\])?recall\.py'"""
+    r"""|(?:[^\s"';&|]*[/\\])?recall\.py(?=$|[\s;&|)]))"""
+    r"""|(?:^|[;&|(\n])\s*["']?(?:[^\s"';&|]*[/\\])?recall\.py["']?(?=$|\s)""",
+    re.IGNORECASE)
 SKIP_BLOCKS = ("thinking", "redacted_thinking", "image", "document", "tool_reference")
 SPACE = re.compile(r"[\s\x00-\x1f\x7f]+")
 
@@ -91,11 +101,10 @@ def fields(message, echoes):
         if kind == "text":
             out.append(("text", block.get("text") or ""))
         elif kind == "tool_use":
-            text = json.dumps(block.get("input"), ensure_ascii=False)
-            if SELF in text:
+            if is_echo(block):
                 echoes.add(block.get("id"))
                 continue
-            out.append(("tool_use", text))
+            out.append(("tool_use", json.dumps(block.get("input"), ensure_ascii=False)))
         elif kind == "tool_result":
             if block.get("tool_use_id") in echoes:
                 continue
@@ -103,6 +112,14 @@ def fields(message, echoes):
         elif kind not in SKIP_BLOCKS:
             out.append((str(kind), json.dumps(block, ensure_ascii=False)))
     return out
+
+
+def is_echo(block):
+    """True for a tool_use of a shell tool whose command runs recall.py (an earlier call)."""
+    if block.get("type") != "tool_use" or block.get("name") not in SHELLS:
+        return False
+    cmd = block.get("input", {}).get("command") if isinstance(block.get("input"), dict) else None
+    return isinstance(cmd, str) and bool(RUNS.search(cmd))
 
 
 def lines(path):
@@ -147,24 +164,23 @@ def search_fields(path, pattern, keep):
     return total, hits, records, boundary, echoes
 
 
-def echo_result(msg, echoes):
-    """True if the message holds a tool_result of an earlier recall call."""
+def echo_line(msg, echoes):
+    """True if the message holds an earlier recall call (a tool_use) or its tool_result."""
     content = msg.get("content")
     return isinstance(content, list) and any(
-        isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id") in echoes
+        isinstance(b, dict) and (is_echo(b) or (b.get("type") == "tool_result" and
+                                                b.get("tool_use_id") in echoes))
         for b in content)
 
 
 def search_raw(path, pattern, keep, echoes=()):
-    """Raw fallback: (total matches, the last `keep` hits, lines read). Skips lines naming
-    recall.py and the tool_result lines of the earlier calls in `echoes`."""
+    """Raw fallback: (total matches, the last `keep` hits, lines read). Skips the lines of
+    earlier recall calls and of their tool_results (ids in `echoes`)."""
     hits = collections.deque(maxlen=keep)
     total = records = 0
     seen = set()
     for n, text in lines(path):
         records += 1
-        if SELF in text:
-            continue
         m = pattern.search(text)
         if not m:
             continue
@@ -174,7 +190,7 @@ def search_raw(path, pattern, keep, echoes=()):
             rec = None
         rec = rec if isinstance(rec, dict) else {}
         msg = rec.get("message") if isinstance(rec.get("message"), dict) else {}
-        if echoes and echo_result(msg, echoes):
+        if echo_line(msg, echoes):
             continue
         snip = snippet(text, m.start(), m.end())
         keys = [("u", rec.get("uuid")), ("m", msg.get("id")), ("s", snip)]
@@ -240,7 +256,7 @@ def main(argv=None):
     rows = render(hits, boundary)
     tail = "recall | matches %d | shown %d | records %d | mode %s" % (
         total, len(rows), records, mode)
-    if mode == "raw":
+    if mode == "raw" and any(c in args.text for c in '"\\\n'):
         tail += (" (raw JSON text: a term with a quote, a backslash or a newline may miss; "
                  "fields mode found none)")
     emit(rows + [tail])

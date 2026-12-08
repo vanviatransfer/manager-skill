@@ -4325,11 +4325,12 @@ Landed:
   `mode fields` or `mode raw`. Fields mode reads only `user`/`assistant` message text, tool_use
   input and tool_result content, skipping api-request-blob, attachment, system, the
   toolUseResult copy, sidechain, compact-summary and meta records, thinking blocks, and its own
-  earlier calls with their results (by tool_use id). On 0 field matches, one raw scan of each
-  line, every record type included, those fields mode skips too (lines naming `recall.py` and
-  the tool_result lines of earlier recall calls skipped, repeats collapsed, each hit tagged with
-  its record type; the last line warns that a term with a quote, backslash or newline may
-  miss). Exit 0 on no match.
+  earlier calls with their results (by tool_use id; a call is a Bash or PowerShell tool_use
+  whose command runs recall.py, never a Read, Edit or `git diff` of it). On 0 field matches,
+  one raw scan of each line, every record type included, those fields mode skips too (only the
+  lines of earlier recall calls and their tool_results skipped, repeats collapsed, each hit
+  tagged with its record type; for a term with a quote, backslash or newline, which may miss
+  there, the last line says so). Exit 0 on no match.
 - `scan_guard.start_line` adds the recall command after a compaction only (`SessionStart`,
   source `compact`, a readable transcript) when the repository uses the plugin, a manager-run
   marker exists for the session, or the transcript dispatched a `manager-plugin:` agent; built

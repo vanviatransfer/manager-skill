@@ -123,6 +123,58 @@ class RecallTest(unittest.TestCase):
         self.assertEqual(rows[-1], "recall | matches 1 | shown 1 | records 3 | mode fields")
         self.assertTrue(rows[0].startswith("L1 user/text "), rows[0])
 
+    def test_a_read_edit_or_diff_of_recall_is_no_call(self):
+        """Only a shell tool_use whose command runs recall.py is an earlier call; reading,
+        editing or diffing the script is ordinary work and its results are searched."""
+        uses = [
+            {"type": "tool_use", "id": "t1", "name": "Read",
+             "input": {"file_path": "/w/skills/manager/scripts/recall.py"}},
+            {"type": "tool_use", "id": "t2", "name": "Edit",
+             "input": {"file_path": "/w/recall.py", "old_string": "a", "new_string": "b"}},
+            {"type": "tool_use", "id": "t3", "name": "Bash",
+             "input": {"command": "git diff -- skills/manager/scripts/recall.py"}},
+            {"type": "tool_use", "id": "t4", "name": "Bash",
+             "input": {"command": "py -3 -m unittest discover -p test_recall.py"}},
+            {"type": "tool_use", "id": "r1", "name": "PowerShell",
+             "input": {"command": r'py -3 "C:\w\recall.py" "C:\t.jsonl" "E77"'}},
+        ]
+        results = [{"type": "tool_result", "tool_use_id": u["id"],
+                    "content": "Error E77 in step %s" % u["id"]} for u in uses]
+        path = self.write(assistant(uses, 1), user(results, 2))
+        rows = self.recall(path, "e77")[1]
+        self.assertEqual(rows[-1], "recall | matches 4 | shown 4 | records 2 | mode fields")
+        found = "\n".join(rows)
+        for tid in ("t1", "t2", "t3", "t4"):
+            self.assertIn("Error E77 in step %s" % tid, found)
+        self.assertNotIn("step r1", found)
+        self.assertNotIn("C:\\\\t.jsonl", found, "the real recall call itself is skipped")
+        for cmd in ('py -3 "x/recall.py" t x', "python3 /p/recall.py t x",
+                    '"C:/Py/python.exe" -I "C:/a b/recall.py" t x', "./recall.py t x",
+                    "cd /x && python recall.py t x", r"py -3 C:\a\recall.py t x"):
+            self.assertTrue(recall.is_echo({"type": "tool_use", "name": "Bash",
+                                            "input": {"command": cmd}}), cmd)
+        for cmd in ("cat recall.py", "sed -n 1,40p recall.py", "py -3 x/test_recall.py",
+                    "python3 -m py_compile recall.py", "grep -n x recall.py"):
+            self.assertFalse(recall.is_echo({"type": "tool_use", "name": "Bash",
+                                             "input": {"command": cmd}}), cmd)
+        self.assertFalse(recall.is_echo({"type": "tool_use", "name": "Task",
+                                         "input": {"command": "py -3 x/recall.py t x"}}))
+
+    def test_raw_mode_skips_only_real_calls(self):
+        uses = [{"type": "tool_use", "id": "t1", "name": "Read",
+                 "input": {"file_path": "/w/recall.py"}},
+                {"type": "tool_use", "id": "r1", "name": "Bash",
+                 "input": {"command": 'py -3 "/w/recall.py" "t.jsonl" "Q-91"'}}]
+        path = self.write(
+            assistant(uses, 1, isSidechain=True),
+            {"type": "attachment", "uuid": "at1", "note": "recall.py fails with Q-91"},
+            assistant(uses, 2),
+            user([{"type": "tool_result", "tool_use_id": "r1", "content": "L2 raw: Q-91"}], 3),
+            user([{"type": "tool_result", "tool_use_id": "t1", "content": "no hit"}], 4))
+        rows = self.recall(path, "q-91")[1]
+        self.assertEqual(rows[-1], "recall | matches 1 | shown 1 | records 5 | mode raw")
+        self.assertTrue(rows[0].startswith("L2 raw/attachment "), rows)
+
     def test_caps(self):
         many = [user("match %d here" % i, i) for i in range(30)]
         path = self.write(*many)
@@ -172,12 +224,17 @@ class RecallTest(unittest.TestCase):
             "not json odd-shape-term")
         code, rows = self.recall(path, "odd-shape-term")
         self.assertEqual(code, 0)
-        self.assertTrue(rows[-1].startswith(
-            "recall | matches 3 | shown 3 | records 6 | mode raw"), rows[-1])
-        self.assertIn("quote, a backslash or a newline may miss", rows[-1])
+        self.assertEqual(rows[-1], "recall | matches 4 | shown 4 | records 6 | mode raw",
+                         "no warning for a term without a quote, backslash or newline")
         self.assertTrue(rows[0].startswith("L6 raw/unparsed "), rows[0])
-        self.assertTrue(rows[1].startswith("L4 raw/other "), rows[1])
-        self.assertTrue(rows[2].startswith("L2 raw/new-kind "), rows[2])
+        self.assertTrue(rows[1].startswith("L5 raw/x "), "a line naming recall.py is no call")
+        self.assertTrue(rows[2].startswith("L4 raw/other "), rows[2])
+        self.assertTrue(rows[3].startswith("L2 raw/new-kind "), "L3 repeats its uuid")
+        warning = (" (raw JSON text: a term with a quote, a backslash or a newline may miss; "
+                   "fields mode found none)")
+        for term in ('"odd-shape-term', "odd-shape-term\\", "odd\nshape"):
+            tail = self.recall(path, term)[1][-1]
+            self.assertTrue(tail.endswith("| mode raw" + warning), (term, tail))
 
     def test_raw_fallback_skips_an_earlier_calls_output(self):
         call = {"type": "tool_use", "id": "r1", "name": "Bash",

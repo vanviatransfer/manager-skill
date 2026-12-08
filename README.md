@@ -770,9 +770,10 @@ agent, one more line: the runnable `skills/manager/scripts/recall.py "<transcrip
 command, to find one exact detail the summary lost (literal, case-insensitive; newest 8 matches,
 `--max` up to 20, 150 characters either side, 4,000 characters in all). It reads only the
 `user` and `assistant` message text, tool inputs and tool results (`mode fields`), skipping its
-own earlier calls; on no match, one raw scan of each line (`mode raw`: every record type,
-including those fields mode skips; each hit tagged with its record type; a term with a quote,
-backslash or newline may miss there).
+own earlier calls (a shell command that runs it, with its result); on no match, one raw scan of
+each line (`mode raw`: every record type, including those fields mode skips; each hit tagged
+with its record type; a term with a quote, backslash or newline may miss there, and the last line
+then says so).
 Since 0.9.55, a session opened above its repository (no repository upward from its folder) gets the
 same line when exactly one folder one level down is such a repository, and one line naming up to 3
 of several (each with its commands, then `and <n> more`, and to cd into the one in use); non-hidden
