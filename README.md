@@ -386,6 +386,10 @@ overwritten.
 Since 0.9.81 the manager's run-start context check and run files use the session id SKILL.md
 gives; with no id the check is skipped and the notes say so.
 
+Since 0.9.82 a phase that used both approach-check options and hit the same blockers twice again
+is blocked; with no session id the ignored-data lists are named by run id and the gate says the
+id is missing.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

@@ -61,8 +61,9 @@ dispatch, so parallel dispatches keep their own baselines:
 it (`${CLAUDE_SESSION_ID}`: the literal id SKILL.md gives, never a shell variable); `<id>` is
 the phase id, else a label unique among running dispatches (`<role>-<n>`). Give it as an absolute
 path or with an unquoted `~`, never single-quoted, with `/` separators. No session id
-(`establish-state.md`) → skip the guard: no list is written, none is missing, and that is no
-failed measurement.
+(`establish-state.md`) → name the lists
+`~/.claude/manager-runs/notes/<run id>-<repo>-ignored-<id>-before.tsv` (`-after.tsv`) instead:
+`<run id>` the run's id (SKILL.md), `<repo>` the bare repository name.
 
 ```
 f=<list> && git rev-parse --show-toplevel >/dev/null && mkdir -p "${f%/*}" &&

@@ -1703,7 +1703,7 @@ class Release0981Test(unittest.TestCase):
 
     def test_empty_id_guard(self):
         self.assertIn("That id empty or still in `${...}` form → the session has no id: skip the "
-                      "check and write no marker, notes file or `-ignored` tsv at all; state the "
+                      "check and write no marker or notes file; state the "
                       "notes lines once instead (**Run marker**, \"Can't be written\"), among "
                       "them `Start context: none (no session id); owner: not told`.", self.start)
         self.assertNotIn("under an empty name", self.start)
@@ -1714,15 +1714,19 @@ class Release0981Test(unittest.TestCase):
         self.assertIn("No output, or an error → say nothing and continue (it fails open); the "
                       "notes line is `Start context: none (<reason>); owner: not told`.",
                       self.start)
-        self.assertIn("With no id the run also skips the ignored-data measurement (`dispatch.md`) "
-                      "and the `usage` lines (`record_row.py` without `--session`, no "
-                      "`usage.py`), and the final report says the session id was missing.",
+        self.assertIn("With no id the ignored-data lists take the run id (`dispatch.md`), the run "
+                      "skips the `usage` lines (`record_row.py` without `--session`, no "
+                      "`usage.py`), and the final report says the session id was missing;",
                       self.start)
+        self.assertNotIn("`-ignored` tsv at all", self.start)
+        self.assertNotIn("skips the ignored-data measurement", self.start)
         self.assertNotIn("under an empty name (can't be written", self.start)
         guard = self.dispatch.split("**Ignored-data guard.**")[1].split(
             "failed measurement: stop")[0]
-        self.assertIn("No session id (`establish-state.md`) → skip the guard: no list is written, "
-                      "none is missing, and that is no failed measurement.", guard)
+        self.assertIn("No session id (`establish-state.md`) → name the lists "
+                      "`~/.claude/manager-runs/notes/<run id>-<repo>-ignored-<id>-before.tsv` "
+                      "(`-after.tsv`) instead:", guard)
+        self.assertNotIn("skip the guard", guard)
 
     def test_id_after_a_compaction_is_the_hook_path_name(self):
         marker = self.state.split("## Run marker")[1]
@@ -1752,6 +1756,35 @@ class Release0981Test(unittest.TestCase):
                       "stamp.", handoff)
         self.assertIn("- Manager run, only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` "
                       "exists and that id is neither empty nor still `${...}`: run id;", handoff)
+
+
+class Release0982Test(unittest.TestCase):
+    """0.9.82: approach-check options (1) and (2) both used and the same blockers twice again
+    block the phase; with no session id the ignored-data lists take the run id and the gate says
+    the id is missing."""
+
+    def setUp(self):
+        texts = manager_texts()
+        self.approach = texts["approach-check.md"]
+        self.state = texts["establish-state.md"]
+        self.dispatch = texts["dispatch.md"]
+
+    def test_approach_check_exhaustion_blocks_the_phase(self):
+        self.assertIn("(3) a design change is an owner decision. Both used and the same blockers "
+                      "twice again → stop fixing that phase (**Brakes**): block it, naming (3) "
+                      "if a design change is the way out.", self.approach)
+
+    def test_no_session_id_lists_take_the_run_id(self):
+        guard = self.dispatch.split("**Ignored-data guard.**")[1].split(
+            "failed measurement: stop")[0]
+        self.assertIn("`<run id>` the run's id (SKILL.md), `<repo>` the bare repository name.",
+                      guard)
+        self.assertNotIn("no list is written, none is missing", self.dispatch)
+
+    def test_gate_says_the_id_is_missing(self):
+        self.assertIn("the gate's message also says so once, in one line, a statement and not a "
+                      "question: no run marker, notes file, compaction or context hooks this "
+                      "run.", self.state)
 
 
 if __name__ == "__main__":

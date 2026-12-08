@@ -41,12 +41,13 @@ dispatch; never after a compaction or on resume of the same run. One Bash call:
 `<python>`: the first of `python3`, `python`, `py -3` whose `--version` exits 0 and prints
 `Python 3.8` or later (`code-map-check.md`'s rule); `<session id>`: this session's id as SKILL.md
 gives it (**Run marker** paragraph), written in literally. That id empty or still in `${...}`
-form → the session has no id: skip the check and write no marker, notes file or `-ignored` tsv
-at all; state the notes lines once instead (**Run marker**, "Can't be written"), among them
-`Start context: none (no session id); owner: not told`. With no id the run also skips the
-ignored-data measurement (`dispatch.md`) and the `usage` lines (`record_row.py` without
-`--session`, no `usage.py`), and the final report says the session id was missing. Otherwise it
-prints
+form → the session has no id: skip the check and write no marker or notes file; state the notes
+lines once instead (**Run marker**, "Can't be written"), among them `Start context: none (no
+session id); owner: not told`. With no id the ignored-data lists take the run id (`dispatch.md`),
+the run skips the `usage` lines (`record_row.py` without `--session`, no `usage.py`), and the final
+report says the session id was missing; the gate's message also says so once, in one line, a
+statement and not a question: no run marker, notes file, compaction or context hooks this run.
+Otherwise it prints
 `start context | first <n> | latest <n> | growth <n> | over|under 40000`: the input tokens of
 this session's first request (its own floor: system prompt, tools, skills), of its latest, and
 the growth between them; the threshold is the script's `GROWTH` constant, 40,000 tokens. `over` →

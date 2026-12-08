@@ -4203,3 +4203,20 @@ Landed:
   `-ignored` tsv at all (lines stated once); session-handoff drops the id from the file name and
   writes no manager-run section with no id (its ceiling is 5252).
 - Tests: `Release0981Test`.
+
+### 99. Approach-check exhaustion and no-session-id ignored-data lists (0.9.82)
+
+Landed:
+- `approach-check.md`: options (1) and (2) both used and the same blockers twice again → stop
+  fixing that phase (**Brakes**) and block it, naming (3) if a design change is the way out.
+  SKILL.md unchanged.
+- `dispatch.md`: with no session id the ignored-data guard still runs; its lists are named
+  `<run id>-<repo>-ignored-<id>-before.tsv` (`-after.tsv`), the other guard rules unchanged.
+- `establish-state.md`: with no session id no marker or notes file (both stay keyed by session
+  id for the hooks); the ignored-data lists take the run id, the `usage` lines are skipped, and
+  the gate's message says once, in one line, that the run has no marker, notes file, compaction
+  or context hooks.
+- Dropped: a third finding (`printf` record rows counting under the version above them): each
+  record is per run with its version in the header, and a `printf` row is told apart by its
+  missing `usage` lines.
+- Tests: `Release0982Test`; `Release0981Test.test_empty_id_guard` follows the new text.
