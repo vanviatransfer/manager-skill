@@ -344,7 +344,10 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         code, out, err = self.hook("PreCompact")
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.count("\n"), 1)
-        self.assertLess(len(out), 700, "short: the notes come back from the file")
+        self.assertLess(len(out), 800, "short: the notes come back from the file")
+        self.assertIn(" and uncommitted work. Keep decisions with reasons, unresolved error lines "
+                      "exactly as printed; mark an inexact owner quote \"(paraphrased)\". Leave "
+                      "out code,", out)
         self.assertTrue(out.startswith("manager-plugin: a manager run is in progress"))
         self.assertIn("Its working-notes lines are in ~/.claude/manager-runs/notes/%s.md and "
                       "come back verbatim after the compaction: don't copy them into the summary"
@@ -379,6 +382,13 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                       short)
         self.assertIn("Keep verbatim, too, " + keep, fallback)
         self.assertIn("Keep owner quotes, SHAs, ids and paths exactly", fallback)
+        self.assertIn("Keep verbatim, too, " + keep + " Keep each decision with its reason in "
+                      "one clause. Keep verbatim each unresolved error or failing-test line, "
+                      "exactly as printed; an owner quote not word for word is marked "
+                      "\"(paraphrased)\". Leave out code,", fallback)
+        for out in (fallback, short):  # the notes file carries these: no second copy
+            self.assertNotIn("tried <X>", out)
+            self.assertNotIn("objective", out)
 
     def transcript(self, *lines, name="t s.jsonl"):
         """A session transcript, one JSON line per entry, in the shape Claude Code writes."""
@@ -409,6 +419,13 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                      "the paths of brief, report and other working files", "uncommitted work",
                      "open questions to the owner",
                      "never paraphrase, merge, translate or drop them",
+                     "- each decision with its reason in one clause; each failed approach as "
+                     "\"tried <X>: failed because <Y>\";",
+                     "- each unresolved error or failing-test line, exactly as printed, one per "
+                     "line;",
+                     "- each objective still open, with its completion condition;",
+                     "drop them; an owner quote you no longer have word for word: keep it, "
+                     "marked \"(paraphrased)\".",
                      "Leave out code, file contents, diffs, and brief or skill text: "
                      "re-read them."):
             self.assertIn(part, text)

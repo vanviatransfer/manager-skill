@@ -8,7 +8,9 @@
 #   PreCompact    stdout becomes extra instructions for the summary: with a notes file, that the
 #                 notes are in it and come back after the compaction; without one, keep the run's
 #                 working-notes lines verbatim (Claude Code cuts a hook's output at 10,000
-#                 characters); both: keep unacted subagent results, leave out repository code;
+#                 characters); both: keep unacted subagent results, decisions with their
+#                 reasons and unresolved error lines exactly, mark an owner quote not word for
+#                 word "(paraphrased)", leave out repository code;
 #   SessionStart  added to the context after the compaction: one line, re-read the manager skill
 #                 and the references whose triggers apply; then, with a notes file, its lines
 #                 verbatim, whole lines up to 8,000 characters (a cut: one line says so).
@@ -16,7 +18,8 @@
 # that dispatched one of this plugin's agents (a `"subagent_type": "manager-plugin:...` field),
 # instructions for a session that delegates without a manager run: keep the owner's decisions in
 # their words, unacted subagents, the work in flight with its ids and SHAs, working-file paths,
-# uncommitted work and open questions; leave out code and file text. Silent everywhere else: no
+# uncommitted work, decisions with reasons, failed approaches, unresolved error lines, open
+# objectives and open questions; leave out code and file text. Silent everywhere else: no
 # marker for this session (and, for PreCompact, no such transcript), a subagent's own compaction
 # (the input carries an agent id), no session id or one that is not a plain name, no HOME,
 # another argument. Plain POSIX sh with grep and sed; it reads the hook input, tests the marker's
@@ -51,8 +54,13 @@ summary, under a heading "Delegation notes", keep verbatim, one item per line:
   verdict;
 - the paths of brief, report and other working files;
 - uncommitted work;
+- each decision with its reason in one clause; each failed approach as "tried <X>: failed
+  because <Y>";
+- each unresolved error or failing-test line, exactly as printed, one per line;
+- each objective still open, with its completion condition;
 - open questions to the owner.
-Keep owner quotes, SHAs, ids and paths exactly: never paraphrase, merge, translate or drop them.
+Keep owner quotes, SHAs, ids and paths exactly: never paraphrase, merge, translate or drop them;
+an owner quote you no longer have word for word: keep it, marked "(paraphrased)".
 Leave out code, file contents, diffs, and brief or skill text: re-read them. End the summary
 with: "Before the next action, re-read the brief and report files the next step needs; never
 work from a summary of a file."
@@ -65,12 +73,14 @@ notes="$HOME/.claude/manager-runs/notes/$id.md"
 case "${1:-}" in
   PreCompact)
     if [ -n "$notes" ]; then
-      printf '%s %s %s %s %s %s %s %s\n' \
+      printf '%s %s %s %s %s %s %s %s %s %s\n' \
         'manager-plugin: a manager run is in progress. Its working-notes lines are in' \
         "~/.claude/manager-runs/notes/$id.md and come back verbatim after the compaction: don't" \
         'copy them into the summary; keep verbatim only a working-notes line not yet in that' \
         'file, any subagent result not yet acted on (reviewer blockers not yet sent to a fix' \
-        'round) and uncommitted work. Leave out code, file contents and diffs in the repository,' \
+        'round) and uncommitted work. Keep decisions with reasons, unresolved error lines exactly' \
+        'as printed; mark an inexact owner quote "(paraphrased)". Leave out code, file contents' \
+        'and diffs in the repository,' \
         'and plugin skill or brief text: re-read them there. End the summary with: "Before the' \
         'next action, re-read the manager skill and every file in its references/ whose trigger' \
         'applies; never work from a summary of a file."'
@@ -96,7 +106,9 @@ it was last written, including:
   before the review; the last ignored-data measurement; the report file's path.
 Keep owner quotes, SHAs, ids and paths exactly: never paraphrase, merge, translate or drop these
 lines. Keep verbatim, too, any subagent result not yet acted on (reviewer blockers not yet sent
-to a fix round) and uncommitted work. Leave out code, file contents and diffs in the
+to a fix round) and uncommitted work. Keep each decision with its reason in one clause. Keep
+verbatim each unresolved error or failing-test line, exactly as printed; an owner quote not word
+for word is marked "(paraphrased)". Leave out code, file contents and diffs in the
 repository, and plugin skill or brief text: re-read them there. End the notes with: "Before the
 next action, re-read the manager skill and every file in its references/ whose trigger applies;
 never work from a summary of a file."

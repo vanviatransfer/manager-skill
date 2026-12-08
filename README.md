@@ -398,8 +398,14 @@ found; `/session-handoff` writes the section of any run not yet ended.
 
 Since 0.9.85 the optional prior-art step of a new plan also asks how the job is best done (the
 recommended approach, alternatives, known pitfalls); outside a manager run, sessions offer one
-researcher run first when a task turns on outside behaviour; living-plan asks its question rounds
-with option questions when the `AskUserQuestion` tool is available.
+researcher run first when a task turns on outside behaviour or after two failed attempts at the
+same problem; living-plan asks its question rounds with option questions when the
+`AskUserQuestion` tool is available.
+
+Since 0.9.86 the compaction instructions keep decisions with their reasons and unresolved error
+lines exactly, and mark an owner quote not kept word for word "(paraphrased)"; a delegating
+session also keeps its failed approaches and open objectives. After a compaction, sessions that
+use the plugin get one `recall.py` command that finds one exact lost detail in the transcript.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
@@ -758,6 +764,14 @@ hook).
 `.codemap.json`, a manager-plugin rules marker in `AGENTS.md`/`CLAUDE.md` or a marked
 self-training skill, it adds one line to the session's and every subagent's context: the absolute
 `codemap.py query` and `skilltrain.py query` commands, and never to search the disk for them.
+Since 0.9.86, after a compaction only (`SessionStart`, source `compact`, a readable transcript),
+in such a repository, in a manager run (its marker) or in a session that dispatched a plugin
+agent, one more line: the runnable `skills/manager/scripts/recall.py "<transcript>" "<text>"`
+command, to find one exact detail the summary lost (literal, case-insensitive; newest 8 matches,
+`--max` up to 20, 150 characters either side, 4,000 characters in all). It reads only the
+`user` and `assistant` message text, tool inputs and tool results (`mode fields`), skipping its
+own earlier calls; on no match, one raw scan of each line (`mode raw`, each hit tagged with its
+record type; a term with a quote, backslash or newline may miss there).
 Since 0.9.55, a session opened above its repository (no repository upward from its folder) gets the
 same line when exactly one folder one level down is such a repository, and one line naming up to 3
 of several (each with its commands, then `and <n> more`, and to cd into the one in use); non-hidden
@@ -824,14 +838,18 @@ it is set or changes, and the hooks fall back to the summary.
   model strategy, the rules files and rulings sent with every dispatch, owner answers not yet in
   the plan, the phase in flight with its PR, branch and SHAs). Both keep any subagent result
   not yet acted on and uncommitted work, and leave out code, file contents and diffs in the
-  repository and plugin skill or brief text.
+  repository and plugin skill or brief text. Since 0.9.86 every form also keeps each decision
+  with its reason and each unresolved error line exactly as printed, and marks an owner quote
+  not kept word for word "(paraphrased)".
   Outside a manager run (since 0.9.52), a session whose transcript (`transcript_path` in the
   hook input) dispatched one of the plugin's agents gets instructions of the same kind: keep
   verbatim the owner's decisions and standing instructions in their exact words, every subagent
   still running or whose result was not yet acted on (agent id, role, task, brief path, state,
   findings not yet sent to a fix round), the work in flight (repository, branch, PR, base and
   head SHAs, review round and verdict), the paths of brief, report and working files,
-  uncommitted work and open questions; leave out code, file contents, diffs and brief or skill
+  uncommitted work, failed approaches ("tried X: failed because Y") and open objectives with
+  their completion conditions (since 0.9.86), and open questions; leave out code, file contents,
+  diffs and brief or skill
   text; end with re-reading the brief and report files the next step needs. A plain `grep -q`
   of the transcript decides it; any other session stays silent.
 - `SessionStart` with matcher `compact`: one line after the compaction, to re-read the manager
@@ -1081,8 +1099,8 @@ manager skill, its references and its briefs give:
 `python3 -m unittest discover -s plugins/manager-plugin/hooks`.
 Tests for the self-training-skills script:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/self-training-skills/scripts`.
-Tests for the manager's `usage.py`, on synthetic transcripts, and its `record_check.py` and
-`record_row.py`:
+Tests for the manager's `usage.py` and `recall.py`, on synthetic transcripts, and its
+`record_check.py` and `record_row.py`:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/manager/scripts`.
 Tests for the living-plan skill's `plan.py`:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/living-plan/scripts`.

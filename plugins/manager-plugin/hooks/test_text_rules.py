@@ -1937,6 +1937,51 @@ class Release0985Test(unittest.TestCase):
                       "label instead of its bracketed `[önerim]`.", self.plan)
         self.assertIn("An answer submitted by the question timeout is not the owner's answer: "
                       "ask again.", self.plan)
+        # 0.9.86: a mixed round still uses the tool; the numbered-text questions follow it
+        self.assertIn("a round of more than 4 questions, stays numbered text. The rest of the "
+                      "round still goes through the tool; the numbered-text questions (the "
+                      "first round's trap question among them) follow in the same message, "
+                      "after the tool's answers.", self.plan)
+
+
+class Release0986Test(unittest.TestCase):
+    """0.9.86: the compaction instructions keep decisions with reasons and error lines exactly,
+    mark paraphrased owner quotes; recall.py finds one lost detail after a compaction; the
+    README's 0.9.85 note names the second research trigger."""
+
+    def setUp(self):
+        root = os.path.join(SKILLS, "..", "..", "..")
+        with open(os.path.join(root, "README.md"), encoding="utf-8") as fh:
+            self.readme = " ".join(fh.read().split())
+        with open(os.path.join(root, "docs", "TODO.md"), encoding="utf-8") as fh:
+            self.todo = fh.read()
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.version = json.load(fh)["version"]
+
+    def test_version_and_notes(self):
+        self.assertEqual(self.version, "0.9.86")
+        self.assertIn("researcher run first when a task turns on outside behaviour or after two "
+                      "failed attempts at the same problem;", self.readme)
+        self.assertIn("Since 0.9.86 the compaction instructions keep decisions with their "
+                      "reasons and unresolved error lines exactly", self.readme)
+        self.assertLess(self.readme.index("Since 0.9.85 "), self.readme.index("Since 0.9.86 "))
+        self.assertIn("### 103. Compaction preservation rules and bounded transcript recall "
+                      "(0.9.86)", self.todo)
+
+    def test_recall_script_is_named_where_the_scripts_are(self):
+        script = os.path.join(SKILLS, "manager", "scripts", "recall.py")
+        self.assertTrue(os.path.isfile(script))
+        self.assertIn("`skills/manager/scripts/recall.py \"<transcript>\" \"<text>\"`",
+                      self.readme)
+        self.assertIn("Tests for the manager's `usage.py` and `recall.py`", self.readme)
+        with open(script, encoding="utf-8") as fh:
+            imports = re.findall(r"^import (\w+)", fh.read(), re.M)
+        self.assertEqual(sorted(imports), ["argparse", "collections", "json", "os", "re", "sys"],
+                         "standard library only")
+
+    def test_manager_skill_names_no_recall(self):
+        self.assertNotIn("recall.py", manager_texts().get("SKILL.md", ""))
 
 
 if __name__ == "__main__":
