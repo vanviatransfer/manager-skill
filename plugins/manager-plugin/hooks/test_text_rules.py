@@ -1931,6 +1931,10 @@ class Release0985Test(unittest.TestCase):
                       "of more than 4 questions, stays numbered text.", self.plan)
         self.assertIn("A picked option is recorded in Decided without the `(önerim)` marker.",
                       self.plan)
+        self.assertIn("A hard-to-reverse question stays numbered text: the owner's own view "
+                      "first, no recommendation in it.", self.plan)
+        self.assertIn("Asked as an option, the recurring-work question takes `(önerim)` in its "
+                      "label instead of its bracketed `[önerim]`.", self.plan)
         self.assertIn("An answer submitted by the question timeout is not the owner's answer: "
                       "ask again.", self.plan)
 

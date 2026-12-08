@@ -4295,14 +4295,15 @@ Landed:
   from the owner's brief becomes an owner question. Still opt-in, new plans only, same summary
   limit.
 - researcher description: one sentence, outside a manager run, offering the user one research
-  run first (one line a yes
-  accepts) when a task turns on outside behaviour not yet checked in this session, or after two
-  failed attempts at the same problem.
+  run first (one line a yes accepts) when a task turns on outside behaviour not yet checked in
+  this session, or after two failed attempts at the same problem.
 - living-plan step 1: with the `AskUserQuestion` tool available, a question round uses it (at most
   4 questions per call, 2-4 options each, best guess first with `(önerim)`); a question without
-  fitting options, or a round of more than 4 questions, stays numbered text; a picked option is
-  recorded in Decided without the `(önerim)` marker; an answer submitted by the question timeout
-  is not the owner's answer. Manager SKILL.md unchanged.
+  fitting options, or a round of more than 4 questions, stays numbered text; a hard-to-reverse
+  question stays numbered text (the owner's own view first, no recommendation in it); asked as an
+  option, the recurring-work question's `[önerim]` becomes `(önerim)` in the label; a picked
+  option is recorded in Decided without the `(önerim)` marker; an answer submitted by the
+  question timeout is not the owner's answer. Manager SKILL.md unchanged.
 - Not taken: option questions for the manager's owner-decision batch (bare `evet`, D-id answers,
   conditional and hard-to-reverse items, batches over 4, headless runs); a UserPromptSubmit or
   SessionStart research nudge (every-turn cost); the researcher sentence is unmeasured: watch
