@@ -4250,8 +4250,7 @@ Landed:
 
 Landed:
 - `establish-state.md`: after a compaction a no-id run rebuilds its notes lines also from the
-  brief files' `Run:` field and the compaction summary (its `Owner standing:` and Rulings lines
-  verbatim), states the rebuilt lines once, and with no run id found anywhere runs the gate again
+  compaction summary (its `Owner standing:` and Rulings lines verbatim), states the rebuilt lines once, and with no run id found anywhere runs the gate again
   and takes a new run id, said in one line. An id still empty or still in `${...}` form after
   invoking the manager skill again → no id.
 - session-handoff: the "Manager run" section is written for any run not yet ended (no final
@@ -4264,3 +4263,5 @@ Landed:
   (record file named the same for every run, harmless).
 - Tests: `Release0984Test`; `Release0966Test`, `Release0981Test` and `Release0983Test` follow
   the new text.
+- Review round 1: the brief files dropped as a run-id source (they are the plugin's templates;
+  filled-in dispatches live only in the transcript); context-check paragraph rewrapped.

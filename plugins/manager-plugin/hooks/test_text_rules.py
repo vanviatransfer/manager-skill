@@ -1816,8 +1816,8 @@ class Release0983Test(unittest.TestCase):
     def test_no_id_run_rebuilds_its_notes_after_a_compaction(self):
         self.assertIn("compaction or context hooks this run. After a compaction such a run "
                       "rebuilds its notes lines from the plan (its `Model strategy:` run line as "
-                      "`model-strategy.md` takes it), the brief files' `Run:` field, the PR "
-                      "bodies, the ledger comments and the compaction summary", self.state)
+                      "`model-strategy.md` takes it), the PR bodies, the ledger comments and the "
+                      "compaction summary", self.state)
         self.assertNotIn("the PR bodies and the ledger comments, and asks the owner again",
                          self.state)
         self.assertNotIn("(its `Model strategy:` run line),", self.state)
@@ -1849,8 +1849,7 @@ class Release0983Test(unittest.TestCase):
 
 
 class Release0984Test(unittest.TestCase):
-    """0.9.84: a no-id run rebuilds its notes after a compaction also from the brief files and the
-    compaction summary, states the rebuilt lines once and takes a new run id when none is found;
+    """0.9.84: a no-id run rebuilds its notes after a compaction also from the compaction summary, states the rebuilt lines once and takes a new run id when none is found;
     an id still in `${...}` form counts as none; session-handoff writes the section of any run not
     yet ended, from the conversation when the notes file is missing."""
 
@@ -1862,12 +1861,12 @@ class Release0984Test(unittest.TestCase):
     def test_rebuild_sources_and_new_run_id(self):
         self.assertIn("compaction or context hooks this run. After a compaction such a run "
                       "rebuilds its notes lines from the plan (its `Model strategy:` run line as "
-                      "`model-strategy.md` takes it), the brief files' `Run:` field, the PR "
-                      "bodies, the ledger comments and the compaction summary (its `Owner "
-                      "standing:` and Rulings lines verbatim), states the rebuilt lines once, and "
+                      "`model-strategy.md` takes it), the PR bodies, the ledger comments and the "
+                      "compaction summary (its `Owner standing:` and Rulings lines verbatim), states the rebuilt lines once, and "
                       "asks the owner again only for answers none of them holds; none of them "
                       "holds the run id → the gate again (`model-strategy.md`), a new run id, "
                       "said in one line.", self.state)
+        self.assertNotIn("the brief files' `Run:` field", self.state)
 
     def test_unsubstituted_id_is_no_id(self):
         marker = self.state.split("## Run marker")[1]
