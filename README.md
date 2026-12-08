@@ -383,6 +383,9 @@ first dispatch, whichever comes first.
 Since 0.9.80 handoff files get the session id and the clock time in their name and are never
 overwritten.
 
+Since 0.9.81 the manager's run-start context check and run files use the session id SKILL.md
+gives; with no id the check is skipped and the notes say so.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

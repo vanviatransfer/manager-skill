@@ -1676,5 +1676,51 @@ class Release0978Test(unittest.TestCase):
             self.assertTrue(fh.read().endswith("\n"))
 
 
+class Release0981Test(unittest.TestCase):
+    """0.9.81: the session id comes from SKILL.md, where the client substitutes it at load;
+    reference files read with Read are not substituted, and Bash has no such variable."""
+
+    def setUp(self):
+        texts = manager_texts()
+        self.skill = texts["SKILL.md"]
+        self.state = texts["establish-state.md"]
+        self.dispatch = texts["dispatch.md"]
+        self.record = texts["run-record.md"]
+        self.start = self.state.split('context_watch.py" --start <session id>')[1].split(
+            "## State lines")[0]
+
+    def test_skill_gives_the_session_id_once(self):
+        with open(os.path.join(SKILLS, "manager", "SKILL.md"), encoding="utf-8") as fh:
+            raw = fh.read()
+        self.assertEqual(raw.count("${CLAUDE_SESSION_ID}"), 1)
+        self.assertIn("This session's id: ${CLAUDE_SESSION_ID}; use it, as written here, wherever "
+                      "a reference file names the session-id variable or `<session id>`, never a "
+                      "shell variable.", self.skill)
+
+    def test_start_check_id_is_not_the_marker_name(self):
+        self.assertNotIn("the name of the **Run marker** file", self.state)
+        self.assertIn("`<session id>`: this session's id as SKILL.md gives it", self.start)
+
+    def test_empty_id_guard(self):
+        self.assertIn("That id empty or still in `${...}` form → the session has no id: skip the "
+                      "check, write the notes line as `Start context: none (no session id); "
+                      "owner: not told`, and write no marker, notes file or `-ignored` tsv under "
+                      "an empty name", self.start)
+        self.assertIn("No output, or an error → say nothing and continue (it fails open); the "
+                      "notes line is `Start context: none (<reason>); owner: not told`.",
+                      self.start)
+
+    def test_marker_paths_and_other_references_use_the_literal_id(self):
+        marker = self.state.split("## Run marker")[1]
+        self.assertIn("`${CLAUDE_SESSION_ID}` in these paths is the literal id SKILL.md gives",
+                      marker)
+        self.assertIn("The hooks read both.", marker)
+        self.assertIn("(`${CLAUDE_SESSION_ID}`: the literal id SKILL.md gives, never a shell "
+                      "variable)", self.dispatch)
+        self.assertNotIn("is the name of the **Run marker** file", self.record)
+        self.assertIn("`--session <session id>` (the literal id;", self.record)
+        self.assertIn("`<session id>` is this session's id as SKILL.md gives it", self.record)
+
+
 if __name__ == "__main__":
     unittest.main()
