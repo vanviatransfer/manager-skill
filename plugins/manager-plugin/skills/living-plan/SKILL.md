@@ -53,6 +53,8 @@ timeout is not the owner's answer: ask again.
 first question batch, if any) an optional short research step: how the job is best done (the
 approach official docs recommend, alternatives, known pitfalls) and existing open-source projects,
 products or reference UIs for the same goal. Yes → `references/prior-art.md`; no → skip it.
+After it, before a step-1 round that holds a hard-to-reverse choice, you may offer the
+`second-opinion` skill.
 
 ## 2. Shape the work
 

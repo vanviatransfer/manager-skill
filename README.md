@@ -1,6 +1,6 @@
 # manager-skill
 
-A Claude Code plugin with seven skills:
+A Claude Code plugin with eight skills:
 
 - **`living-plan`** — writes a project's living plan: goal, scope, binding decisions, phases sized
   for one PR each (with acceptance criteria and validation), and open owner decisions. Acceptance
@@ -146,6 +146,15 @@ A Claude Code plugin with seven skills:
   not attach it; in a cloud session it refers to the attached file and you attach it to the new
   session's first message (without a file-sending tool, the reply also holds its contents to save
   and attach).
+- **`second-opinion`** — an opt-in, blind consult before a costly or hard-to-reverse decision. The
+  session offers it in one line (at most once per decision; never for lookups, reversible or
+  cosmetic choices, a settled decision, a repeat consult, every question round or inside a manager
+  phase). On a yes it saves the inputs as produced, seals its own view in a scratch note, and
+  sends a fresh read-only reviewer (a researcher when the load-bearing claims are web sources)
+  the question, stated neutrally, through a template with no slot for that view; then it shows
+  the sealed view to the same agent once, which changes its verdict only with evidence.
+  Disagreement left goes to you, both positions side by side. Cost: one fresh subagent plus one
+  resume.
 
 ## Learning from runs
 
@@ -406,6 +415,15 @@ Since 0.9.86 the compaction instructions keep decisions with their reasons and u
 lines exactly, and mark an owner quote not kept word for word "(paraphrased)"; a delegating
 session also keeps its failed approaches and open objectives. After a compaction, sessions that
 use the plugin get one `recall.py` command that finds one exact lost detail in the transcript.
+
+Since 0.9.87 the `second-opinion` skill offers a blind consult before a costly or hard-to-reverse
+decision (above); living-plan may offer it before a question round holding a hard-to-reverse
+choice, and a manager run's owner batch may offer it on a named hard-to-reverse item, run only on
+the owner's yes. `recall.py` also skips any raw line that names an earlier recall call's tool_use
+id (a nested copy of the call or its output), recognises `-X utf8` / `-W ignore` launcher
+options, counts `lines` instead of `records` in raw mode, and on no match says to try another
+exact phrase or ask the user; neither it nor the post-compaction line sends a session to grep or
+read the transcript.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

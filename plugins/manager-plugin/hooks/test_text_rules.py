@@ -10,7 +10,9 @@ import json
 import os
 import re
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 from test_manager_compaction import manager_texts
 from test_trigger_clauses import AGENTS, SKILLS
@@ -1962,7 +1964,6 @@ class Release0986Test(unittest.TestCase):
             self.version = json.load(fh)["version"]
 
     def test_version_and_notes(self):
-        self.assertEqual(self.version, "0.9.86")
         self.assertIn("researcher run first when a task turns on outside behaviour or after two "
                       "failed attempts at the same problem;", self.readme)
         self.assertIn("Since 0.9.86 the compaction instructions keep decisions with their "
@@ -1984,6 +1985,149 @@ class Release0986Test(unittest.TestCase):
 
     def test_manager_skill_names_no_recall(self):
         self.assertNotIn("recall.py", manager_texts().get("SKILL.md", ""))
+
+
+class Release0987Test(unittest.TestCase):
+    """0.9.87: an opt-in second-opinion skill (independence first, one reconcile, no consensus
+    loop, no new agent), one living-plan line and one owner-decisions batch line; recall says
+    never to grep or read the transcript, even on no match."""
+
+    def setUp(self):
+        root = os.path.join(SKILLS, "..", "..", "..")
+        with open(os.path.join(root, "README.md"), encoding="utf-8") as fh:
+            self.readme = " ".join(fh.read().split())
+        with open(os.path.join(root, "docs", "TODO.md"), encoding="utf-8") as fh:
+            self.todo = " ".join(fh.read().split())
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.version = json.load(fh)["version"]
+        folder = os.path.join(SKILLS, "second-opinion")
+        with open(os.path.join(folder, "SKILL.md"), encoding="utf-8") as fh:
+            self.raw = fh.read()
+        self.skill = " ".join(self.raw.split())
+        with open(os.path.join(folder, "references", "consult-template.md"),
+                  encoding="utf-8") as fh:
+            self.template = fh.read()
+
+    def read(self, *parts):
+        with open(os.path.join(SKILLS, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_description_carries_the_triggers_and_the_never_list(self):
+        front = self.raw.split("\n---\n", 1)[0]
+        self.assertIn("\nname: second-opinion\n", front)
+        self.assertNotIn("disable-model-invocation", front, "model-invoked")
+        description = re.search(r"^description: (.*)$", front, re.M).group(1)
+        self.assertLessEqual(len(description.split()), 56)
+        for words in ("Use when about to ask the user a costly or hard-to-reverse decision, "
+                      "one they asked the best way for, or one a research report feeds;",
+                      "blind second opinion once, in one line a yes accepts.",
+                      "Never for lookups, reversible, cosmetic or settled decisions, a repeat "
+                      "consult, every question round, or inside a manager phase."):
+            self.assertIn(words, description)
+        self.assertNotIn("hard task", description, "a hard task alone is no trigger")
+        for words in ("Offer it in one line a yes accepts, at most once per decision, and only "
+                      "when the session is about to ask the user a decision: one that is costly "
+                      "or hard to reverse, one the user asked the best way for, or one a "
+                      "research report feeds. A hard task alone is no trigger.",
+                      "Never for lookups, reversible or cosmetic choices, a decision already "
+                      "made, a second consult on the same question, every question round, or "
+                      "inside a manager phase"):
+            self.assertIn(words, self.skill)
+
+    def test_independence_rules(self):
+        sealed = self.skill.index("**Sealed view.** Before dispatch, write the session's own view")
+        self.assertLess(sealed, self.skill.index("**Consult.**"), "sealed before dispatch")
+        for words in ("It never goes into the consult brief.",
+                      "pass it as the dispatch prompt (a manual consult, not a review brief) to "
+                      "a fresh `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` "
+                      "when the load-bearing claims are web sources",
+                      "State the question neutrally; pass the inputs by path; never the "
+                      "session's view or a paraphrase of it.",
+                      "**One reconcile.** After the answer, send the sealed view to the same "
+                      "agent (SendMessage): compare, and change the verdict only with evidence.",
+                      "If a resume is unavailable or cold, give a fresh agent of the same type "
+                      "the consult's output and the sealed view, under the same rule.",
+                      "both positions side by side: the options, the recommendation and one line "
+                      "`Strongest case for <the other option>`.",
+                      "No consensus loop and no tie-break consult",
+                      "one fresh subagent that reads the rules and inputs, plus one resume",
+                      "spot-check the 2-3 the recommendation depends on",
+                      "Save them to files outside the repository"):
+            self.assertIn(words, self.skill)
+        self.assertEqual(self.skill.count("**One reconcile.**"), 1)
+
+    def test_template_has_no_view_slot(self):
+        self.assertIn("This template has no field for the session's view; do not add one.",
+                      self.template)
+        self.assertIn("You are consulted read-only", self.template)
+        headings = re.findall(r"^## (.+)$", self.template, re.M)
+        self.assertEqual(headings, ["Question", "Inputs", "Code at", "Rules files",
+                                    "Research checks", "Answer"])
+        self.assertNotRegex(self.template.lower(), r"(?:session|orchestrator)'s (?:own )?view>")
+        self.assertIn("stated neutrally", self.template)
+        self.assertIn("in the session scratchpad, or a temp path", " ".join(self.template.split()))
+        self.assertIn("- Final line: `Strongest objection: <the strongest case against your "
+                      "recommendation>`", " ".join(self.template.split()))
+
+    def test_living_plan_and_owner_batch_lines(self):
+        plan = self.read("living-plan", "SKILL.md")
+        line = ("After it, before a step-1 round that holds a hard-to-reverse choice, you may "
+                "offer the `second-opinion` skill.")
+        self.assertEqual(plan.count("second-opinion"), 1)
+        self.assertLess(plan.index("**Prior art.**"), plan.index(line))
+        self.assertLess(plan.index(line), plan.index("## 2. Shape the work"))
+        batch = self.read("manager", "references", "owner-decisions.md")
+        self.assertIn("The batch may offer a consult (the `second-opinion` skill) on a named "
+                      "hard-to-reverse item; it runs only on the owner's yes, is not a round's "
+                      "advisor (SKILL.md's one-implementer-one-reviewer rule is unchanged), and "
+                      "its result rewrites that item's Recommendation / Strongest-case lines "
+                      "before the item is asked again, still as a hard-to-reverse item (no "
+                      "bracketed recommendation): ask the owner's own view first, and show the "
+                      "consult's answer (its path and recommendation) only after the owner "
+                      "answers.", batch)
+        self.assertLess(batch.index("## Asking the batch"), batch.index("The batch may offer"))
+        self.assertLess(batch.index("The batch may offer"), batch.index("## Owner questions"))
+        manager = manager_texts()["SKILL.md"]
+        self.assertNotIn("second-opinion", manager)
+        self.assertIn("One implementer and one reviewer per round; no extra advisors or audits "
+                      "but the run-end one.", " ".join(manager.split()))
+
+    def test_recall_never_sends_to_grep(self):
+        """The rendered texts: recall's no-match hint and the post-compaction recall line."""
+        sys.path[:0] = [os.path.join(SKILLS, "manager", "scripts"),
+                        os.path.join(SKILLS, "code-map", "scripts")]
+        try:
+            import recall
+            import scan_guard
+        finally:
+            del sys.path[:2]
+        self.assertEqual(recall.NO_MATCH, " (no match: try another exact phrase from the detail "
+                         "or ask the user; never grep, Read or open the transcript: raw mode "
+                         "already read every line)")
+        plugin = os.path.abspath(os.path.join(SKILLS, ".."))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+                os.environ, {"CODEMAP_NUDGE_PYTHON": "python3", "CODEMAP_NUDGE_ROOT": plugin}):
+            path = os.path.join(tmp, "t.jsonl")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("{}\n")
+            line = scan_guard.recall_line({"source": "compact", "transcript_path": path}, True)
+        self.assertIn("Never grep, Read or open the transcript, even when recall finds nothing "
+                      "or a summary names its path; on no match, try another exact phrase or "
+                      "ask the user.", line)
+
+    def test_version_and_notes(self):
+        self.assertEqual(self.version, "0.9.87")
+        self.assertIn("A Claude Code plugin with eight skills:", self.readme)
+        self.assertIn("- **`second-opinion`** —", self.readme)
+        self.assertIn("a settled decision, a repeat consult, every question round or inside a "
+                      "manager phase)", self.readme)
+        self.assertIn("Since 0.9.87 the `second-opinion` skill", self.readme)
+        self.assertLess(self.readme.index("Since 0.9.86 "), self.readme.index("Since 0.9.87 "))
+        self.assertIn("### 104. Opt-in second opinion and recall fixes (0.9.87)", self.todo)
+        for words in ("Watch: over-offering", "a new consult agent", "a consensus loop",
+                      "a tie-break consult for users", "consults inside manager phases"):
+            self.assertIn(words, self.todo)
 
 
 if __name__ == "__main__":

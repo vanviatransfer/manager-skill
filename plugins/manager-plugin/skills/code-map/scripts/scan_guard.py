@@ -855,8 +855,9 @@ def recall_line(data, plugin_repo):
         return None
     return ("manager-plugin: this session was compacted. To recover one exact detail the summary "
             "lost (an error line, an owner quote, a SHA), run `%s %s \"<exact text>\"` (newest "
-            "matches first; `--max 20` for more). Search one detail at a time; never grep, Read "
-            "or print the transcript whole." % (cmd, quoted))
+            "matches first; `--max 20` for more). Search one detail at a time. Never grep, Read "
+            "or open the transcript, even when recall finds nothing or a summary names its "
+            "path; on no match, try another exact phrase or ask the user." % (cmd, quoted))
 
 
 def run_marker(session):
