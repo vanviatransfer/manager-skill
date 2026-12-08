@@ -1887,5 +1887,57 @@ class Release0984Test(unittest.TestCase):
                       "file.", self.handoff)
 
 
+class Release0985Test(unittest.TestCase):
+    """0.9.85: the prior-art step also asks how the job is best done; the researcher offers one
+    research run first; living-plan asks its rounds with `AskUserQuestion` when available."""
+
+    def setUp(self):
+        skill = os.path.join(SKILLS, "living-plan")
+        with open(os.path.join(skill, "SKILL.md"), encoding="utf-8") as fh:
+            self.plan = " ".join(fh.read().split())
+        with open(os.path.join(skill, "references", "prior-art.md"), encoding="utf-8") as fh:
+            self.ref = " ".join(fh.read().split())
+
+    def test_prior_art_covers_the_approach(self):
+        self.assertIn("an optional short research step: how the job is best done (the approach "
+                      "official docs recommend, alternatives, known pitfalls) and existing "
+                      "open-source projects, products or reference UIs for the same goal.",
+                      self.plan)
+        self.assertIn("- question 1: how this job is best done (the approach the stack's "
+                      "official docs recommend, alternatives, and known pitfalls, each with its "
+                      "source);", self.ref)
+        self.assertLess(self.ref.index("- question 1: how this job is best done"),
+                        self.ref.index("- question 2: which existing open-source projects"))
+        self.assertIn("Known pitfalls go into the affected phases' acceptance criteria or the "
+                      "binding decisions; a recommended approach that differs from the owner's "
+                      "brief becomes an owner question.", self.ref)
+        self.assertIn("at most 5 candidates, a summary of at most 15 lines first", self.ref)
+
+    def test_researcher_offers_one_run_first(self):
+        with open(os.path.join(AGENTS, "researcher.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        line = ("Outside a manager run, offer the user one research run first, in one line a yes "
+                "accepts, when a task turns on outside behaviour (a library, API, tool or "
+                "platform) not yet checked in this session, or after two failed attempts at the "
+                "same problem.")
+        self.assertEqual(text.count(line), 1)
+        self.assertEqual(text.count("offer the user one research run first"), 1)
+        self.assertIn(line, text.split("\n---")[0])
+
+    def test_living_plan_option_questions(self):
+        self.assertIn("When the `AskUserQuestion` tool is available, ask a round with it: at "
+                      "most 4 questions per call, 2-4 options each, your best guess first with "
+                      "`(önerim)` in its label; a question without fitting options, or a round "
+                      "of more than 4 questions, stays numbered text.", self.plan)
+        self.assertIn("A picked option is recorded in Decided without the `(önerim)` marker.",
+                      self.plan)
+        self.assertIn("A hard-to-reverse question stays numbered text: the owner's own view "
+                      "first, no recommendation in it.", self.plan)
+        self.assertIn("Asked as an option, the recurring-work question takes `(önerim)` in its "
+                      "label instead of its bracketed `[önerim]`.", self.plan)
+        self.assertIn("An answer submitted by the question timeout is not the owner's answer: "
+                      "ask again.", self.plan)
+
+
 if __name__ == "__main__":
     unittest.main()

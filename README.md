@@ -396,6 +396,11 @@ bodies and ledger comments, and `/session-handoff` still writes its manager-run 
 Since 0.9.84 that rebuild also reads the compaction summary, and takes a new run id when none is
 found; `/session-handoff` writes the section of any run not yet ended.
 
+Since 0.9.85 the optional prior-art step of a new plan also asks how the job is best done (the
+recommended approach, alternatives, known pitfalls); outside a manager run, sessions offer one
+researcher run first when a task turns on outside behaviour; living-plan asks its question rounds
+with option questions when the `AskUserQuestion` tool is available.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
