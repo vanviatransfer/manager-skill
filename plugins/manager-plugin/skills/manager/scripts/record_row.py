@@ -55,7 +55,8 @@ row's outcome is `blocked` when its verdicts end with `blocked`, else `landed`, 
 `<a>+<b>+<c>` holds each of its parts (`record_check.phase_outcomes`). This lookup runs first, so a
 re-run or the run-close reconcile (`references/final-report.md`) with no options is safe. The
 lookup and the append run under a lock file beside the record (`<record>.lock`; one older than 120
-s is stale and moved aside atomically before removal), and the row is one appended write, so two
+s is stale and moved aside atomically before removal; on Windows a lock just removed by its holder
+is "delete pending" for a moment and counts as held), and the row is one appended write, so two
 calls close together never interleave or duplicate. Exit 2: a usage error (argparse's own); exit 3:
 a file error (unreadable record or ledger, a lock held over 20 s).
 Standard library only; prints one line: `appended: <row>` or `already recorded: <row>`; notes
@@ -84,6 +85,7 @@ ROUND = re.compile(r"review-ledger (\S+) round (\d+): (PASS WITH NOTES|CHANGES R
 BLOCKED = re.compile(r"review-ledger (\S+) blocked: ")
 AUDIT = re.compile(r"[\s>*_`#]*Run-end audit of ")
 LOCK_WAIT, LOCK_STALE = 20.0, 120.0
+WINDOWS = os.name == "nt"
 
 
 class Refused(Exception):
@@ -344,10 +346,16 @@ class Lock(object):
                 finally:
                     os.close(fd)
                 return self
-            except FileExistsError:
-                if self.clear_stale():
+            except (FileExistsError, PermissionError) as error:
+                # Windows: a lock just removed is "delete pending" for a moment, and creating it
+                # again fails with EACCES, not EEXIST: wait as for a held lock, no stale check.
+                if isinstance(error, PermissionError) and not WINDOWS:
+                    raise
+                if isinstance(error, FileExistsError) and self.clear_stale():
                     continue
                 if time.time() > deadline:
+                    if isinstance(error, PermissionError):
+                        raise
                     raise OSError("lock held: %s" % self.path)
                 time.sleep(0.05)
 
