@@ -62,8 +62,9 @@ it (`${CLAUDE_SESSION_ID}`: the literal id SKILL.md gives, never a shell variabl
 the phase id, else a label unique among running dispatches (`<role>-<n>`). Give it as an absolute
 path or with an unquoted `~`, never single-quoted, with `/` separators. No session id
 (`establish-state.md`) → name the lists
-`~/.claude/manager-runs/notes/<run id>-<repo>-ignored-<id>-before.tsv` (`-after.tsv`) instead:
-`<run id>` the run's id (SKILL.md), `<repo>` the bare repository name.
+`~/.claude/manager-runs/notes/<run-id>-<repo>-ignored-<id>-before.tsv` (`-after.tsv`) instead:
+`<run-id>` the run's id (SKILL.md), `<repo>` the bare repository name (no owner, no slash), each
+space replaced by `-`.
 
 ```
 f=<list> && git rev-parse --show-toplevel >/dev/null && mkdir -p "${f%/*}" &&
