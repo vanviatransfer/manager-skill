@@ -78,6 +78,24 @@
 - Unverified: that a session resumed with `--resume` keeps the same session id (and so the same
   marker and notes file).
 
+### No-session-id path, 0.9.84 prompt-audit notes — bundle with the next manager change
+
+Low severity, rare path (a session whose id is empty or still `${...}`); not worth a release of
+their own. Fix them together with the next change to these files.
+- Compaction summary as a verbatim source (`skills/manager/references/establish-state.md`, the
+  no-id rebuild sentence): the summary is model-written and may paraphrase the `Owner standing:`
+  and Rulings lines. Say what to do with a line it only paraphrases (for example: use it marked
+  as paraphrased, or ask the owner again).
+- New run id after a compaction (same sentence, with `model-strategy.md` and `run-record.md`):
+  files keyed by run id split (the run record, review files, the ignored-data lists of a
+  dispatch in flight), and the strategy rules do not say whether the new gate may take a
+  standing policy for a run already under way. Decide which wins, or accept the split record.
+- Triple negation in the handoff's "not yet ended" test (`skills/session-handoff/SKILL.md`):
+  reword positively, mirroring the manager SKILL.md's end-of-run wording.
+- Also carried: two `Release0984Test` lines in `hooks/test_text_rules.py` run past 100 columns;
+  the `establish-state.md` "no new run id" of the re-invocation sits next to the no-id
+  new-run-id fallback (not a contradiction, could be clearer).
+
 ### Advisor model (`/advisor`) in the manager's model strategy — research after the retro
 
 - Source: the "advisor strategy" article (claude.com/resources/articles/the-advisor-strategy)
@@ -4250,8 +4268,9 @@ Landed:
 
 Landed:
 - `establish-state.md`: after a compaction a no-id run rebuilds its notes lines also from the
-  compaction summary (its `Owner standing:` and Rulings lines verbatim), states the rebuilt lines once, and with no run id found anywhere runs the gate again
-  and takes a new run id, said in one line. An id still empty or still in `${...}` form after
+  compaction summary (its `Owner standing:` and Rulings lines verbatim), states the rebuilt
+  lines once, and with no run id found anywhere runs the gate again and takes a new run id,
+  said in one line. An id still empty or still in `${...}` form after
   invoking the manager skill again → no id.
 - session-handoff: the "Manager run" section is written for any run not yet ended (no final
   report that left no decision batch open, not ended by the owner), without the marker-file
