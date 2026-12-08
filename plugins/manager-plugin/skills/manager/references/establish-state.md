@@ -48,22 +48,23 @@ the run skips the `usage` lines (`record_row.py` without `--session`, no `usage.
 report says the session id was missing; the gate's message (no gate asked → the first message to
 the owner or before the first dispatch, whichever comes first) also says so once, in one line, a
 statement and not a question: no run marker, notes file, compaction or context hooks this run.
-After a compaction such a run rebuilds its notes lines from the plan (its `Model strategy:` run
-line as `model-strategy.md` takes it), the PR bodies and the ledger comments, and asks the owner
-again only for answers none of them holds. Otherwise it prints
-`start context | first <n> | latest <n> | growth <n> | over|under 40000`: the input tokens of
-this session's first request (its own floor: system prompt, tools, skills), of its latest, and
-the growth between them; the threshold is the script's `GROWTH` constant, 40,000 tokens. `over` →
-tell the owner once, in their language, in the gate's message (no gate asked → in the first message
-to the owner or before the first dispatch, whichever comes first): one line, a statement, never a
-question, no stop and no file of its own: the numbers; the reason in one clause: every orchestrator
-request re-reads the whole context; the run continues here, or they
-may start it in a fresh session (giving the same request there) or later interrupt (Esc), run
-`/compact` and say "continue". `under` → say nothing and continue. No output, or an error → say
-nothing and continue (it fails open); the notes line is `Start context: none (<reason>); owner: not
-told`. Working-notes line, written with the others at the gate: `Start context: first <n>, latest
-<n>, growth <n>; owner: <told | not told>`, `told` for `over`. The owner moves to a fresh session →
-the run starts again there.
+After a compaction such a run rebuilds its notes lines from the plan (its `Model strategy:` run line
+as `model-strategy.md` takes it), the PR bodies, the ledger comments and the compaction summary (its
+`Owner standing:` and Rulings lines verbatim), states the rebuilt lines once, and asks the owner
+again only for answers none of them holds; none of them holds the run id → the gate again
+(`model-strategy.md`), a new run id, said in one line. Otherwise it prints `start context | first
+<n> | latest <n> | growth <n> | over|under 40000`: the input tokens of this session's first request
+(its own floor: system prompt, tools, skills), of its latest, and the growth between them; the
+threshold is the script's `GROWTH` constant, 40,000 tokens. `over` → tell the owner once, in their
+language, in the gate's message (no gate asked → in the first message to the owner or before the
+first dispatch, whichever comes first): one line, a statement, never a question, no stop and no file
+of its own: the numbers; the reason in one clause: every orchestrator request re-reads the whole
+context; the run continues here, or they may start it in a fresh session (giving the same request
+there) or later interrupt (Esc), run `/compact` and say "continue". `under` → say nothing and
+continue. No output, or an error → say nothing and continue (it fails open); the notes line is
+`Start context: none (<reason>); owner: not told`. Working-notes line, written with the others at
+the gate: `Start context: first <n>, latest <n>, growth <n>; owner: <told | not told>`, `told` for
+`over`. The owner moves to a fresh session → the run starts again there.
 
 ## State lines
 
@@ -179,9 +180,9 @@ lines into its notes at once. `${CLAUDE_SESSION_ID}` in these paths is the liter
 SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file name in the
 `~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available → invoke
 the manager skill again for the substituted id, once per compaction (a run already known to have
-no id skips it); this is the same run (no context check, no new run id); still empty → the
-session has no id: the no-id rules of **Run start: the context check** apply. Never a shell
-variable.
+no id skips it); this is the same run (no context check, no new run id); still empty or still in
+`${...}` form → the session has no id: the no-id rules of **Run start: the context check**
+apply. Never a shell variable.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's

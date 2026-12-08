@@ -1010,7 +1010,7 @@ class Release0966Test(unittest.TestCase):
         self.assertIn("\nname: session-handoff\n", front)
 
     def test_ceiling(self):
-        self.assertLessEqual(len(self.raw), 5390)
+        self.assertLessEqual(len(self.raw), 5387)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1062,11 +1062,12 @@ class Release0966Test(unittest.TestCase):
         self.assertNotIn("handoff-<YYYY-MM-DD-HHMM>.md", self.text)
 
     def test_marker_removed_and_notes_kept(self):
-        for needle in ("only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists",
-                       "`~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`",
+        for needle in ("`~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`",
                        "Then, only with an id, remove the active marker file and keep the notes "
                        "file."):
             self.assertIn(needle, self.text)
+        self.assertNotIn("only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists",
+                         self.text)
         with open(os.path.join(SKILLS, "manager", "references", "establish-state.md"),
                   encoding="utf-8") as fh:
             state = " ".join(fh.read().split())
@@ -1738,8 +1739,8 @@ class Release0981Test(unittest.TestCase):
                       "prints; neither available → invoke the manager skill again for the "
                       "substituted id, once per compaction (a run already known to have no id "
                       "skips it); this is the same run (no context check, no new run id); still "
-                      "empty → the session has no id: the no-id rules of **Run start: the "
-                      "context check** apply. Never a shell variable.", marker)
+                      "empty or still in `${...}` form → the session has no id: the no-id rules "
+                      "of **Run start: the context check** apply. Never a shell variable.", marker)
         self.assertNotIn("the session has no id (context check)", marker)
         self.assertNotIn("invoke the manager skill again once for", marker)
         self.assertNotIn("invoke the manager skill again for the substituted id. Never", marker)
@@ -1762,10 +1763,10 @@ class Release0981Test(unittest.TestCase):
             handoff = " ".join(fh.read().split())
         self.assertIn("never commit it. The id empty or still `${...}` → the name ends at the "
                       "stamp.", handoff)
-        self.assertIn("- Manager run, whenever this conversation holds one; with a session id "
-                      "(neither empty nor still `${...}`) only if "
-                      "`~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists: run id;",
-                      handoff)
+        self.assertIn("- Manager run, whenever this conversation holds one not yet ended (no "
+                      "final report that left no decision batch open, not ended by the owner): "
+                      "run id;", handoff)
+        self.assertNotIn("(neither empty nor still `${...}`) only if", handoff)
         self.assertNotIn("- Manager run, only if `~/.claude/manager-runs/active/", handoff)
 
 
@@ -1815,16 +1816,19 @@ class Release0983Test(unittest.TestCase):
     def test_no_id_run_rebuilds_its_notes_after_a_compaction(self):
         self.assertIn("compaction or context hooks this run. After a compaction such a run "
                       "rebuilds its notes lines from the plan (its `Model strategy:` run line as "
-                      "`model-strategy.md` takes it), the PR bodies and the ledger comments, and "
-                      "asks the owner again only for answers none of them holds.", self.state)
+                      "`model-strategy.md` takes it), the PR bodies, the ledger comments and the "
+                      "compaction summary", self.state)
+        self.assertNotIn("the PR bodies and the ledger comments, and asks the owner again",
+                         self.state)
         self.assertNotIn("(its `Model strategy:` run line),", self.state)
 
     def test_invoking_again_is_once_and_the_same_run(self):
         marker = self.state.split("## Run marker")[1]
         self.assertIn("invoke the manager skill again for the substituted id, once per "
                       "compaction (a run already known to have no id skips it); this is the same "
-                      "run (no context check, no new run id); still empty → the session has no "
-                      "id: the no-id rules of **Run start: the context check** apply.", marker)
+                      "run (no context check, no new run id); still empty or still in `${...}` "
+                      "form → the session has no id: the no-id rules of **Run start: the context "
+                      "check** apply.", marker)
         self.assertNotIn("no id (context check).", marker)
 
     def test_no_id_dispatch_fields_after_a_compaction(self):
@@ -1835,11 +1839,52 @@ class Release0983Test(unittest.TestCase):
         self.assertNotIn("come only from the notes and the brief files", dispatch)
 
     def test_handoff_writes_a_no_id_run_from_the_conversation(self):
-        self.assertIn("with no id as last stated in this conversation, each marked `ONLY HERE`;",
-                      self.handoff)
+        self.assertIn("or, with no id or no such file, as last stated in this conversation, "
+                      "each of those marked `ONLY HERE`;", self.handoff)
+        self.assertNotIn("with no id as last stated in this conversation, each marked",
+                         self.handoff)
         self.assertIn("Then, only with an id, remove the active marker file and keep the notes "
                       "file.", self.handoff)
         self.assertNotIn("Then remove the active marker file", self.handoff)
+
+
+class Release0984Test(unittest.TestCase):
+    """0.9.84: a no-id run rebuilds its notes after a compaction also from the compaction summary, states the rebuilt lines once and takes a new run id when none is found;
+    an id still in `${...}` form counts as none; session-handoff writes the section of any run not
+    yet ended, from the conversation when the notes file is missing."""
+
+    def setUp(self):
+        self.state = manager_texts()["establish-state.md"]
+        with open(os.path.join(SKILLS, "session-handoff", "SKILL.md"), encoding="utf-8") as fh:
+            self.handoff = " ".join(fh.read().split())
+
+    def test_rebuild_sources_and_new_run_id(self):
+        self.assertIn("compaction or context hooks this run. After a compaction such a run "
+                      "rebuilds its notes lines from the plan (its `Model strategy:` run line as "
+                      "`model-strategy.md` takes it), the PR bodies, the ledger comments and the "
+                      "compaction summary (its `Owner standing:` and Rulings lines verbatim), states the rebuilt lines once, and "
+                      "asks the owner again only for answers none of them holds; none of them "
+                      "holds the run id → the gate again (`model-strategy.md`), a new run id, "
+                      "said in one line.", self.state)
+        self.assertNotIn("the brief files' `Run:` field", self.state)
+
+    def test_unsubstituted_id_is_no_id(self):
+        marker = self.state.split("## Run marker")[1]
+        self.assertIn("still empty or still in `${...}` form → the session has no id:", marker)
+        self.assertNotIn("new run id); still empty → the session", marker)
+
+    def test_handoff_covers_any_run_not_yet_ended(self):
+        self.assertIn("- Manager run, whenever this conversation holds one not yet ended (no "
+                      "final report that left no decision batch open, not ended by the owner): "
+                      "run id; the owner's model-strategy answer verbatim; the working-notes "
+                      "lines verbatim from `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` "
+                      "(the new session has another id and won't read this file by itself), or, "
+                      "with no id or no such file, as last stated in this conversation, each of "
+                      "those marked `ONLY HERE`; phase in flight", self.handoff)
+        self.assertNotIn("~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists",
+                         self.handoff)
+        self.assertIn("Then, only with an id, remove the active marker file and keep the notes "
+                      "file.", self.handoff)
 
 
 if __name__ == "__main__":
