@@ -38,9 +38,14 @@ owner gave a detailed brief, you may need no other question; still ask, in the f
 there a trap, constraint, invariant or known failure mode in this work you already know of?"; its
 answers go into the affected phases' acceptance criteria or into the binding decisions.
 Auto mode never replaces these questions: ask them and wait for the answers.
+When the `AskUserQuestion` tool is available, ask a round with it: at most 4 questions per call,
+2-4 options each, your best guess first with `(önerim)` in its label; a question without fitting
+options, or a round over 4, stays numbered text. An answer submitted by the question timeout is not
+the owner's answer: ask again.
 
 **Prior art.** Before writing a new plan (never for an update), offer the owner once (with the
-first question batch, if any) an optional short research step on existing open-source projects,
+first question batch, if any) an optional short research step: how the job is best done (the
+approach official docs recommend, alternatives, known pitfalls) and existing open-source projects,
 products or reference UIs for the same goal. Yes → `references/prior-art.md`; no → skip it.
 
 ## 2. Shape the work

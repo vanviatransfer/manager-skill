@@ -4284,3 +4284,25 @@ Landed:
   the new text.
 - Review round 1: the brief files dropped as a run-id source (they are the plugin's templates;
   filled-in dispatches live only in the transcript); context-check paragraph rewrapped.
+
+### 102. Research-first and option questions (0.9.85)
+
+Landed:
+- living-plan **Prior art**: the optional research step for a new plan also covers how the job
+  is best done (the approach official docs recommend, alternatives, known pitfalls).
+  `prior-art.md` asks that first, each with its source; known pitfalls go into the affected
+  phases' acceptance criteria or the binding decisions, and a recommended approach that differs
+  from the owner's brief becomes an owner question. Still opt-in, new plans only, same summary
+  limit.
+- researcher description: one sentence offering the user one research run first (one line a yes
+  accepts) when a task turns on outside behaviour not yet checked in this session, or after two
+  failed attempts at the same problem.
+- living-plan step 1: with the `AskUserQuestion` tool available, a question round uses it (at most
+  4 questions per call, 2-4 options each, best guess first with `(önerim)`); a question without
+  fitting options, or a round over 4, stays numbered text; an answer submitted by the question
+  timeout is not the owner's answer. Manager SKILL.md unchanged.
+- Not taken: option questions for the manager's owner-decision batch (bare `evet`, D-id answers,
+  conditional and hard-to-reverse items, batches over 4, headless runs); a UserPromptSubmit or
+  SessionStart research nudge (every-turn cost); the researcher sentence is unmeasured: watch
+  whether it triggers.
+- Tests: `Release0985Test`.
