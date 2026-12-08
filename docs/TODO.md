@@ -4309,3 +4309,41 @@ Landed:
   SessionStart research nudge (every-turn cost); the researcher sentence is unmeasured: watch
   whether it triggers.
 - Tests: `Release0985Test`.
+
+### 103. Compaction preservation rules and bounded transcript recall (0.9.86)
+
+Landed:
+- `manager-run-compact.sh` PreCompact: all three forms (delegation, full manager, short
+  notes-file) keep each decision with its reason and each unresolved error line exactly as
+  printed, and mark an owner quote not kept word for word "(paraphrased)", never invented. The
+  delegation form also keeps each failed approach as "tried <X>: failed because <Y>" and each
+  open objective with its completion condition; the manager forms leave those to the notes
+  file, so the summary holds no second copy. The short form's test cap rises from 700 to 800.
+- `skills/manager/scripts/recall.py TRANSCRIPT TEXT [--max N]`: standard library, read-only,
+  streamed line by line; literal, case-insensitive; newest first, 8 matches (`--max` up to 20),
+  150 characters either side, 4,000 characters in all; a last line with the counts and
+  `mode fields` or `mode raw`. Fields mode reads only `user`/`assistant` message text, tool_use
+  input and tool_result content, skipping api-request-blob, attachment, system, the
+  toolUseResult copy, sidechain, compact-summary and meta records, thinking blocks, and its own
+  earlier calls with their results (by tool_use id; a call is a Bash or PowerShell tool_use
+  whose command runs recall.py, never a Read, Edit or `git diff` of it). On 0 field matches,
+  one raw scan of each line, every record type included, those fields mode skips too (only the
+  lines of earlier recall calls and their tool_results skipped, repeats collapsed, each hit
+  tagged with its record type; for a term with a quote, backslash or newline, which may miss
+  there, the last line says so). Exit 0 on no match.
+- `scan_guard.start_line` adds the recall command after a compaction only (`SessionStart`,
+  source `compact`, a readable transcript) when the repository uses the plugin, a manager-run
+  marker exists for the session, or the transcript dispatched a `manager-plugin:` agent; built
+  with the existing Python discovery and `plugin_command` quoting. Nothing at startup, resume,
+  clear or SubagentStart.
+- README: the 0.9.85 note adds "or after two failed attempts at the same problem"; living-plan
+  step 1: the rest of a round still goes through `AskUserQuestion`, the numbered-text questions
+  (the first round's trap question among them) follow after the tool's answers. Manager
+  SKILL.md unchanged.
+- Not taken: regex search; a session-id lookup of the transcript; subagent transcripts; output
+  at startup, resume or SubagentStart; an index.
+- Watch: the transcript JSONL format is undocumented and already grew duplicate record types
+  (api-request-blob); a field rename would make fields mode miss silently. The raw fallback and
+  the `records` count reduce that; watch for zero-match misses of details that are there.
+- Tests: `test_recall.py`, the recall-line tests in `test_scan_guard.py`, the PreCompact
+  sentences in `test_manager_compaction.py`, `Release0986Test`.

@@ -41,7 +41,10 @@ Auto mode never replaces these questions: ask them and wait for the answers.
 When the `AskUserQuestion` tool is available, ask a round with it: at most 4 questions per call,
 2-4 options each, your best guess first with `(önerim)` in its label; a question without fitting
 options, or a round of more than 4 questions, stays numbered text. A hard-to-reverse question
-stays numbered text: the owner's own view first, no recommendation in it. Asked as an option, the
+stays numbered text: the owner's own view first, no recommendation in it. When only some
+questions of a round stay numbered text (no fitting options, hard to reverse), the rest still go
+through the tool; the numbered-text questions (the first round's trap question among them)
+follow in the same message, after the tool's answers. Asked as an option, the
 recurring-work question takes `(önerim)` in its label instead of its bracketed `[önerim]`. A picked
 option is recorded in Decided without the `(önerim)` marker. An answer submitted by the question
 timeout is not the owner's answer: ask again.

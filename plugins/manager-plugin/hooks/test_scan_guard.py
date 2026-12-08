@@ -526,6 +526,87 @@ class HookTest(unittest.TestCase):
                                         "(never search the disk for these): "), line)
         self.assertNotIn("bad", line)
 
+    def compact(self, transcript, source="compact", event="SessionStart", session="s",
+                cwd=None):
+        """agent-paths.sh's additionalContext for a session start, or None."""
+        data = json.dumps({"session_id": session, "transcript_path": transcript,
+                           "cwd": cwd or self.root, "hook_event_name": event, "source": source})
+        code, out, err = self.run_sh(PATHS, data, args=[event])
+        self.assertEqual((code, err), (0, ""))
+        return json.loads(out)["hookSpecificOutput"]["additionalContext"] if out else None
+
+    def recall_transcript(self, *lines, name="t s.jsonl"):
+        path = os.path.join(self.tmp, name)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("".join(line + "\n" for line in lines))
+        return path
+
+    def recall_line(self, transcript):
+        script = os.path.join(PLUGIN, "skills", "manager", "scripts", "recall.py")
+        return ('manager-plugin: this session was compacted. To recover one exact detail the '
+                'summary lost (an error line, an owner quote, a SHA), run `%s "%s" "%s" '
+                '"<exact text>"` (newest matches first; `--max 20` for more). Search one detail '
+                'at a time; never grep, Read or print the transcript whole.'
+                % (PY, SL(script), SL(transcript)))
+
+    @needs_sh
+    def test_recall_line_after_a_compaction_under_each_gate(self):
+        plain = self.recall_transcript(json.dumps({"type": "user", "message": {"content": "hi"}}))
+        sent = self.recall_transcript(
+            json.dumps({"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "Agent",
+                 "input": {"subagent_type": "manager-plugin:worker"}}]}}), name="d.jsonl")
+        other = self.recall_transcript(
+            json.dumps({"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "Agent",
+                 "input": {"subagent_type": "general-purpose"}}]}}), name="g.jsonl")
+        self.assertIsNone(self.compact(plain), "no gate: an unmarked repository, no run")
+        self.assertIsNone(self.compact(other), "a general-purpose dispatch is no gate")
+        # gate: the transcript dispatched a plugin agent
+        line = self.recall_line(sent)
+        self.assertEqual(self.compact(sent), line)
+        self.assertLess(len(line), 600)
+        for source in ("startup", "resume", "clear"):
+            self.assertIsNone(self.compact(sent, source=source), source)
+        self.assertIsNone(self.compact(sent, event="SubagentStart"))
+        self.assertIsNone(self.compact(os.path.join(self.tmp, "none.jsonl")))
+        self.assertIsNone(self.compact(self.tmp), "a folder")
+        # gate: a manager-run marker for this session
+        home = os.path.join(self.tmp, "home")
+        os.makedirs(os.path.join(home, ".claude", "manager-runs", "active"))
+        open(os.path.join(home, ".claude", "manager-runs", "active", "s"), "w").close()
+        self.env["HOME"] = home
+        self.assertEqual(self.compact(plain), self.recall_line(plain))
+        self.assertIsNone(self.compact(plain, session="other"), "another session's marker")
+        self.assertIsNone(self.compact(plain, source="resume"))
+        self.env["HOME"] = FAKE_HOME
+        # gate: a repository that uses the plugin; the paths line stays first and unchanged
+        open(os.path.join(self.root, ".codemap.json"), "w", encoding="utf-8").close()
+        self.assertEqual(self.compact(plain), self.start_line() + "\n" + self.recall_line(plain))
+        for source in ("startup", "resume", "clear"):
+            self.assertEqual(self.compact(plain, source=source), self.start_line(), source)
+        self.env["CLAUDE_PLUGIN_ROOT"] = os.path.join(self.tmp, "missing")
+        self.assertIsNone(self.compact(plain), "no runnable command: nothing to say")
+
+    def test_recall_line_quotes_the_transcript_path(self):
+        odd = os.path.join(self.tmp, "a `b` $c")
+        os.makedirs(odd)
+        path = self.recall_transcript('{"subagent_type": "manager-plugin:reviewer"}',
+                                      name=os.path.join(odd, "t.jsonl"))
+        with self.paths_env():
+            line = scan_guard.recall_line({"source": "compact", "transcript_path": path,
+                                           "hook_event_name": "SessionStart"}, False)
+        quoted = search_nudge.quote_path(path, os.name == "nt")
+        self.assertIn('/recall.py" %s "<exact text>"`' % quoted, line)
+        self.assertIn("\\`b\\` \\$c", quoted)
+        self.assertNotIn("\\t.jsonl", line, "a Windows path is printed with forward slashes")
+        with self.paths_env():
+            self.assertIsNone(scan_guard.recall_line(
+                {"source": "compact", "transcript_path": path, "agent_id": "a1"}, True))
+            self.assertIsNone(scan_guard.recall_line(
+                {"source": "compact", "transcript_path": path,
+                 "hook_event_name": "SubagentStart"}, True))
+
     def test_hook_entries(self):
         with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as fh:
             hooks = json.load(fh)["hooks"]

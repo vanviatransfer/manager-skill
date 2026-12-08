@@ -22,7 +22,10 @@ additionalContext: prefix `timeout 120`. The state is the search nudge's marker 
 `scan_guard.py start` is the SessionStart and SubagentStart hook (hooks/agent-paths.sh): in a
 repository with a `.codemap.json`, a manager-plugin rules marker in AGENTS.md or CLAUDE.md, or a
 marked self-training skill, it adds one line with the absolute `codemap.py` and `skilltrain.py`
-commands to the session's or the subagent's context; elsewhere it prints nothing.
+commands to the session's or the subagent's context; elsewhere it prints nothing. After a
+compaction (SessionStart, source `compact`), with a readable transcript, in such a repository,
+in a manager run (its marker) or in a session that dispatched a manager-plugin agent, it adds
+one more line: the runnable `recall.py` command to find one exact lost detail in the transcript.
 
 The search nudge (search_nudge.py) imports `refused` so a command refused here doesn't use up
 its once-per-session block. Output goes to stdout; the sh wrapper sends a refusal to stderr.
@@ -75,6 +78,10 @@ MAX_DEPTH = 4
 # on one long word (a 160 KB base64 -EncodedCommand took about 1 s, 850 KB 24 s), past a hook's
 # time budget, and no hand-written scan is that long.
 MAX_COMMAND = 64 * 1024
+# The recall line's gates: a plain session id, and a transcript line that dispatched a plugin
+# agent (as manager-run-compact.sh greps it).
+RUN_ID = re.compile(r"[A-Za-z0-9_-]+\Z")
+DISPATCH = re.compile(rb'"subagent_type"\s*:\s*"manager-plugin:')
 
 
 def norm(path):
@@ -811,17 +818,64 @@ def start_line(data, clock=None):
         # a folder whose path can't be quoted on one line is skipped (no command without --root)
         uses = [(t, repo_uses(t)) for t in sn.repos_below(cwd, clock=clock)
                 if sn.quote_path(t, os.name == "nt") and marked(t)]
+    recall = recall_line(data, bool(uses))
     uses = [(t, u) for t, u in uses if u]
     if not uses:
-        return None
+        return recall
     head = ("manager-plugin: the plugin's scripts, runnable as given (never search the disk for "
             "these)")
     if len(uses) == 1:
-        return "%s: %s." % (head, uses[0][1])
-    named = ["`%s`: %s" % (clean(os.path.basename(t)), u) for t, u in uses]
-    more = " and %d more" % (len(named) - 3) if len(named) > 3 else ""
-    return ("%s, for the %d repositories below this folder that use the plugin (cd into the "
-            "repository you work on): %s%s." % (head, len(named), "; ".join(named[:3]), more))
+        line = "%s: %s." % (head, uses[0][1])
+    else:
+        named = ["`%s`: %s" % (clean(os.path.basename(t)), u) for t, u in uses]
+        more = " and %d more" % (len(named) - 3) if len(named) > 3 else ""
+        line = ("%s, for the %d repositories below this folder that use the plugin (cd into the "
+                "repository you work on): %s%s." % (head, len(named), "; ".join(named[:3]),
+                                                     more))
+    return "%s\n%s" % (line, recall) if recall else line
+
+
+def recall_line(data, plugin_repo):
+    """After a compaction (SessionStart, source `compact`) with a readable transcript, in a
+    session that is a manager run (its marker), that dispatched a manager-plugin agent or that
+    works in a repository using the plugin: the runnable `recall.py` command, or None."""
+    if not isinstance(data, dict) or data.get("source") != "compact" or data.get("agent_id"):
+        return None
+    if data.get("hook_event_name") not in (None, "SessionStart"):
+        return None
+    path = data.get("transcript_path")
+    if not isinstance(path, str) or not path or not os.path.isfile(path) or \
+            not os.access(path, os.R_OK):
+        return None
+    if not (plugin_repo or run_marker(data.get("session_id")) or dispatched(path)):
+        return None
+    cmd = sn.plugin_command("manager", "recall.py")
+    quoted = sn.quote_path(path, os.name == "nt")
+    if not cmd or not quoted:
+        return None
+    return ("manager-plugin: this session was compacted. To recover one exact detail the summary "
+            "lost (an error line, an owner quote, a SHA), run `%s %s \"<exact text>\"` (newest "
+            "matches first; `--max 20` for more). Search one detail at a time; never grep, Read "
+            "or print the transcript whole." % (cmd, quoted))
+
+
+def run_marker(session):
+    """True if ~/.claude/manager-runs/active/<session id> exists (a manager run)."""
+    if not isinstance(session, str) or not RUN_ID.match(session):
+        return False
+    homes = {h for h in (os.environ.get("HOME"), os.path.expanduser("~")) if h}
+    return any(os.path.isfile(os.path.join(h, ".claude", "manager-runs", "active", session))
+               for h in homes)
+
+
+def dispatched(path):
+    """True if the transcript dispatched a manager-plugin agent; read line by line, stops at the
+    first one."""
+    try:
+        with open(path, "rb") as fh:
+            return any(DISPATCH.search(line) for line in fh)
+    except OSError:
+        return False
 
 
 def marked(top):
