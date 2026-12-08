@@ -10,7 +10,9 @@ import json
 import os
 import re
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 from test_manager_compaction import manager_texts
 from test_trigger_clauses import AGENTS, SKILLS
@@ -2081,8 +2083,9 @@ class Release0987Test(unittest.TestCase):
                       "advisor (SKILL.md's one-implementer-one-reviewer rule is unchanged), and "
                       "its result rewrites that item's Recommendation / Strongest-case lines "
                       "before the item is asked again, still as a hard-to-reverse item (no "
-                      "bracketed recommendation): the owner's own view first, then the "
-                      "consult's answer path, shown only after that answer.", batch)
+                      "bracketed recommendation): ask the owner's own view first, and show the "
+                      "consult's answer (its path and recommendation) only after the owner "
+                      "answers.", batch)
         self.assertLess(batch.index("## Asking the batch"), batch.index("The batch may offer"))
         self.assertLess(batch.index("The batch may offer"), batch.index("## Owner questions"))
         manager = manager_texts()["SKILL.md"]
@@ -2091,16 +2094,27 @@ class Release0987Test(unittest.TestCase):
                       "but the run-end one.", " ".join(manager.split()))
 
     def test_recall_never_sends_to_grep(self):
-        with open(os.path.join(SKILLS, "code-map", "scripts", "scan_guard.py"),
-                  encoding="utf-8") as fh:
-            guard = " ".join(fh.read().split())
-        self.assertIn("Never grep, Read \" \"or open the transcript, even when recall finds "
-                      "nothing or a summary names its \" \"path; on no match, try another exact "
-                      "phrase or ask the user.", guard)
-        with open(os.path.join(SKILLS, "manager", "scripts", "recall.py"),
-                  encoding="utf-8") as fh:
-            self.assertIn("never grep, \"\n            \"Read or open the transcript: raw mode "
-                          "already read every line)", fh.read())
+        """The rendered texts: recall's no-match hint and the post-compaction recall line."""
+        sys.path[:0] = [os.path.join(SKILLS, "manager", "scripts"),
+                        os.path.join(SKILLS, "code-map", "scripts")]
+        try:
+            import recall
+            import scan_guard
+        finally:
+            del sys.path[:2]
+        self.assertEqual(recall.NO_MATCH, " (no match: try another exact phrase from the detail "
+                         "or ask the user; never grep, Read or open the transcript: raw mode "
+                         "already read every line)")
+        plugin = os.path.abspath(os.path.join(SKILLS, ".."))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+                os.environ, {"CODEMAP_NUDGE_PYTHON": "python3", "CODEMAP_NUDGE_ROOT": plugin}):
+            path = os.path.join(tmp, "t.jsonl")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("{}\n")
+            line = scan_guard.recall_line({"source": "compact", "transcript_path": path}, True)
+        self.assertIn("Never grep, Read or open the transcript, even when recall finds nothing "
+                      "or a summary names its path; on no match, try another exact phrase or "
+                      "ask the user.", line)
 
     def test_version_and_notes(self):
         self.assertEqual(self.version, "0.9.87")

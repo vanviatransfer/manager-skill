@@ -15,7 +15,8 @@ seeing the session's view, then weighs that view once. The user still decides.
   best way for, or one a research report feeds. A hard task alone is no trigger.
 - Never for lookups, reversible or cosmetic choices, a decision already made, a second consult on
   the same question, every question round, or inside a manager phase (a manager run offers it
-  only in its owner batch, under the manager skill's **Asking the batch**).
+  only in its owner batch, under the manager skill's references, `owner-decisions.md`,
+  **Asking the batch**).
 - Cost, said in the offer: one fresh subagent that reads the rules and inputs, plus one resume.
 
 ## Procedure

@@ -91,7 +91,8 @@ The batch may offer a consult (the `second-opinion` skill) on a named hard-to-re
 runs only on the owner's yes, is not a round's advisor (SKILL.md's one-implementer-one-reviewer
 rule is unchanged), and its result rewrites that item's Recommendation / Strongest-case lines
 before the item is asked again, still as a hard-to-reverse item (no bracketed recommendation):
-the owner's own view first, then the consult's answer path, shown only after that answer.
+ask the owner's own view first, and show the consult's answer (its path and recommendation) only
+after the owner answers.
 
 ```
 Devam etmek için <k> karar gerekiyor. Önerim köşeli parantezde.

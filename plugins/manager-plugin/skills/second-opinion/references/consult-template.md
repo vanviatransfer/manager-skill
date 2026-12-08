@@ -1,4 +1,6 @@
-# Consult brief template
+# Consult template
+
+Manual consult (no brief file); answer as **Answer** below.
 
 This template has no field for the session's view; do not add one.
 
@@ -30,7 +32,8 @@ what alternative or known pitfall is missing; does it fit the repository>
 ## Answer
 
 Write the full answer to <a new file in the session scratchpad, or a temp path; outside every
-repository> (the only file you write; with Bash, one heredoc with a quoted delimiter) and return
+repository> (the only file you write; with Write, or (reviewer, no Write tool) one Bash heredoc
+with a quoted delimiter) and return
 its verdict line, its last line and the path; the write fails → return the full answer.
 
 Within <word limit> words:
