@@ -4196,4 +4196,10 @@ Landed:
 - Review round 1: with no id the ignored-data measurement and the `usage` lines are skipped and
   the final report says so; after a compaction, or with the variable unsubstituted, the id is the
   file name in the `active/<id>` path the compaction hook prints.
+- Review round 2: `dispatch.md`'s ignored-data guard is skipped with no session id (no failed
+  measurement).
+- Review round 3: the id is the one SKILL.md gave at load, else the hook's `active/<id>` name
+  after a compaction, else the manager skill invoked again; with no id no marker, notes file or
+  `-ignored` tsv at all (lines stated once); session-handoff drops the id from the file name and
+  writes no manager-run section with no id (its ceiling is 5252).
 - Tests: `Release0981Test`.

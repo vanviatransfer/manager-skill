@@ -1010,7 +1010,7 @@ class Release0966Test(unittest.TestCase):
         self.assertIn("\nname: session-handoff\n", front)
 
     def test_ceiling(self):
-        self.assertLessEqual(len(self.raw), 5143)
+        self.assertLessEqual(len(self.raw), 5252)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1703,9 +1703,14 @@ class Release0981Test(unittest.TestCase):
 
     def test_empty_id_guard(self):
         self.assertIn("That id empty or still in `${...}` form → the session has no id: skip the "
-                      "check, write the notes line as `Start context: none (no session id); "
-                      "owner: not told`, and write no marker, notes file or `-ignored` tsv under "
-                      "an empty name", self.start)
+                      "check and write no marker, notes file or `-ignored` tsv at all; state the "
+                      "notes lines once instead (**Run marker**, \"Can't be written\"), among "
+                      "them `Start context: none (no session id); owner: not told`.", self.start)
+        self.assertNotIn("under an empty name", self.start)
+        self.assertNotIn("write the notes line as `Start context: none (no session id)",
+                         self.start)
+        self.assertIn("Can't be written → state each line once, when set or changed.",
+                      self.state.split("## Run marker")[1])
         self.assertIn("No output, or an error → say nothing and continue (it fails open); the "
                       "notes line is `Start context: none (<reason>); owner: not told`.",
                       self.start)
@@ -1721,24 +1726,32 @@ class Release0981Test(unittest.TestCase):
 
     def test_id_after_a_compaction_is_the_hook_path_name(self):
         marker = self.state.split("## Run marker")[1]
-        self.assertIn("After a compaction, or whenever SKILL.md's sentence shows the variable "
-                      "unsubstituted (e.g. re-read with Read), the id is the file name in the "
-                      "`~/.claude/manager-runs/active/<id>` path the compaction hook prints, the "
-                      "literal id.", marker)
+        self.assertIn("`${CLAUDE_SESSION_ID}` in these paths is the literal id: the one SKILL.md "
+                      "gave at load (**Run marker** paragraph); after a compaction, the file name "
+                      "in the `~/.claude/manager-runs/active/<id>` path the compaction hook "
+                      "prints; neither available → invoke the manager skill again for the "
+                      "substituted id. Never a shell variable.", marker)
+        self.assertNotIn("re-read with Read), the id is the file name", marker)
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                "manager-run-compact.sh"), encoding="utf-8") as fh:
             self.assertIn("~/.claude/manager-runs/active/$id", fh.read())
 
     def test_marker_paths_and_other_references_use_the_literal_id(self):
         marker = self.state.split("## Run marker")[1]
-        self.assertIn("`${CLAUDE_SESSION_ID}` in these paths is the literal id SKILL.md gives",
-                      marker)
         self.assertIn("The hooks read both.", marker)
         self.assertIn("(`${CLAUDE_SESSION_ID}`: the literal id SKILL.md gives, never a shell "
                       "variable)", self.dispatch)
         self.assertNotIn("is the name of the **Run marker** file", self.record)
         self.assertIn("`--session <session id>` (the literal id;", self.record)
         self.assertIn("`<session id>` is this session's id as SKILL.md gives it", self.record)
+
+    def test_handoff_skips_an_empty_id(self):
+        with open(os.path.join(SKILLS, "session-handoff", "SKILL.md"), encoding="utf-8") as fh:
+            handoff = " ".join(fh.read().split())
+        self.assertIn("never commit it. The id empty or still `${...}` → the name ends at the "
+                      "stamp.", handoff)
+        self.assertIn("- Manager run, only if `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` "
+                      "exists and that id is neither empty nor still `${...}`: run id;", handoff)
 
 
 if __name__ == "__main__":
