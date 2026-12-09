@@ -2442,10 +2442,12 @@ class Release0993Test(unittest.TestCase):
 
     def test_plan_diff_self_check(self):
         step = self.brief().split("4. **PR**")[1].split("5. **Validate.**")[0]
-        self.assertIn("Before each push of a phase PR, read `git diff --word-diff <base-sha> -- "
-                      "<plan-path>` and undo any change this step does not allow.", step)
+        self.assertIn("Before each phase PR push, read `git diff --word-diff "
+                      "origin/<default>...HEAD -- <plan-path>` and undo any change steps 4 and 5 "
+                      "do not allow.", step)
+        self.assertNotIn("--word-diff <base-sha>", step)
         self.assertLess(step.index("unchanged text stays untranslated"),
-                        step.index("Before each push of a phase PR"))
+                        step.index("Before each phase PR push"))
 
 
 if __name__ == "__main__":

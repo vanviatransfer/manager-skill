@@ -4552,9 +4552,11 @@ Landed:
   rounds and integrations included, `<code map> check` at the head being pushed exits 0, else
   build and commit again. The **Fix round** section already re-runs full validation and needs no
   copy.
-- implementer-brief.md step 4 **PR**, after the plan-edit rules: before each push of a phase PR,
-  read `git diff --word-diff <base-sha> -- <plan-path>` and undo any change step 4 does not allow.
-  The rules it enforces are not restated.
+- implementer-brief.md step 4 **PR**, after the plan-edit rules: before each phase PR push, read
+  `git diff --word-diff origin/<default>...HEAD -- <plan-path>` and undo any change steps 4 and 5
+  do not allow. The three-dot diff compares against the merge base, so plan edits that landed on
+  the default branch through an integration are not reverted; step 5's corrections of stale plan
+  statements stay allowed. The rules it enforces are not restated.
 - Tests: `Release0993Test` with the moved version pin and the new text pins;
   `SizeCeilingTest.test_briefs` raises the implementer-brief ceiling 1567 -> 1619 (owner
   approved).

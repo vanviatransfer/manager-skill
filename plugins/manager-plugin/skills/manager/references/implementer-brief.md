@@ -85,8 +85,9 @@ their trigger holds (again after compaction):
    require; never change this phase's objective, scope, risk, acceptance or validation unless a
    Ruling requires it, then quote it in the change log. New or changed plan text: English, whatever
    language a project rule names (owner quotes verbatim); unchanged
-   text stays untranslated unless the phase says so. Before each push of a phase PR, read
-   `git diff --word-diff <base-sha> -- <plan-path>` and undo any change this step does not allow.
+   text stays untranslated unless the phase says so. Before each phase PR push, read
+   `git diff --word-diff origin/<default>...HEAD -- <plan-path>` and undo any change steps 4 and 5
+   do not allow.
 5. **Validate.** Before final validation, check each new or changed plan, vault, doc or user-facing
    statement against its backing code or source. A changed behaviour, decision or status: search the
    plan, vault and rules-named docs for the old statement's key terms; fix every line still stating
@@ -95,12 +96,13 @@ their trigger holds (again after compaction):
    tracked files only); before each push, fix rounds and integrations included, `<code map> check`
    at the head being pushed exits 0, else build and commit again. Develop with targeted tests
    only; on your final commit (and once after an integration) run every required validation
-   command once (a `(when: <trigger>)` command only if this phase's diff matches it, re-judged each fix round or integration; list skips
-   and why under Validation), output to a file (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo
-   $?`; long probes too; without `timeout`, plain `cmd`; plan or project limits win; 124/137 =
-   fail); only exit codes and failure summaries enter context. Set the Bash tool's `timeout` above
-   the command's own (max 10 min). Longer: background, log ending in an end-marker line; never end
-   your turn while it runs (that kills it); when only waiting is left, one
+   command once (a `(when: <trigger>)` command only if this phase's diff matches it, re-judged
+   each fix round or integration; list skips and why under Validation), output to a file
+   (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo $?`; long probes too; without
+   `timeout`, plain `cmd`; plan or project limits win; 124/137 = fail); only exit codes
+   and failure summaries enter context. Set the Bash tool's `timeout` above the command's own (max
+   10 min). Longer: background, log ending in an end-marker line; never end your turn while it runs
+   (that kills it); when only waiting is left, one
    foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do sleep 15; done'` per call, never
    a `tail` poll. Write a multi-line script with Write and run the file, not an inline heredoc. An
    exclusive resource (a lock, a Docker stack, a shared DB, a port) held by another agent → `RESULT:
