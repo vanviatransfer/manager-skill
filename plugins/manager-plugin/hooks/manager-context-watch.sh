@@ -22,8 +22,8 @@
 # Agent call, no transcript or no request in its end, no HOME, no Python. The notes folder holds no
 # marker: only active/ is looked at. Plain POSIX sh: without any run marker on this machine it ends
 # here, before Python starts. The logic is context_watch.py beside the manager skill's usage.py, run
-# with the Python found much as the code-map skill's rule does (python3, python, py -3; on Windows,
-# a python3 or python under WindowsApps is tried last, after py -3). It reads the hook input, the
+# with the Python found with find-python.sh, no forks (MANAGER_PYTHON, python3, python, py -3; a
+# python3 or python under WindowsApps last). It reads the hook input, the
 # marker folder and the transcript (its end; for the budget's floor, all of it), writes nothing and
 # fails open (exit 0, no output) on any error.
 
@@ -36,16 +36,13 @@ set -- "$runs"/*
 here=${0%[/\\]*}
 script="$here/../skills/manager/scripts/context_watch.py"
 [ -f "$script" ] || exit 0
-# A python3 or python under WindowsApps (often a Microsoft Store stub, slow to fail) is
-# tried only last (`+`), after `py -3`.
-for c in python3 python "py -3" +python3 +python; do
-  case "$c:$(command -v "${c#+}" 2>/dev/null)" in
-    +*[/\\][Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss][/\\]*) c=${c#+} ;;
-    +* | *[/\\][Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss][/\\]*) continue ;;
-  esac
-  out=$(printf '%s' "$input" | PYTHONDONTWRITEBYTECODE=1 $c "$script" "$runs" 2>/dev/null) ||
-    continue
+[ -f "$here/find-python.sh" ] || exit 0
+# The Python lookup (MANAGER_PYTHON, python3, python, py -3, WindowsApps last), no forks.
+. "$here/find-python.sh"
+run_py() {
+  out=$(printf '%s' "$input" | PYTHONDONTWRITEBYTECODE=1 "$mp_exe" $mp_arg "$script" "$runs" \
+    2>/dev/null) || return
   [ -z "$out" ] || printf '%s\n' "$out"
-  exit 0
-done
+}
+mp_python run_py
 exit 0

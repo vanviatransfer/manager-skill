@@ -439,6 +439,11 @@ behaviour the session would otherwise guess. An owner quote marked "(paraphrased
 compaction is recovered with the recall command or asked again, never recorded as Decided. The
 plugin description names `second-opinion` and `session-handoff`.
 
+Since 0.9.90 the hooks find Python without starting extra processes (one shared lookup,
+`hooks/find-python.sh`, that walks PATH with shell builtins), which makes each hook a little
+faster on Windows. Set `MANAGER_PYTHON` to the absolute path of a Python interpreter to have the
+hooks try it first. `dev/bench_hooks.py` times the hooks.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

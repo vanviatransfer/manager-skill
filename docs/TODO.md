@@ -4428,3 +4428,26 @@ Landed (prompt audit of 0.9.85-0.9.88 at e69ca1a):
   Windows. Not acted on here.
 - Tests: `Release0989Test`, the moved version pin, the updated `Release0984Test`,
   `Release0985Test` and `Release0987Test` pins, the marketplace word cap (238 → 254).
+
+### 107. Faster hooks on Windows (0.9.90)
+
+Landed (the owner's `/doctor` item from 106: slow `.sh` hooks on Windows):
+- One shared Python lookup, `hooks/find-python.sh`, sourced by the eight wrappers that ran
+  Python: it walks PATH with shell builtins (`name` or `name.exe`, `[ -f ] && [ -x ]`) instead
+  of one `command -v` subshell per candidate. Same order (python3, python, `py -3`, then a
+  python3 or python under WindowsApps) and the same first-match rule. `MANAGER_PYTHON`, an
+  absolute path to an interpreter, is tried first; not an executable file → ignored. A
+  candidate falls through only on 2 (as before), 126, 127 or 9009 (49 in sh); any other
+  status fails open at once, without running the WindowsApps stubs. Messages, exit 2 and the
+  fail-open and writes-nothing contracts unchanged.
+- `dev/bench_hooks.py` (not shipped, not run by unittest): runs each hooks.json command as
+  Claude Code does on fixed inputs, median and p95 per hook and per input with all matching
+  hooks in parallel, `--root` for another checkout. Before/after numbers are in the PR.
+- Remaining: a dispatcher that merges the PreToolUse hooks, only if the harness shows the
+  parallel p95 well above the slowest single hook. Rejected: the hooks.json exec form
+  (`args`), since an older Claude Code that ignores `args` would run `sh` on the hook JSON and
+  block every call. Not in scope: async hooks, timeouts, the agent files' model lines.
+- Tests: `FindPythonTest` (test_wrapper_paths.py: a WindowsApps folder first, MANAGER_PYTHON
+  valid and missing, exit 1 stops, 127/126/2 fall through, a PATH entry with spaces and an
+  `.exe` name, no Python at all, a wrapper without Python fails open), the lookup-coverage
+  test, `Release0990Test` with the moved version pin.

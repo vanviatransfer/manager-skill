@@ -7,9 +7,9 @@
 # whole disk for it). After a compaction, also in a manager run or a session that dispatched a
 # plugin agent, one more line: the runnable `recall.py` command for one exact detail the summary
 # lost. JSON `hookSpecificOutput.additionalContext`; silent elsewhere. The argument is
-# the event. Plain POSIX sh; the logic is `scan_guard.py start`. It finds Python much as the
-# code-map skill does (python3, python, py -3; on Windows, a python3 or python under WindowsApps is
-# tried last, after py -3), writes nothing and fails open (exit 0, no output) on any error.
+# the event. Plain POSIX sh; the logic is `scan_guard.py start`. It finds Python with
+# find-python.sh, no forks (MANAGER_PYTHON, python3, python, py -3; a python3 or python under
+# WindowsApps last), writes nothing and fails open (exit 0, no output) on any error.
 
 input=$(cat) || exit 0
 # This script's folder: $0 up to its last / or \ (Git Bash on Windows may pass C:\...\x.sh).
@@ -20,19 +20,16 @@ root=${CLAUDE_PLUGIN_ROOT:-}
 case "$root:$0" in
   :/* | :[A-Za-z]:[/\\]* | :\\\\*) root="$here/.." ;;
 esac
-# A python3 or python under WindowsApps (often a Microsoft Store stub, slow to fail) is
-# tried only last (`+`), after `py -3`.
-for c in python3 python "py -3" +python3 +python; do
-  case "$c:$(command -v "${c#+}" 2>/dev/null)" in
-    +*[/\\][Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss][/\\]*) c=${c#+} ;;
-    +* | *[/\\][Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss][/\\]*) continue ;;
+[ -f "$here/find-python.sh" ] || exit 0
+# The Python lookup (MANAGER_PYTHON, python3, python, py -3, WindowsApps last), no forks.
+. "$here/find-python.sh"
+event=${1:-SessionStart}
+run_py() {
+  out=$(printf '%s' "$input" | CODEMAP_NUDGE_PYTHON="$mp_name" CODEMAP_NUDGE_ROOT="$root" \
+    PYTHONDONTWRITEBYTECODE=1 "$mp_exe" $mp_arg "$script" start "$event" 2>/dev/null) || return
+  case "$out" in
+    '{"hookSpecificOutput"'*) printf '%s\n' "$out" ;;
   esac
-  out=$(printf '%s' "$input" | CODEMAP_NUDGE_PYTHON="$c" CODEMAP_NUDGE_ROOT="$root" \
-    PYTHONDONTWRITEBYTECODE=1 $c "$script" start "${1:-SessionStart}" 2>/dev/null) && {
-    case "$out" in
-      '{"hookSpecificOutput"'*) printf '%s\n' "$out" ;;
-    esac
-    exit 0
-  }
-done
+}
+mp_python run_py
 exit 0

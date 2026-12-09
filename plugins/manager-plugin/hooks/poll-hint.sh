@@ -10,8 +10,8 @@
 # or detach it and hand back; repeat the command to run it anyway). In every session;
 # MANAGER_POLL_HINT=off (also 0, false, no) turns it off. Plain POSIX sh; the logic is poll_hint.py
 # beside the manager skill's usage.py, run only when the input names a sleep and a loop keyword,
-# with the Python found much as the code-map skill's rule does (python3, python, py -3; on Windows,
-# a python3 or python under WindowsApps is tried last, after py -3). It writes only its once-per-
+# with the Python found with find-python.sh, no forks (MANAGER_PYTHON, python3, python, py -3; a
+# python3 or python under WindowsApps last). It writes only its once-per-
 # agent marker under the OS temp dir and fails open (exit 0, no output) on any error.
 
 input=$(cat) || exit 0
@@ -25,18 +25,17 @@ printf '%s' "$input" | grep -Eiq '(until|while|do)' || exit 0
 here=${0%[/\\]*}
 script="$here/../skills/manager/scripts/poll_hint.py"
 [ -f "$script" ] || exit 0
-# A python3 or python under WindowsApps (often a Microsoft Store stub, slow to fail) is
-# tried only last (`+`), after `py -3`.
-for c in python3 python "py -3" +python3 +python; do
-  case "$c:$(command -v "${c#+}" 2>/dev/null)" in
-    +*[/\\][Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss][/\\]*) c=${c#+} ;;
-    +* | *[/\\][Ww][Ii][Nn][Dd][Oo][Ww][Ss][Aa][Pp][Pp][Ss][/\\]*) continue ;;
-  esac
-  err=$(printf '%s' "$input" | PYTHONDONTWRITEBYTECODE=1 $c "$script" 2>&1 >/dev/null)
+[ -f "$here/find-python.sh" ] || exit 0
+# The Python lookup (MANAGER_PYTHON, python3, python, py -3, WindowsApps last), no forks.
+. "$here/find-python.sh"
+run_py() {
+  err=$(printf '%s' "$input" | PYTHONDONTWRITEBYTECODE=1 "$mp_exe" $mp_arg "$script" \
+    2>&1 >/dev/null)
   status=$?
   case "$status:$err" in
-    0:*) exit 0 ;;
     2:manager-plugin:*) printf '%s\n' "$err" >&2; exit 2 ;;
   esac
-done
+  return $status
+}
+mp_python run_py
 exit 0
