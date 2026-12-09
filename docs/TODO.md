@@ -4660,6 +4660,10 @@ Landed:
 - establish-state.md: after a compaction, re-read research-step.md for a phase in flight; the
   step reached is the last of v1 / critique / v2 that exists; a lost researcher id takes the
   fresh-researcher path. brief-research.md: the report is read once, again after a compaction.
+- Fix round 1: the plan line counts unless the owner turned that phase off (research-step.md,
+  living-plan/SKILL.md); research-brief.md: "with a `Critique file` line, do only **Critic**";
+  README's agent paragraph: the loop dispatches the researcher for the research step, and the
+  fallback covers all four roles.
 - Tests: `Release0996Test` with the moved version pin and the new text pins; the pins these
   changes contradict now pin the new text
   (`Release0995Test.test_research_is_off_by_default_and_owner_only`, `test_pointers_and_records`, the implementer-brief ceiling 1634 -> 1639,

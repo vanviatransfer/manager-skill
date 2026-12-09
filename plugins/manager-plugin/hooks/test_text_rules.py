@@ -2664,7 +2664,7 @@ class Release0996Test(unittest.TestCase):
         for words in ("the owner's answer at the model-strategy gate",
                       "the owner's words in this conversation",
                       "that was on the default head at the gate (step 0) and is still on the "
-                      "phase's base SHA. A line that lands mid-run is off until the owner says "
+                      "phase's base SHA,", "A line that lands mid-run is off until the owner says "
                       "yes to it.", "Nothing else turns it on."):
             self.assertIn(words, on, words)
 
@@ -2705,7 +2705,7 @@ class Release0996Test(unittest.TestCase):
                       "file:` and the **Reconcile** line (v1, critique, v2 paths)", step)
         brief = self.ref("research-brief.md")
         self.assertIn("a fresh one gets it as a last field, v2 as `Report file`", brief)
-        self.assertIn("With a `Reconcile` line, do only **Reconcile**.", brief)
+        self.assertIn("With a `Reconcile` line, do only **Reconcile**;", brief)
 
     def test_guard_covers_every_research_dispatch(self):
         self.assertIn("The **Ignored-data guard** (`references/dispatch.md`) covers every "
@@ -2727,6 +2727,22 @@ class Release0996Test(unittest.TestCase):
                       self.ref("establish-state.md"))
         self.assertIn("Read the report once (again after a compaction)",
                       self.ref("brief-research.md"))
+
+    def test_fix_round_1(self):
+        plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
+        self.assertIn("the manager researches that phase before implementing it when the line was "
+                      "in the plan as the run started and the owner did not turn it off; a line "
+                      "added later waits for the owner's yes.", plan)
+        self.assertNotIn("the manager then researches it before implementing", plan)
+        self.assertIn("is still on the phase's base SHA, unless the owner turned that phase off "
+                      "(by naming it at the gate or later).", self.ref("research-step.md"))
+        self.assertIn("With a `Reconcile` line, do only **Reconcile**; with a `Critique file` "
+                      "line, do only **Critic**.", self.ref("research-brief.md"))
+        readme = self.read("README.md")
+        self.assertIn("The manager loop dispatches it only for a phase's research step.", readme)
+        self.assertIn("when the implementer, reviewer, researcher or critic type can't work",
+                      readme)
+        self.assertNotIn("The manager loop itself doesn't dispatch it.", readme)
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ Read the `Project rules` files and, of the plan, only this phase's section as on
 (`git show <base-sha>:<plan-path> | python3 "<plan.py>" phase <id>`; `<plan.py>`:
 `../../living-plan/scripts/plan.py` from this file's folder). Change no repository, run none of
 its code, and write only the file your role names, as a new file (never overwrite one). With a
-`Reconcile` line, do only **Reconcile**.
+`Reconcile` line, do only **Reconcile**; with a `Critique file` line, do only **Critic**.
 
 **Researcher.** Answer the question for this phase within about 800 words: the options, the one
 you recommend and why, its precedent in the codebase at the base SHA (file:line) or that there is

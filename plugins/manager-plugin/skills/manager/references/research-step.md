@@ -13,8 +13,9 @@ Per phase, never silent. It is on for a phase only by:
   ("research phase N");
 - a `Notes: research: <question>` line in the phase's section (the plan's phases as written:
   SKILL.md **Authority**; living-plan may write it, the owner may add it by hand) that was on the
-  default head at the gate (step 0) and is still on the phase's base SHA. A line that lands
-  mid-run is off until the owner says yes to it.
+  default head at the gate (step 0) and is still on the phase's base SHA, unless the owner turned
+  that phase off (by naming it at the gate or later). A line that lands mid-run is off until the
+  owner says yes to it.
 Nothing else turns it on.
 
 Working-notes line, updated as phases join: `Run <id>: research: <ids>; owner: "<words>" | plan`.

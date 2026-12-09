@@ -762,11 +762,12 @@ A third one, `manager-plugin:researcher` (read and search tools,
 web search and fetch, Write for its report; staying read-only comes from its instructions), is for
 research an orchestrating session delegates (evaluating a repository or a library, reading docs):
 use it instead of `general-purpose` so the research agent doesn't inherit every skill and MCP tool.
-The manager loop itself doesn't dispatch it. A fourth, `manager-plugin:fallback`, replaces
-`general-purpose` when the implementer or reviewer type can't work in an environment (e.g.
-differently named GitHub MCP tools): it inherits the session's tools but drops skills, subagents,
-built-in tools no role uses (tasks, worktrees, plan mode, messaging, skill and plugin search) and
-the known MCP servers no role uses (mail, calendar, drive, docs, browser and remote-session tools;
+The manager loop dispatches it only for a phase's research step. A fourth,
+`manager-plugin:fallback`, replaces `general-purpose` when the implementer, reviewer, researcher or
+critic type can't work in an environment (e.g. differently named GitHub MCP tools): it inherits
+the session's tools but drops skills, subagents, built-in tools no role uses (tasks, worktrees,
+plan mode, messaging, skill and plugin search) and the known MCP servers no role uses (mail,
+calendar, drive, docs, browser and remote-session tools;
 other connectors you add are still inherited, though its instructions forbid using them), so
 connectors you need in other sessions stay on. Only if no plugin agent type is available does the
 manager use `general-purpose`. Unused MCP servers still load into the main session: at a run's start
