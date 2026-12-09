@@ -442,7 +442,10 @@ plugin description names `second-opinion` and `session-handoff`.
 Since 0.9.90 the hooks find Python without starting extra processes (one shared lookup,
 `hooks/find-python.sh`, that walks PATH with shell builtins), which makes each hook a little
 faster on Windows. Set `MANAGER_PYTHON` to the absolute path of a Python interpreter to have the
-hooks try it first. `dev/bench_hooks.py` times the hooks.
+hooks try it first; when it is the one that runs, the commands the hooks' messages name start
+with that path, quoted (else with `python3`, `python` or `py -3`, whichever ran). If the scan
+guard's Python fails, the guard still refuses `find /` with its shell fallback.
+`dev/bench_hooks.py` times the hooks.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

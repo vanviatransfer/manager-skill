@@ -392,9 +392,10 @@ class WindowsAppsStubTest(unittest.TestCase):
 class FindPythonTest(unittest.TestCase):
     """find-python.sh, the wrappers' shared lookup, sourced by a small script whose function
     prints the candidate it is given (`try:<name>:<arg>:<path>`) and runs it; `left` once
-    mp_python returns with no candidate left. PATH holds only the test's folders. Stand-ins print
-    their own name and exit with a set status. Paths are compared from the test folder on, with
-    `/` and without `.exe` (Git Bash prints `/tmp/...` and finds `x.exe` as `x`)."""
+    mp_python returns 0 with no candidate left (`left 1`: it returned 1, the fallback case).
+    PATH holds only the test's folders. Stand-ins print their own name and exit with a set
+    status. Paths are compared from the test folder on, with `/` and without `.exe` (Git Bash
+    prints `/tmp/...` and finds `x.exe` as `x`)."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -419,25 +420,29 @@ class FindPythonTest(unittest.TestCase):
     def path(self, *folders):
         self.env["PATH"] = os.pathsep.join(os.path.join(self.tmp, f) for f in folders)
 
-    def lookup(self):
+    def lookup(self, cwd=None, fallback=""):
         """The lines the script printed and its exit code."""
         script = os.path.join(self.tmp, "t.sh")
         with open(script, "w", encoding="utf-8", newline="\n") as fh:
             fh.write('. "%s"\n'
                      'run_py() {\n'
-                     '  echo "try:$mp_name:$mp_arg:$mp_exe"\n'
+                     '  echo "try|$mp_name|$mp_arg|$mp_exe"\n'
                      '  "$mp_exe" $mp_arg\n'
                      '}\n'
-                     'mp_python run_py\n'
-                     'echo left\n' % os.path.join(HERE, "find-python.sh"))
+                     'mp_python run_py %s\n'
+                     'echo "left $?"\n' % (os.path.join(HERE, "find-python.sh"), fallback))
         p = subprocess.run([shutil.which("sh"), script], capture_output=True, env=self.env,
-                           timeout=60)
+                           timeout=60, cwd=cwd)
         lines = p.stdout.decode().split("\n")[:-1]
-        return [self.tried(x) if x.startswith("try:") else x for x in lines], p.returncode
+        lines = [self.tried(x) if x.startswith("try|") else x for x in lines]
+        return [x[:4] if x == "left 0" else x for x in lines], p.returncode
 
     def tried(self, line):
-        head, name, arg, path = line.split(":", 3)
-        return ":".join((head, name, arg, self.short(path)))
+        """`try:<name>:<arg>:<path>`, a path name (MANAGER_PYTHON) shortened as the path."""
+        head, name, arg, path = line.split("|", 3)
+        if "/" in name or "\\" in name:
+            name = self.short(name)
+        return ":".join(("try", name, arg, self.short(path)))
 
     def test_a_windowsapps_folder_first_runs_py_before_its_stubs(self):
         self.command("AppData/Local/Microsoft/WindowsApps", "python3", 49)
@@ -461,7 +466,24 @@ class FindPythonTest(unittest.TestCase):
         self.command("bin", "python", 0)
         self.path("bin")
         self.env["MANAGER_PYTHON"] = os.path.join(self.tmp, "my python", "interp")
-        self.assertEqual(self.lookup(), (["try:python::" + mine, "ran:interp"], 0))
+        # Its name is its own path (the scripts print it quoted), never another candidate's.
+        self.assertEqual(self.lookup(), (["try:%s::%s" % (mine, mine), "ran:interp"], 0))
+
+    def test_manager_python_with_no_other_candidate(self):
+        mine = self.command("opt", "python.exe", 0)
+        os.makedirs(os.path.join(self.tmp, "empty"))
+        self.path("empty")
+        self.env["MANAGER_PYTHON"] = os.path.join(self.tmp, "opt", "python.exe")
+        self.assertEqual(self.lookup(), (["try:%s::%s" % (mine, mine), "ran:python.exe"], 0))
+
+    def test_manager_python_with_windowsapps_stubs_only(self):
+        stubs = "AppData/Local/Microsoft/WindowsApps"
+        self.command(stubs, "python3", 49)
+        self.command(stubs, "python", 49)
+        mine = self.command("opt", "interp", 0)
+        self.path(stubs)
+        self.env["MANAGER_PYTHON"] = os.path.join(self.tmp, "opt", "interp")
+        self.assertEqual(self.lookup(), (["try:%s::%s" % (mine, mine), "ran:interp"], 0))
 
     def test_a_missing_or_relative_manager_python_is_ignored(self):
         p3 = self.command("bin", "python3", 0)
@@ -506,7 +528,23 @@ class FindPythonTest(unittest.TestCase):
         self.path("empty")
         self.assertEqual(self.lookup(), (["left"], 0))
 
-    def test_a_wrapper_without_python_fails_open(self):
+    @unittest.skipIf(portability.WINDOWS, "Git Bash rewrites PATH from the Windows form")
+    def test_a_trailing_empty_path_entry_is_the_current_folder(self):
+        os.makedirs(os.path.join(self.tmp, "empty"))
+        self.command("here", "python3", 0)
+        self.env["PATH"] = os.path.join(self.tmp, "empty") + ":"
+        self.assertEqual(self.lookup(cwd=os.path.join(self.tmp, "here")),
+                         (["try:python3::./python3", "ran:python3"], 0))
+
+    def test_a_failure_with_a_fallback_returns_1(self):
+        p3 = self.command("bin", "python3", 1)
+        self.command("bin", "python", 0)
+        self.path("bin")
+        self.assertEqual(self.lookup(fallback="fallback"),
+                         (["try:python3::" + p3, "ran:python3", "left 1"], 0))
+
+    def tools(self):
+        """A `tools` folder with cat and grep (the wrappers' own needs) running the real ones."""
         tools = os.path.join(self.tmp, "tools")
         os.makedirs(tools)
         for name in ("cat", "grep"):
@@ -516,14 +554,69 @@ class FindPythonTest(unittest.TestCase):
             with open(os.path.join(tools, name), "w", encoding="utf-8", newline="\n") as fh:
                 fh.write('#!/bin/sh\nexec "%s" "$@"\n' % real)
             os.chmod(os.path.join(tools, name), 0o755)
+
+    def hook(self, name, data, *args):
+        p = subprocess.run([shutil.which("sh"), os.path.join(HERE, name)] + list(args),
+                           input=json.dumps(data).encode(), capture_output=True, env=self.env,
+                           timeout=60)
+        return p.returncode, p.stdout.decode(), p.stderr.decode()
+
+    def test_a_wrapper_without_python_fails_open(self):
+        self.tools()
         self.path("tools")
         data = {"session_id": "s1", "cwd": self.tmp, "hook_event_name": "PreToolUse",
                 "tool_name": "Grep", "tool_input": {"pattern": "foo"}}
         for name in ("codemap-search-nudge.sh", "poll-hint.sh", "agent-paths.sh"):
-            p = subprocess.run([shutil.which("sh"), os.path.join(HERE, name)],
-                               input=json.dumps(data).encode(), capture_output=True,
-                               env=self.env, timeout=60)
-            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""), name)
+            self.assertEqual(self.hook(name, data), (0, "", ""), name)
+
+    def test_scan_guard_falls_back_when_its_python_fails(self):
+        self.tools()
+        self.command("bin", "python3", 1)  # e.g. a shim that runs but fails
+        self.command("bin", "py", 0)  # never reached: a failure is not "not found"
+        self.path("tools", "bin")
+        tool = {"session_id": "s1", "cwd": self.tmp, "hook_event_name": "PreToolUse",
+                "tool_name": "Bash"}
+        code, out, err = self.hook("scan-guard.sh", dict(tool, tool_input={"command": "find /"}))
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("manager-plugin: scan refused: a find over a filesystem root", err)
+        self.assertEqual(self.hook("scan-guard.sh", dict(tool, tool_input={"command": "ls -la"})),
+                         (0, "", ""))
+
+    def test_messages_name_manager_python_by_its_path(self):
+        """MANAGER_PYTHON with only WindowsApps stubs on PATH: the start line and the search
+        nudge name it, quoted, never `python3` (a stub there)."""
+        self.tools()
+        stubs = "AppData/Local/Microsoft/WindowsApps"
+        self.command(stubs, "python3", 49)
+        self.command(stubs, "python", 49)
+        self.path("tools", stubs)
+        repo = os.path.join(self.tmp, "repo")
+        os.makedirs(os.path.join(repo, ".git"))
+        with open(os.path.join(repo, ".codemap.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"map": "map.md"}\n')
+        state = os.path.join(self.tmp, "state")
+        os.mkdir(state)
+        self.env.update(MANAGER_PYTHON=sys.executable, CLAUDE_PLUGIN_ROOT=PLUGIN, TMPDIR=state,
+                        TEMP=state, TMP=state, HOME=os.path.join(self.tmp, "home"),
+                        PYTHONDONTWRITEBYTECODE="1")
+        sys.path.insert(0, os.path.join(PLUGIN, "skills", "code-map", "scripts"))
+        try:
+            import search_nudge
+        finally:
+            sys.path.pop(0)
+        mine = search_nudge.quote_path(sys.executable, portability.WINDOWS)
+        code, _, err = self.hook("codemap-search-nudge.sh", {
+            "session_id": "s1", "cwd": repo, "hook_event_name": "PreToolUse",
+            "tool_name": "Grep", "tool_input": {"pattern": "foo"}})
+        self.assertEqual(code, 2, err)
+        self.assertIn("manager-plugin: map first: run %s " % mine, err)
+        code, out, err = self.hook("agent-paths.sh", {
+            "session_id": "s1", "cwd": repo, "hook_event_name": "SubagentStart",
+            "agent_id": "a1", "agent_type": "manager-plugin:worker"}, "SubagentStart")
+        self.assertEqual((code, err), (0, ""))
+        context = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(mine + " ", context)
+        self.assertNotIn("python3 ", context)
 
 
 if __name__ == "__main__":

@@ -97,7 +97,7 @@ def run_once(bash, commands, data, env, cwd):
 
 
 def writable(func, path, _exc):
-    """rmtree's onerror: git's read-only object files on Windows."""
+    """rmtree's onexc (onerror before 3.12): git's read-only object files on Windows."""
     os.chmod(path, 0o700)
     func(path)
 
@@ -153,7 +153,10 @@ def main(argv=None):
         for row in events:
             print("| %s | %d | %.0f | %.0f |" % row)
     finally:
-        shutil.rmtree(scratch, onerror=writable)
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(scratch, onexc=writable)
+        else:
+            shutil.rmtree(scratch, onerror=writable)
     return 0
 
 

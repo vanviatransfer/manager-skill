@@ -11,9 +11,10 @@
 # logic is scan_guard.py beside the code-map script, run only when the input names Glob, Grep, a
 # scan command or a PowerShell -EncodedCommand. It finds Python with find-python.sh, no forks
 # (MANAGER_PYTHON, python3, python, py -3; a python3 or python under WindowsApps last) and passes it
-# and the plugin folder, as the search nudge's wrapper does. Without Python, a
-# small fallback: refuse a `find` whose first path is exactly a root spelling, with a message naming
-# the repository-limited search only. Any other error: exit 0 (fail open).
+# and the plugin folder, as the search nudge's wrapper does. Without Python, or when its Python
+# fails with a status other than not found, a small fallback: refuse a `find` whose first path is
+# exactly a root spelling, with a message naming the repository-limited search only. Any other
+# error: exit 0 (fail open).
 
 input=$(cat) || exit 0
 command -v grep >/dev/null 2>&1 || exit 0
@@ -43,12 +44,12 @@ run_py() {
 if [ -f "$script" ] && [ -f "$here/find-python.sh" ]; then
   # The Python lookup (MANAGER_PYTHON, python3, python, py -3, WindowsApps last), no forks.
   . "$here/find-python.sh"
-  mp_python run_py
+  mp_python run_py fallback
 fi
-# No Python: refuse only `find [-H|-L|-P]... [--] <root>` at the start of a command (or after
-# ; & | ( ` or a newline) in a Bash call's "command" value, taken from the raw JSON input (a JSON
-# string escapes a backslash as \\ and a quote as \"); a PowerShell call or any other field is
-# never matched.
+# No Python (or it failed): refuse only `find [-H|-L|-P]... [--] <root>` at the start of a
+# command (or after ; & | ( ` or a newline) in a Bash call's "command" value, taken from the raw
+# JSON input (a JSON string escapes a backslash as \\ and a quote as \"); a PowerShell call or any
+# other field is never matched.
 printf '%s' "$input" | grep -Eq '"tool_name"[[:space:]]*:[[:space:]]*"Bash"' || exit 0
 cmd=$(printf '%s' "$input" |
   grep -Eo '"command"[[:space:]]*:[[:space:]]*"([^"\\]|\\.)*"' 2>/dev/null) || exit 0

@@ -701,6 +701,16 @@ def quote_path(path, windows=False):
     return '"%s"' % path
 
 
+def python_command(python):
+    """The Python the sh wrapper ran, as a message prints it: one of PYTHONS as is, or an
+    absolute path to a file (MANAGER_PYTHON) in double quotes (quote_path); None otherwise."""
+    if python in PYTHONS:
+        return python
+    if isinstance(python, str) and python and os.path.isabs(python) and os.path.isfile(python):
+        return quote_path(python, os.name == "nt")
+    return None
+
+
 def map_command():
     """`<python> "<plugin>/skills/code-map/scripts/codemap.py"`, from the Python and the plugin
     folder the sh wrapper passes (CODEMAP_NUDGE_PYTHON, CODEMAP_NUDGE_ROOT), or None when either
@@ -710,9 +720,9 @@ def map_command():
 
 def plugin_command(skill, name):
     """`<python> "<plugin>/skills/<skill>/scripts/<name>"`, as map_command."""
-    python = os.environ.get("CODEMAP_NUDGE_PYTHON")
+    python = python_command(os.environ.get("CODEMAP_NUDGE_PYTHON"))
     root = os.environ.get("CODEMAP_NUDGE_ROOT")
-    if python not in PYTHONS or not root or not os.path.isabs(root):
+    if not python or not root or not os.path.isabs(root):
         return None
     script = os.path.normpath(os.path.join(root, "skills", skill, "scripts", name))
     if not os.path.isfile(script):

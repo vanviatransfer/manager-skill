@@ -137,6 +137,21 @@ class SearchNudgeTest(unittest.TestCase):
                                           "CODEMAP_NUDGE_ROOT": PLUGIN}):
             self.assertTrue(search_nudge.map_command().startswith('py -3 "'))
 
+    def test_python_command(self):
+        """A PYTHONS name as is; an absolute path to a file (MANAGER_PYTHON) quoted; anything
+        else None, so no message names a command that may not run."""
+        pc = search_nudge.python_command
+        self.assertEqual([pc(p) for p in ("python3", "python", "py -3")],
+                         ["python3", "python", "py -3"])
+        quoted = search_nudge.quote_path(sys.executable, os.name == "nt")
+        self.assertEqual(pc(sys.executable), quoted)
+        for bad in (None, "", "rm -rf", "bin/python3", os.path.dirname(sys.executable),
+                    os.path.join(self.tmp, "missing", "python.exe")):
+            self.assertIsNone(pc(bad), bad)
+        with mock.patch.dict(os.environ, {"CODEMAP_NUDGE_PYTHON": sys.executable,
+                                          "CODEMAP_NUDGE_ROOT": PLUGIN}):
+            self.assertTrue(search_nudge.map_command().startswith(quoted + ' "'))
+
     def test_quote_path(self):
         q = search_nudge.quote_path
         self.assertEqual(q("/a b/c.py"), '"/a b/c.py"')
