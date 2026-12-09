@@ -23,9 +23,9 @@
 # marker: only active/ is looked at. Plain POSIX sh: without any run marker on this machine it ends
 # here, before Python starts. The logic is context_watch.py beside the manager skill's usage.py, run
 # with the Python found with find-python.sh, no forks (MANAGER_PYTHON, python3, python, py -3; a
-# python3 or python under WindowsApps last). It reads the hook input, the
-# marker folder and the transcript (its end; for the budget's floor, all of it), writes nothing and
-# fails open (exit 0, no output) on any error.
+# python3 or python under WindowsApps last). It reads the hook input, the marker folder and the
+# transcript (its end; for the budget's floor, all of it), writes nothing and fails open (exit 0, no
+# output) on any error.
 
 input=$(cat) || exit 0
 [ -n "${HOME:-}" ] || exit 0

@@ -703,12 +703,16 @@ def quote_path(path, windows=False):
 
 def python_command(python):
     """The Python the sh wrapper ran, as a message prints it: one of PYTHONS as is, or an
-    absolute path to a file (MANAGER_PYTHON) in double quotes (quote_path); None otherwise."""
+    absolute path to a file (MANAGER_PYTHON) in double quotes (quote_path); None otherwise.
+    On Windows a path without `.exe` whose `.exe` file exists (Git Bash runs it) names that."""
     if python in PYTHONS:
         return python
-    if isinstance(python, str) and python and os.path.isabs(python) and os.path.isfile(python):
-        return quote_path(python, os.name == "nt")
-    return None
+    if not isinstance(python, str) or not python or not os.path.isabs(python):
+        return None
+    windows = os.name == "nt"
+    if not os.path.isfile(python) and windows and os.path.isfile(python + ".exe"):
+        python += ".exe"
+    return quote_path(python, windows) if os.path.isfile(python) else None
 
 
 def map_command():

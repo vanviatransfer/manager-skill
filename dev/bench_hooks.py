@@ -5,10 +5,10 @@ plugin, not run by unittest.
 
 It reads <root>/hooks/hooks.json and runs each matching hook's command as `bash -c "<command>"`
 with CLAUDE_PLUGIN_ROOT=<root>, the hook input on stdin, on fixed inputs (Bash `ls -la`,
-`find .`, `git commit -m x`, a sleep-until loop, a SendMessage, SessionStart startup, clear and
-compact, SubagentStart). Per hook: median and p95 wall time over N runs, one at a time. Per
-input: the wall time with all its matching hooks started together (Claude Code runs them in
-parallel). The hooks run in a throwaway git repository, with HOME, TMPDIR, TEMP and TMP in a
+`find .`, `git commit -m x`, a sleep-until loop, a SendMessage, SessionStart startup, resume,
+clear and compact, SubagentStart). Per hook: median and p95 wall time over N runs, one at a
+time. Per input: the wall time with all its matching hooks started together (Claude Code runs
+them in parallel). The hooks run in a throwaway git repository, with HOME, TMPDIR, TEMP and TMP in a
 throwaway folder, so they read and write nothing of the user's; the folder is removed at the
 end. Point --root at another checkout's plugins/manager-plugin to measure it (e.g. a
 `git worktree add` of the base commit)."""
@@ -53,6 +53,8 @@ def cases():
          tool("SendMessage", to="a1", message="continue")),
         ("SessionStart startup", "SessionStart", "startup",
          {"hook_event_name": "SessionStart", "source": "startup"}),
+        ("SessionStart resume", "SessionStart", "resume",
+         {"hook_event_name": "SessionStart", "source": "resume"}),
         ("SessionStart clear", "SessionStart", "clear",
          {"hook_event_name": "SessionStart", "source": "clear"}),
         ("SessionStart compact", "SessionStart", "compact",
@@ -114,6 +116,8 @@ def main(argv=None):
     ap.add_argument("-n", type=int, default=30, help="runs per hook and per input (30)")
     ap.add_argument("--bash", default=None, help="bash to start the commands with")
     args = ap.parse_args(argv)
+    if args.n < 1:
+        ap.error("-n must be 1 or more")
     root = os.path.abspath(args.root).replace("\\", "/")
     bash = args.bash or find_bash()
     if not bash:

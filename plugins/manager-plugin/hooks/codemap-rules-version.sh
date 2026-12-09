@@ -7,8 +7,8 @@
 # named `codemap.py rules-hint` command and commit the change, and runs it only on a yes. Silent
 # everywhere else (no repository, no block, a current block, an unversioned block with the
 # template's text). Plain POSIX sh; it finds Python with find-python.sh, no forks (MANAGER_PYTHON,
-# python3, python, py -3; a python3 or python under WindowsApps last),
-# reads those two files only, writes nothing and fails open (exit 0, no output) on any error.
+# python3, python, py -3; a python3 or python under WindowsApps last), reads those two files only,
+# writes nothing and fails open (exit 0, no output) on any error.
 
 input=$(cat) || exit 0
 # This script's folder: $0 up to its last / or \ (Git Bash on Windows may pass C:\...\x.sh).

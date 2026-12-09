@@ -11,8 +11,8 @@
 # MANAGER_POLL_HINT=off (also 0, false, no) turns it off. Plain POSIX sh; the logic is poll_hint.py
 # beside the manager skill's usage.py, run only when the input names a sleep and a loop keyword,
 # with the Python found with find-python.sh, no forks (MANAGER_PYTHON, python3, python, py -3; a
-# python3 or python under WindowsApps last). It writes only its once-per-
-# agent marker under the OS temp dir and fails open (exit 0, no output) on any error.
+# python3 or python under WindowsApps last). It writes only its once-per-agent marker under the OS
+# temp dir and fails open (exit 0, no output) on any error.
 
 input=$(cat) || exit 0
 case "${MANAGER_POLL_HINT:-}" in

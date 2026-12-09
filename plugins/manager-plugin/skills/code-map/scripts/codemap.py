@@ -4240,10 +4240,12 @@ def claude_hook(stdin_text, python):
                     top, ["--literal-pathspecs", "ls-files", "-z", "--", sub + "/"]):
                 paths.append(sub + "/")
             script = os.path.abspath(__file__).replace("\\", "/")
-            print("codemap: the code map is stale; in %s run `%s \"%s\" build`, then `%s`, each "
-                  "as a command %s, then commit again"
-                  % (where, python_command(python) or python, script,
-                     git_command("add", paths), own), file=sys.stderr)
+            python = python_command(python)  # None: no runnable command, the skill is named
+            build = ("`%s \"%s\" build`" % (python, script) if python
+                     else "the code-map skill's `build`")
+            print("codemap: the code map is stale; in %s run %s, then `%s`, each as a command "
+                  "%s, then commit again"
+                  % (where, build, git_command("add", paths), own), file=sys.stderr)
             return 2
         pages = unstaged_map_pages(top, out_rel)
         if not pages:

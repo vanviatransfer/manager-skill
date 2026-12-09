@@ -145,6 +145,8 @@ class SearchNudgeTest(unittest.TestCase):
                          ["python3", "python", "py -3"])
         quoted = search_nudge.quote_path(sys.executable, os.name == "nt")
         self.assertEqual(pc(sys.executable), quoted)
+        if os.name == "nt" and sys.executable.lower().endswith(".exe"):
+            self.assertEqual(pc(sys.executable[:-4]), quoted)  # Git Bash runs it as the .exe
         for bad in (None, "", "rm -rf", "bin/python3", os.path.dirname(sys.executable),
                     os.path.join(self.tmp, "missing", "python.exe")):
             self.assertIsNone(pc(bad), bad)

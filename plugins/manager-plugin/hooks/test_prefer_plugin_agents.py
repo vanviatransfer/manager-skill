@@ -252,6 +252,22 @@ class CodemapCommitCheckTest(unittest.TestCase):
                     "echo git commit"):
             self.assertEqual(self.hook(cmd, cwd=self.tmp)[0], 0, cmd)  # can't tell: fail open
 
+    def test_a_python_it_cannot_check_is_not_printed(self):
+        """A --python that is neither a known name nor an absolute path to a file: the line
+        names the skill, never the raw value (unquoted, it would not run, or would expand)."""
+        self.opt_in()
+        self.write("src/new.py", "def fresh():\n    pass\n")
+        self.git("add", "-A")
+        data = json.dumps({"tool_name": "Bash", "cwd": self.root,
+                           "tool_input": {"command": "git commit -m x"}})
+        for bad in (os.path.join(self.tmp, "no where", "py$HOME"), "rm -rf"):
+            p = subprocess.run([sys.executable, CODEMAP, "claude-hook", "--python", bad],
+                               input=data.encode(), capture_output=True, env=self.env)
+            err = p.stderr.decode()
+            self.assertEqual(p.returncode, 2, err)
+            self.assertIn("run the code-map skill's `build`, then `git add", err)
+            self.assertNotIn(bad, err)
+
     @needs_sh
     def test_the_stale_line_names_only_what_git_add_can_take(self):
         """A one-page map has no page folder: `git add vault/map.md vault/map/` would fail on

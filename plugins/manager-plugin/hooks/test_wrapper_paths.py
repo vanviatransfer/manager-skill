@@ -420,8 +420,9 @@ class FindPythonTest(unittest.TestCase):
     def path(self, *folders):
         self.env["PATH"] = os.pathsep.join(os.path.join(self.tmp, f) for f in folders)
 
-    def lookup(self, cwd=None, fallback=""):
-        """The lines the script printed and its exit code."""
+    def lookup(self, cwd=None, fallback="", raw=False):
+        """The lines the script printed and its exit code (`raw`: the `try|` lines as printed,
+        `try|<name>|<arg>|<path>`)."""
         script = os.path.join(self.tmp, "t.sh")
         with open(script, "w", encoding="utf-8", newline="\n") as fh:
             fh.write('. "%s"\n'
@@ -434,7 +435,8 @@ class FindPythonTest(unittest.TestCase):
         p = subprocess.run([shutil.which("sh"), script], capture_output=True, env=self.env,
                            timeout=60, cwd=cwd)
         lines = p.stdout.decode().split("\n")[:-1]
-        lines = [self.tried(x) if x.startswith("try|") else x for x in lines]
+        if not raw:
+            lines = [self.tried(x) if x.startswith("try|") else x for x in lines]
         return [x[:4] if x == "left 0" else x for x in lines], p.returncode
 
     def tried(self, line):
@@ -450,6 +452,18 @@ class FindPythonTest(unittest.TestCase):
         py = self.command("launcher", "py", 0)
         self.path("AppData/Local/Microsoft/WindowsApps", "launcher")
         self.assertEqual(self.lookup(), (["try:py -3:-3:" + py, "ran:py"], 0))
+
+    def test_a_py_only_under_windowsapps_still_runs(self):
+        """The py there is the real launcher (an app execution alias), not the Store stub: it
+        keeps its third place, before the python3 and python stubs."""
+        stubs = "AppData/Local/Microsoft/WindowsApps"
+        py = self.command(stubs, "py", 0)
+        self.path(stubs)
+        self.assertEqual(self.lookup(), (["try:py -3:-3:" + py, "ran:py"], 0))
+        p3 = self.command(stubs, "python3", 49)
+        py = self.command(stubs, "py", 127)
+        self.assertEqual(self.lookup(), (["try:py -3:-3:" + py, "ran:py",
+                                          "try:python3::" + p3, "ran:python3", "left"], 0))
 
     def test_the_stubs_still_run_last_and_49_falls_through(self):
         stubs = "AppData/Local/Microsoft/WINDOWSAPPS"
@@ -468,6 +482,20 @@ class FindPythonTest(unittest.TestCase):
         self.env["MANAGER_PYTHON"] = os.path.join(self.tmp, "my python", "interp")
         # Its name is its own path (the scripts print it quoted), never another candidate's.
         self.assertEqual(self.lookup(), (["try:%s::%s" % (mine, mine), "ran:interp"], 0))
+
+    def test_manager_python_names_the_file_that_runs(self):
+        """With or without `.exe`, mp_exe and mp_name are the same file. On Windows Git Bash
+        runs `x` as `x.exe`, which Python's file check would not find: both name `x.exe`."""
+        self.command("opt", "interp.exe", 0)
+        self.path("opt")
+        exe = os.path.join(self.tmp, "opt", "interp.exe")
+        forms = (exe, exe[:-4]) if portability.WINDOWS else (exe,)
+        for value in forms:
+            self.env["MANAGER_PYTHON"] = value
+            lines, code = self.lookup(raw=True)
+            self.assertEqual(code, 0, value)
+            self.assertEqual(lines[1:], ["ran:interp.exe"], value)
+            self.assertEqual(lines[0], "try|%s||%s" % (exe, exe), value)
 
     def test_manager_python_with_no_other_candidate(self):
         mine = self.command("opt", "python.exe", 0)
@@ -596,7 +624,7 @@ class FindPythonTest(unittest.TestCase):
             fh.write('{"map": "map.md"}\n')
         state = os.path.join(self.tmp, "state")
         os.mkdir(state)
-        self.env.update(MANAGER_PYTHON=sys.executable, CLAUDE_PLUGIN_ROOT=PLUGIN, TMPDIR=state,
+        self.env.update(CLAUDE_PLUGIN_ROOT=PLUGIN, TMPDIR=state,
                         TEMP=state, TMP=state, HOME=os.path.join(self.tmp, "home"),
                         PYTHONDONTWRITEBYTECODE="1")
         sys.path.insert(0, os.path.join(PLUGIN, "skills", "code-map", "scripts"))
@@ -605,13 +633,21 @@ class FindPythonTest(unittest.TestCase):
         finally:
             sys.path.pop(0)
         mine = search_nudge.quote_path(sys.executable, portability.WINDOWS)
+        forms = [sys.executable]
+        if portability.WINDOWS and sys.executable.lower().endswith(".exe"):
+            forms.append(sys.executable[:-4])  # Git Bash runs it; it names the .exe file
+        for value in forms:
+            self.env["MANAGER_PYTHON"] = value
+            self.check_messages(repo, mine, "s%d" % len(value))  # a session each: shown once
+
+    def check_messages(self, repo, mine, session):
         code, _, err = self.hook("codemap-search-nudge.sh", {
-            "session_id": "s1", "cwd": repo, "hook_event_name": "PreToolUse",
+            "session_id": session, "cwd": repo, "hook_event_name": "PreToolUse",
             "tool_name": "Grep", "tool_input": {"pattern": "foo"}})
         self.assertEqual(code, 2, err)
         self.assertIn("manager-plugin: map first: run %s " % mine, err)
         code, out, err = self.hook("agent-paths.sh", {
-            "session_id": "s1", "cwd": repo, "hook_event_name": "SubagentStart",
+            "session_id": session, "cwd": repo, "hook_event_name": "SubagentStart",
             "agent_id": "a1", "agent_type": "manager-plugin:worker"}, "SubagentStart")
         self.assertEqual((code, err), (0, ""))
         context = json.loads(out)["hookSpecificOutput"]["additionalContext"]

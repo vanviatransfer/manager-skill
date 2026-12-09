@@ -13,10 +13,9 @@
 # again to resume it anyway). In every session, not only manager runs; MANAGER_RESUME_NUDGE=off
 # turns it off. Plain POSIX sh; the logic is resume_nudge.py beside the manager skill's usage.py,
 # run with the Python found with find-python.sh, no forks (MANAGER_PYTHON, python3, python, py -3; a
-# python3 or python under WindowsApps last). It reads the hook
-# input and the target's transcript end, writes only its once-per-return marker under the OS temp
-# dir and fails open (exit 0, no output) on any error: no Python, no transcript, a running target, a
-# target that is no agent.
+# python3 or python under WindowsApps last). It reads the hook input and the target's transcript
+# end, writes only its once-per-return marker under the OS temp dir and fails open (exit 0, no
+# output) on any error: no Python, no transcript, a running target, a target that is no agent.
 
 input=$(cat) || exit 0
 case "${MANAGER_RESUME_NUDGE:-}" in

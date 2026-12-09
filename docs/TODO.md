@@ -4435,15 +4435,19 @@ Landed (the owner's `/doctor` item from 106: slow `.sh` hooks on Windows):
 - One shared Python lookup, `hooks/find-python.sh`, sourced by the eight wrappers that ran
   Python: it walks PATH with shell builtins (`name` or `name.exe`, `[ -f ] && [ -x ]`) instead
   of one `command -v` subshell per candidate. Same order (python3, python, `py -3`, then a
-  python3 or python under WindowsApps) and the same first-match rule. `MANAGER_PYTHON`, an
-  absolute path to an interpreter, is tried first; not an executable file → ignored. A
+  python3 or python under WindowsApps) and the same first-match rule; `py -3` runs wherever it
+  is, WindowsApps included (there it is the real launcher, as in the base). `MANAGER_PYTHON`, an
+  absolute path to an interpreter, is tried first; not an executable file → ignored; on Windows
+  a path without `.exe` whose `.exe` exists is taken as that file (Git Bash runs it, Python's
+  file check would not find it), so the file that runs is the one the messages name. A
   candidate falls through only on 2 (as before), 126, 127 or 9009 (49 in sh); any other
   status fails open at once, without running the WindowsApps stubs, except in the scan guard,
   which goes on to its shell fallback (refuse `find /`). Exit 2 and the fail-open and
   writes-nothing contracts unchanged. Messages name the interpreter that ran: a PYTHONS name,
   or the MANAGER_PYTHON path, quoted (`search_nudge.python_command`, also used by codemap.py's
-  claude-hook and session-hook), never a stub or missing name. An empty PATH entry, trailing
-  too, is the current folder.
+  claude-hook and session-hook), never a stub or missing name; a path it cannot check is never
+  printed (claude-hook's stale line then names the skill's `build`). An empty PATH entry,
+  trailing too, is the current folder.
 - `dev/bench_hooks.py` (not shipped, not run by unittest): runs each hooks.json command as
   Claude Code does on fixed inputs, median and p95 per hook and per input with all matching
   hooks in parallel, `--root` for another checkout. Before/after numbers are in the PR.
@@ -4454,6 +4458,7 @@ Landed (the owner's `/doctor` item from 106: slow `.sh` hooks on Windows):
 - Tests: `FindPythonTest` (test_wrapper_paths.py: a WindowsApps folder first, MANAGER_PYTHON
   valid and missing, exit 1 stops, 127/126/2 fall through, a PATH entry with spaces and an
   `.exe` name, no Python at all, a wrapper without Python fails open, MANAGER_PYTHON alone and
-  with stubs only, messages naming its path, a trailing empty PATH entry, the scan guard's
-  fallback after a failed Python), `test_python_command`, the lookup-coverage test,
-  `Release0990Test` with the moved version pin.
+  with stubs only, with and without `.exe`, messages naming its path, a py only under
+  WindowsApps, a trailing empty PATH entry, the scan guard's fallback after a failed Python),
+  `test_python_command`, the stale line with a Python it cannot check, the lookup-coverage
+  test, `Release0990Test` with the moved version pin.
