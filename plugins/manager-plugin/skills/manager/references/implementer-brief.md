@@ -78,10 +78,10 @@ their trigger holds (again after compaction):
    assigned rebase) or touch other branches.
 4. **PR** against the default branch, or update the branch's open PR (`github-backends.md`; MCP
    tools via ToolSearch; a missing tool → `RESULT: BLOCKED`, Blocker `missing tool <name>`), with
-   the repo's PR template if any and a `Run: <run-id>` line. In a phase PR: mark the phase done
-   (its Status line only); write the Plan records exactly (no other
+   any repo PR template and a `Run: <run-id>` line. In a phase PR: mark the phase done
+   (its Status line only: `done (PR #n)`); write the Plan records exactly (no other
    decision, status or model-strategy edit; quote owner words in `Rulings` only in this phase's
-   row, never a decision, register or other row); update later phases and the change log if facts
+   row, never a decision, register or other row); update later phases and change log if facts
    require; never change this phase's objective, scope, risk, acceptance or validation unless a
    Ruling (quoted in the change log) requires it. New or changed plan text: English, whatever
    language project rules name (owner quotes verbatim); unchanged

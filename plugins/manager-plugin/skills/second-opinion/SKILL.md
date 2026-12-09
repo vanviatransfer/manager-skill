@@ -37,11 +37,11 @@ seeing the session's view, then weighs that view once. The user still decides.
 5. **To the user.** One recommendation; for a hard-to-reverse decision, ask the user's own view
    first with no recommendation shown, then show the recommendation after the answer (as
    owner-decisions **Asking the batch** does).
-   Any disagreement left after the reconcile goes to the user with the recommendation, both
-   positions side by side: the options, the recommendation and one line `Strongest case for <the
-   other option>`. For a hard-to-reverse decision, show the options alone and ask the user's view;
-   only after the answer show the recommendation and the `Strongest case` line. No consensus loop
-   and no tie-break consult: the user is the tie-break.
+   Any disagreement left after the reconcile goes to the user. For a hard-to-reverse decision,
+   show the options alone and ask the user's view; only after the answer show the recommendation
+   and the `Strongest case` line. Otherwise, both positions side by side: the options, the
+   recommendation and one line `Strongest case for <the other option>`. No consensus loop and no
+   tie-break consult: the user is the tie-break.
 
 ## Research consult
 

@@ -4568,12 +4568,13 @@ confirmed that local settings outrank project settings and that a shell export b
 `env` value in a print-mode session.
 
 Landed:
-- session-check.md (e): the write target follows where the `1` comes from. User settings →
-  `~/.claude/settings.json`; project or local settings → that project's
-  `.claude/settings.local.json` (it outranks both; `git check-ignore` it first and tell the owner
-  if git does not ignore it); managed settings → name the file, no write; only the shell
-  environment → tell the owner to unset it, no write. Asking first and writing only on the
-  owner's yes stay for every write.
+- session-check.md (e): the strongest source of the `1` sets the target, even when a weaker one
+  also has it. Managed settings → name the file, no write; the shell environment → tell the owner
+  to unset it, no write; otherwise project or local settings → only that project's
+  `.claude/settings.local.json` (it outranks both and covers a user `1` too; `git check-ignore` it
+  first and tell the owner if git does not ignore it); otherwise user settings →
+  `~/.claude/settings.json`. Asking first and writing only on the owner's yes stay for every
+  write.
 - second-opinion/SKILL.md step 5: for a hard-to-reverse decision the disagreement block waits too;
   the options come alone, the user's view first, then the recommendation and the
   `Strongest case` line. owner-decisions.md **Asking the batch** already shows a hard-to-reverse
@@ -4583,9 +4584,10 @@ Landed:
 - living-plan/SKILL.md: a slice too large for one review pass is split into thinner end-to-end
   slices.
 - implementer-brief.md step 4: the plan diff check runs before each push of a phase PR, fix
-  rounds and integrations included; words cut in the same step keep the brief at 1619.
+  rounds and integrations included; a phase marked done keeps its `done (PR #n)` Status line;
+  words cut in the same step keep the brief at 1619.
 - Tests: `Release0994Test` with the moved version pin and the new text pins; the pins the fixes
   contradict now pin the new text (`Release0991Test.test_agent_teams_session_check` and
-  `test_vertical_slices`, `Release0992Test.test_checks_read_only_except_e`,
+  `test_vertical_slices`, `Release0992Test.test_checks_read_only_once_per_run` (renamed),
   `test_agent_teams_reason_and_timing` and `test_second_opinion_disagreement_after_view`,
   `Release0993Test.test_plan_diff_self_check`).

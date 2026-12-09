@@ -2328,7 +2328,7 @@ class Release0991Test(unittest.TestCase):
                       "`env` blocks above).",
                       "ask the owner for permission to write "
                       "`\"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS\": \"0\"` into its `env` block;",
-                      "user settings → `~/.claude/settings.json`;",
+                      "otherwise user settings → `~/.claude/settings.json`.",
                       "On the owner's yes, write it yourself, keeping every other key and valid "
                       "JSON. Not set",
                       "Not set or `0`: nothing."):
@@ -2372,7 +2372,7 @@ class Release0992Test(unittest.TestCase):
         self.assertIn("### 109. Audit fixes: session-check (e), second-opinion order, recall "
                       "command (0.9.92)", todo)
 
-    def test_checks_read_only_except_e(self):
+    def test_checks_read_only_once_per_run(self):
         skill = self.skill_file("manager", "SKILL.md")
         self.assertIn("Overhead and session checks (read-only, once per run): "
                       "`references/session-check.md`.", skill)
@@ -2385,15 +2385,17 @@ class Release0992Test(unittest.TestCase):
                       "spawn; this item covers named spawns of other agent types "
                       "(`general-purpose` and the like) and sessions where the hook does not "
                       "run.",
-                      "Where the `1` comes from sets the target: user settings → "
-                      "`~/.claude/settings.json`; the project's `.claude/settings.json` or local "
-                      "`.claude/settings.local.json` → that project's "
-                      "`.claude/settings.local.json` (it outranks project and user settings; "
-                      "first run `git check-ignore` on it and tell the owner if git does not "
-                      "ignore it); managed settings → name that file, no write (nothing outranks "
-                      "it); only the shell environment → tell the owner to unset it where it is "
-                      "set, no write (a shell export wins over settings `env` values). For a "
-                      "target file, ask the owner for permission to write",
+                      "The strongest source of the `1` sets the target, even when a weaker one "
+                      "also has it: a `1` in managed settings → name that file, no write (nothing "
+                      "outranks it); in the shell environment → tell the owner to unset it where "
+                      "it is set, no write (a shell export was seen to win over settings `env` "
+                      "values); otherwise a `1` in the project's `.claude/settings.json` or local "
+                      "`.claude/settings.local.json` → only that project's "
+                      "`.claude/settings.local.json` (it outranks project and user settings, so "
+                      "it covers a user `1` too; first run `git check-ignore` on it and tell the "
+                      "owner if git does not ignore it); otherwise user settings → "
+                      "`~/.claude/settings.json`. For a target file, ask the owner for "
+                      "permission to write",
                       "it takes effect once Claude Code reads its settings again, at the latest "
                       "in the next session."):
             self.assertIn(words, item, words)
@@ -2403,12 +2405,12 @@ class Release0992Test(unittest.TestCase):
 
     def test_second_opinion_disagreement_after_view(self):
         skill = self.skill_file("second-opinion", "SKILL.md")
-        self.assertIn("Any disagreement left after the reconcile goes to the user with the "
-                      "recommendation, both positions side by side: the options, the "
-                      "recommendation and one line `Strongest case for <the other option>`. For a "
+        self.assertIn("Any disagreement left after the reconcile goes to the user. For a "
                       "hard-to-reverse decision, show the options alone and ask the user's view; "
                       "only after the answer show the recommendation and the `Strongest case` "
-                      "line.", skill)
+                      "line. Otherwise, both positions side by side: the options, the "
+                      "recommendation and one line `Strongest case for <the other option>`.",
+                      skill)
         self.assertNotIn("(after the user's view when hard to reverse)", skill)
 
     def test_slice_split(self):
@@ -2487,6 +2489,16 @@ class Release0994Test(unittest.TestCase):
         self.assertNotIn("a user-level write does not override", item)
         self.assertNotIn("In every case", item)
         self.assertEqual(item.count("no write"), 2)
+        self.assertNotIn("a shell export wins", item)
+
+    def test_phase_done_keeps_the_pr_link(self):
+        brief = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                          "implementer-brief.md")
+        step = brief.split("4. **PR**")[1].split("5. **Validate.**")[0]
+        self.assertIn("with any repo PR template and a `Run: <run-id>` line. In a phase PR: mark "
+                      "the phase done (its Status line only: `done (PR #n)`); write the Plan "
+                      "records exactly", step)
+        self.assertIn("update later phases and change log if facts require;", step)
 
 
 if __name__ == "__main__":
