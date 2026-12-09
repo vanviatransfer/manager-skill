@@ -4560,3 +4560,32 @@ Landed:
 - Tests: `Release0993Test` with the moved version pin and the new text pins;
   `SizeCeilingTest.test_briefs` raises the implementer-brief ceiling 1567 -> 1619 (owner
   approved).
+
+### 111. Prompt-audit fixes: agent-teams write target, view-first order, pre-push scope (0.9.94)
+
+Evidence (aggregate): a prompt audit after 0.9.93 found five wording issues; a live check
+confirmed that local settings outrank project settings and that a shell export beats a settings
+`env` value in a print-mode session.
+
+Landed:
+- session-check.md (e): the write target follows where the `1` comes from. User settings →
+  `~/.claude/settings.json`; project or local settings → that project's
+  `.claude/settings.local.json` (it outranks both; `git check-ignore` it first and tell the owner
+  if git does not ignore it); managed settings → name the file, no write; only the shell
+  environment → tell the owner to unset it, no write. Asking first and writing only on the
+  owner's yes stay for every write.
+- second-opinion/SKILL.md step 5: for a hard-to-reverse decision the disagreement block waits too;
+  the options come alone, the user's view first, then the recommendation and the
+  `Strongest case` line. owner-decisions.md **Asking the batch** already shows a hard-to-reverse
+  item as its question only and is unchanged.
+- manager/SKILL.md step 3: the checks are "(read-only, once per run)"; session-check.md keeps the
+  (e) exception.
+- living-plan/SKILL.md: a slice too large for one review pass is split into thinner end-to-end
+  slices.
+- implementer-brief.md step 4: the plan diff check runs before each push of a phase PR, fix
+  rounds and integrations included; words cut in the same step keep the brief at 1619.
+- Tests: `Release0994Test` with the moved version pin and the new text pins; the pins the fixes
+  contradict now pin the new text (`Release0991Test.test_agent_teams_session_check` and
+  `test_vertical_slices`, `Release0992Test.test_checks_read_only_except_e`,
+  `test_agent_teams_reason_and_timing` and `test_second_opinion_disagreement_after_view`,
+  `Release0993Test.test_plan_diff_self_check`).

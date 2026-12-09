@@ -468,6 +468,14 @@ lists tracked files only) and, before each push, checks that the map is current 
 also reads its own plan diff before each push of a phase PR and undoes any plan change its brief
 does not allow.
 
+Since 0.9.94 the session check's agent-teams item writes `0` where it outranks the `1`: your
+user settings for a user-level `1`, the project's `.claude/settings.local.json` for a project or
+local `1` (after checking that git ignores it); for a managed `1` it names the file and for a
+shell-only `1` it asks you to unset it, writing nothing. A hard-to-reverse second opinion shows
+its disagreement only after your view, a slice too large for one review pass is split into
+thinner end-to-end slices, and the implementer's plan diff check runs before every push of a
+phase PR, fix rounds and integrations included.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

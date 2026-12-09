@@ -79,15 +79,15 @@ their trigger holds (again after compaction):
 4. **PR** against the default branch, or update the branch's open PR (`github-backends.md`; MCP
    tools via ToolSearch; a missing tool → `RESULT: BLOCKED`, Blocker `missing tool <name>`), with
    the repo's PR template if any and a `Run: <run-id>` line. In a phase PR: mark the phase done
-   (status, PR link: edit only that line); write the Plan records exactly (no other
+   (its Status line only); write the Plan records exactly (no other
    decision, status or model-strategy edit; quote owner words in `Rulings` only in this phase's
    row, never a decision, register or other row); update later phases and the change log if facts
    require; never change this phase's objective, scope, risk, acceptance or validation unless a
-   Ruling requires it, then quote it in the change log. New or changed plan text: English, whatever
-   language a project rule names (owner quotes verbatim); unchanged
-   text stays untranslated unless the phase says so. Before each phase PR push, read
-   `git diff --word-diff origin/<default>...HEAD -- <plan-path>` and undo any change steps 4 and 5
-   do not allow.
+   Ruling (quoted in the change log) requires it. New or changed plan text: English, whatever
+   language project rules name (owner quotes verbatim); unchanged
+   text stays untranslated unless the phase says so. Before each push of a phase PR, fix rounds
+   and integrations included, read `git diff --word-diff origin/<default>...HEAD -- <plan-path>`
+   and undo changes steps 4 and 5 do not allow.
 5. **Validate.** Before final validation, check each new or changed plan, vault, doc or user-facing
    statement against its backing code or source. A changed behaviour, decision or status: search the
    plan, vault and rules-named docs for the old statement's key terms; fix every line still stating
