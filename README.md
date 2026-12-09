@@ -425,6 +425,12 @@ options, counts `lines` instead of `records` in raw mode, and on no match says t
 exact phrase or ask the user; neither it nor the post-compaction line sends a session to grep or
 read the transcript.
 
+Since 0.9.88 `record_row.py` on Windows waits for a lock its holder has just removed (the file is
+"delete pending" for a moment and creating it again fails with "Permission denied") as for a held
+lock, so two calls close together no longer lose a row with exit 3; on POSIX a permission error
+still fails at once. The second-opinion consult template says "Manual review" and gives a default
+word limit.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

@@ -4380,3 +4380,25 @@ Landed:
 - Tests: `Release0987Test`, the rare-path pointer test now covering `second-opinion`,
   `test_recall.py` (nested copy, `-X` / `-W`, `lines`, no-match hint), the recall-line tests in
   `test_scan_guard.py`.
+
+### 105. Windows lock race in record_row (0.9.88)
+
+Landed:
+- `record_row.py` `Lock.__enter__`: on Windows (`WINDOWS = os.name == "nt"`), a PermissionError
+  from the exclusive create of `<record>.lock` counts as a busy lock: a lock just removed by its
+  holder stays "delete pending" while another handle is open, and creating it again fails with
+  EACCES, not EEXIST. It waits until `LOCK_WAIT` without `clear_stale`; at the deadline the
+  PermissionError is raised again (not "lock held"). POSIX raises it at once. Before the fix,
+  `test_concurrent_appends` failed in about 4 of 10 Windows runs with one call at exit 3 (a lost
+  row, never a corrupt one).
+- Second-opinion wording (0.9.87 review notes): the owner-batch pointer reads as one place; the
+  consult template says "Manual review (a consult; no brief file)", the reviewer's dispatch
+  word, and gives a default word limit (about 600).
+- Noted, not fixed: `search_nudge.mark` (code-map) has the same O_EXCL create and fails open on
+  the same race (one missed advisory nudge, no data loss); `Lock.__exit__` ignores a failed
+  remove, so a lock held by antivirus without delete sharing stays until stale (120 s), and
+  calls meanwhile time out at 20 s.
+- Watch: a Windows folder where the lock can never be created now fails after 20 s, not at once.
+- Tests: `test_record_row.py` (Windows transient PermissionError then success, Windows
+  PermissionError until a short deadline, POSIX immediate failure; `test_concurrent_appends`
+  unchanged), `Release0987Test` pins for the wording and the version.

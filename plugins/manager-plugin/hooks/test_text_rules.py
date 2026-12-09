@@ -2039,7 +2039,8 @@ class Release0987Test(unittest.TestCase):
         sealed = self.skill.index("**Sealed view.** Before dispatch, write the session's own view")
         self.assertLess(sealed, self.skill.index("**Consult.**"), "sealed before dispatch")
         for words in ("It never goes into the consult brief.",
-                      "pass it as the dispatch prompt (a manual consult, not a review brief) to "
+                      "pass it as the dispatch prompt (a manual review that is a consult, not a "
+                      "review brief) to "
                       "a fresh `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` "
                       "when the load-bearing claims are web sources",
                       "State the question neutrally; pass the inputs by path; never the "
@@ -2056,6 +2057,8 @@ class Release0987Test(unittest.TestCase):
                       "Save them to files outside the repository"):
             self.assertIn(words, self.skill)
         self.assertEqual(self.skill.count("**One reconcile.**"), 1)
+        self.assertIn("(a manager run offers it only in its owner batch: the manager skill's "
+                      "owner-decisions reference, **Asking the batch**)", self.skill)
 
     def test_template_has_no_view_slot(self):
         self.assertIn("This template has no field for the session's view; do not add one.",
@@ -2066,6 +2069,9 @@ class Release0987Test(unittest.TestCase):
                                     "Research checks", "Answer"])
         self.assertNotRegex(self.template.lower(), r"(?:session|orchestrator)'s (?:own )?view>")
         self.assertIn("stated neutrally", self.template)
+        self.assertIn("Manual review (a consult; no brief file); answer as **Answer** below.",
+                      self.template)  # the reviewer's dispatch word (0.9.88)
+        self.assertIn("Within <word limit, about 600> words:", self.template)
         self.assertIn("in the session scratchpad, or a temp path", " ".join(self.template.split()))
         self.assertIn("- Final line: `Strongest objection: <the strongest case against your "
                       "recommendation>`", " ".join(self.template.split()))
@@ -2117,7 +2123,7 @@ class Release0987Test(unittest.TestCase):
                       "ask the user.", line)
 
     def test_version_and_notes(self):
-        self.assertEqual(self.version, "0.9.87")
+        self.assertEqual(self.version, "0.9.88")
         self.assertIn("A Claude Code plugin with eight skills:", self.readme)
         self.assertIn("- **`second-opinion`** —", self.readme)
         self.assertIn("a settled decision, a repeat consult, every question round or inside a "

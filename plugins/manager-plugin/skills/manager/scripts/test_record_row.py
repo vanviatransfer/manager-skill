@@ -270,6 +270,50 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(os.listdir(self.tmp.name), ["run.md"])
 
+    def denied_lock(self, windows, times):
+        """The lock's exclusive create raises PermissionError `times` times (as a Windows lock
+        left "delete pending" does); `windows` patches record_row.WINDOWS."""
+        real, left = os.open, [times]
+
+        def fake(path, *args, **kwargs):
+            if str(path).endswith(".lock") and left[0] > 0:
+                left[0] -= 1
+                raise PermissionError(13, "Permission denied", path)
+            return real(path, *args, **kwargs)
+        for patch in (mock.patch.object(record_row, "WINDOWS", windows),
+                      mock.patch.object(record_row.os, "open", fake)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_windows_delete_pending_lock_is_waited_for(self):
+        self.denied_lock(True, 1)
+        code, out, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, "--line",
+                                      L + "round 1: PASS at 0123abc; blockers: none")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(out.startswith("appended: 1 | "))
+        self.assertTrue(self.lines()[-1].startswith("1 | "))
+
+    def test_windows_lock_denied_until_deadline(self):
+        self.denied_lock(True, 10 ** 6)
+        wait, record_row.LOCK_WAIT = record_row.LOCK_WAIT, 0.1
+        self.addCleanup(setattr, record_row, "LOCK_WAIT", wait)
+        code, _, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, "--line",
+                                    L + "round 1: PASS at 0123abc; blockers: none")
+        self.assertEqual(code, 3)
+        self.assertIn("Permission denied", err)
+        self.assertNotIn("lock held", err)
+        self.assertFalse(os.path.exists(self.record))
+
+    def test_posix_lock_denied_fails_at_once(self):
+        self.denied_lock(False, 10 ** 6)
+        with mock.patch.object(record_row.time, "sleep") as sleep:
+            code, _, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, "--line",
+                                        L + "round 1: PASS at 0123abc; blockers: none")
+        self.assertEqual(code, 3)
+        self.assertIn("Permission denied", err)
+        sleep.assert_not_called()
+        self.assertFalse(os.path.exists(self.record))
+
     def test_refuses_malformed_input(self):
         good = ["--header", HEADER, "--line", L + "round 1: PASS at 0123abc; blockers: none"]
         for extra in (["--line", L + "round 2: LGTM at 0123abc; blockers: none"],

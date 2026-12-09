@@ -1,6 +1,6 @@
 # Consult template
 
-Manual consult (no brief file); answer as **Answer** below.
+Manual review (a consult; no brief file); answer as **Answer** below.
 
 This template has no field for the session's view; do not add one.
 
@@ -36,7 +36,7 @@ repository> (the only file you write; with Write, or (reviewer, no Write tool) o
 with a quoted delimiter) and return
 its verdict line, its last line and the path; the write fails → return the full answer.
 
-Within <word limit> words:
+Within <word limit, about 600> words:
 - Verdict: one line.
 - Recommendation: what to do, and what not to do.
 - Risks.
