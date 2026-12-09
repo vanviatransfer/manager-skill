@@ -2398,6 +2398,13 @@ class Release0992Test(unittest.TestCase):
         self.assertIn("Put these recommendations in the model-strategy question when you ask "
                       "it, otherwise in the final report,", check)
 
+    def test_second_opinion_disagreement_after_view(self):
+        skill = self.skill_file("second-opinion", "SKILL.md")
+        self.assertIn("Any disagreement left after the reconcile goes to the user with the "
+                      "recommendation (after the user's view when hard to reverse), both "
+                      "positions side by side: the options, the recommendation and one line "
+                      "`Strongest case for <the other option>`.", skill)
+
     def test_slice_split(self):
         plan = self.skill_file("living-plan", "SKILL.md")
         self.assertNotIn("the one-pass review limit wins", plan)
