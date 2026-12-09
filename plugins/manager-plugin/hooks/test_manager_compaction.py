@@ -568,8 +568,11 @@ class SizeCeilingTest(unittest.TestCase):
         end the turn while it runs and how to wait in the foreground (1534 -> 1567, 1451 -> 1481;
         owner approved those exact ceilings). 0.9.71: the reviewer's pattern-blocker and
         `pre-existing:` note rules (1481 -> 1525; owner approved at most 1525; the lean-note form
-        moved to brief-review-format.md). Counted with split(), as here, never `wc -w`."""
-        for name, words in (("implementer-brief.md", 1567), ("reviewer-brief.md", 1525)):
+        moved to brief-review-format.md). 0.9.93: the implementer builds the code map only after
+        new files are tracked, checks it before each push, and reads its plan diff before each
+        push of a phase PR (1567 -> 1619; owner approved this raise). Counted with split(), as
+        here, never `wc -w`."""
+        for name, words in (("implementer-brief.md", 1619), ("reviewer-brief.md", 1525)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):

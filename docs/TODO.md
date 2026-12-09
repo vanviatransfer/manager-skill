@@ -4555,4 +4555,6 @@ Landed:
 - implementer-brief.md step 4 **PR**, after the plan-edit rules: before each push of a phase PR,
   read `git diff --word-diff <base-sha> -- <plan-path>` and undo any change step 4 does not allow.
   The rules it enforces are not restated.
-- Tests: `Release0993Test` with the moved version pin and the new text pins.
+- Tests: `Release0993Test` with the moved version pin and the new text pins;
+  `SizeCeilingTest.test_briefs` raises the implementer-brief ceiling 1567 -> 1619 (owner
+  approved).
