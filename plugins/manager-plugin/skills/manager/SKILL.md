@@ -93,9 +93,8 @@ flight, the in-flight phase's section as on its base SHA (loop step 1), your wor
 (the notes file, as the hook prints it) and every reference whose trigger still applies; never work
 from a summary of a file.
 
-Derive state from durable sources only, never from memory. At the start of
-a run (a new session included) and again after a compaction, read
-`references/establish-state.md`: the detail of items 1, 3 and 5.
+Derive state from durable sources only, never from memory. At a run or session start and again
+after a compaction, read `references/establish-state.md`: the detail of items 1, 3 and 5.
 
 1. Run the retro switch: `sh "${CLAUDE_SKILL_DIR}/scripts/retro.sh"`. Choose the GitHub backend;
    note whether the session has a designated push branch. Resolve both brief files once,
@@ -103,17 +102,17 @@ a run (a new session included) and again after a compaction, read
    absolute paths in every dispatch.
 2. `git fetch origin`; record the default branch head.
 3. Read the project rules and the living plan **as on the default branch** (`git show
-   origin/<default>:<path>`); of the plan, no phase's section before that
-   phase is scheduled (loop step 1).
-   Overhead and session checks (read-only, once per run): `references/session-check.md`.
+   origin/<default>:<path>`); of the plan, no phase's section before that phase is scheduled
+   (loop step 1). Overhead and session checks (read-only but (e) on the owner's yes;
+   once per run): `references/session-check.md`.
 4. **Reconcile decisions** (`references/owner-decisions.md`): a decision is decided only if the
    plan on the default branch has a valid Decided entry or the owner answered it in this
    conversation.
 5. Reconcile in-flight work. Resume it only if its phase is ready (**Phases and scheduling**);
    a blocked phase's PR or branch stays parked and is listed in the final report, never
    re-dispatched or re-reviewed.
-6. **Model strategy gate** (above) and **Code map** check (`references/code-map-check.md`, read at
-   this step in every run; evaluate it first). Everything before this point is read-only.
+6. **Model strategy gate** (above) and **Code map** check (`references/code-map-check.md`, read here
+   in every run; evaluate it first). Everything before this point is read-only.
 
 No living plan, or remaining work not split into phases → `references/no-plan.md`.
 

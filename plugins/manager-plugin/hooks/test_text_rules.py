@@ -1866,8 +1866,9 @@ class Release0984Test(unittest.TestCase):
                       "`model-strategy.md` takes it), the PR bodies, the ledger comments and the "
                       "compaction summary (its `Owner standing:` and Rulings lines verbatim; a "
                       "line marked (paraphrased) or only paraphrased is not the owner's words: "
-                      "recover it with the post-compaction recall command, else ask again), "
-                      "states the rebuilt lines once, and "
+                      "recover it with the `recall.py` command the session-start line gives "
+                      "after a compaction (none given → ask again)), states the rebuilt lines "
+                      "once, and "
                       "asks the owner again only for answers none of them holds; none of them "
                       "holds the run id → the gate again (`model-strategy.md`), a new run id, "
                       "said in one line.", self.state)
@@ -2156,9 +2157,11 @@ class Release0989Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_hard_to_reverse_view_first(self):
-        line = ("A hard-to-reverse decision: ask the user's own view first and show the result "
-                "after the answer (as owner-decisions **Asking the batch** does).")
-        self.assertIn("**To the user.** One recommendation. " + line, self.skill)
+        line = ("for a hard-to-reverse decision, ask the user's own view first with no "
+                "recommendation shown, then show the recommendation after the answer (as "
+                "owner-decisions **Asking the batch** does).")
+        self.assertIn("**To the user.** One recommendation; " + line, self.skill)
+        self.assertNotIn("the result", self.skill.split("**To the user.**")[1].split("## ")[0])
 
     def test_reconcile_in_the_final_message(self):
         reconcile = self.skill.split("**One reconcile.**")[1].split("**To the user.**")[0]
@@ -2187,10 +2190,11 @@ class Release0989Test(unittest.TestCase):
         texts = manager_texts()
         decided = " ".join(texts["owner-decisions.md"].split()).split("## Decided entry")[1]
         self.assertIn("A quote marked (paraphrased) is not the owner's words: recover it with the "
-                      "post-compaction recall command, else ask again; never record it as "
-                      "Decided.", decided.split("## ")[0])
+                      "`recall.py` command the session-start line gives after a compaction (none "
+                      "given → ask again); never record it as Decided.", decided.split("## ")[0])
         self.assertIn("a line marked (paraphrased) or only paraphrased is not the owner's words: "
-                      "recover it with the post-compaction recall command, else ask again",
+                      "recover it with the `recall.py` command the session-start line gives "
+                      "after a compaction (none given → ask again)",
                       " ".join(texts["establish-state.md"].split()))
         self.assertNotIn("recall.py", texts["SKILL.md"])
 
@@ -2266,9 +2270,6 @@ class Release0991Test(unittest.TestCase):
         return self.read("plugins", "manager-plugin", "skills", *parts)
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.91")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.91 a living plan prefers phases whose acceptance a user or a "
                       "test observes end to end", readme)
@@ -2286,7 +2287,8 @@ class Release0991Test(unittest.TestCase):
         slices = ("Prefer a phase whose Acceptance a user or a test observes end to end, through "
                   "the layers it needs, over one layer alone; a layer-only phase says why in "
                   "`Notes`. Same-shape batches, spike or proof phases and wide-refactor steps "
-                  "are the exceptions, and the one-pass review limit wins.")
+                  "are the exceptions and need no reason in `Notes`. A slice too large for one "
+                  "review pass: split it.")
         self.assertIn(tiny + " " + slices, plan)
 
     def test_test_boundary(self):
@@ -2328,8 +2330,7 @@ class Release0991Test(unittest.TestCase):
                       "`\"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS\": \"0\"` into the `env` block of "
                       "`~/.claude/settings.json`",
                       "On the owner's yes, write it yourself, keeping every other key and valid "
-                      "JSON, and say that a `1` in the project, local or managed settings still "
-                      "wins.",
+                      "JSON. Not set",
                       "Not set or `0`: nothing."):
             self.assertIn(words, item, words)
         self.assertLess(check.index("(d) Idle compaction"), check.index("(e) Agent teams."))
@@ -2347,6 +2348,66 @@ class Release0991Test(unittest.TestCase):
                     with open(os.path.join(here, name), encoding="utf-8") as fh:
                         text = fh.read()
                     self.assertNotRegex(text, r"SendMessage[^.\n]*\bby (its )?name\b", name)
+
+
+class Release0992Test(unittest.TestCase):
+    """0.9.92: audit fixes. Session-check (e) is the one write the read-only checks allow, its
+    reason and timing; the second-opinion order; the recall command named; slice exceptions."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def skill_file(self, *parts):
+        return self.read("plugins", "manager-plugin", "skills", *parts)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.92")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.92 the session check's agent-teams item", readme)
+        self.assertLess(readme.index("Since 0.9.91 "), readme.index("Since 0.9.92 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 109. Audit fixes: session-check (e), second-opinion order, recall "
+                      "command (0.9.92)", todo)
+
+    def test_checks_read_only_except_e(self):
+        skill = self.skill_file("manager", "SKILL.md")
+        self.assertIn("Overhead and session checks (read-only but (e) on the owner's yes; "
+                      "once per run): `references/session-check.md`.", skill)
+        self.assertNotIn("(read-only, once per run)", skill)
+
+    def test_agent_teams_reason_and_timing(self):
+        check = self.skill_file("manager", "references", "session-check.md")
+        item = check.split("(e) Agent teams.")[1].split("Put these recommendations")[0]
+        for words in ("The `prefer-plugin-agents.sh` hook already blocks a named plugin agent "
+                      "spawn; this item covers named spawns of other agent types "
+                      "(`general-purpose` and the like) and sessions where the hook does not "
+                      "run.",
+                      "When the `1` comes from the project, local or managed settings, "
+                      "first name that file and say that a user-level write does not override "
+                      "it. In every case, ask the owner for permission to write",
+                      "it takes effect once Claude Code reads its settings again, at the latest "
+                      "in the next session."):
+            self.assertIn(words, item, words)
+        self.assertNotIn("read again at each spawn", check)
+        self.assertIn("Put these recommendations in the model-strategy question when you ask "
+                      "it, otherwise in the final report,", check)
+
+    def test_second_opinion_disagreement_after_view(self):
+        skill = self.skill_file("second-opinion", "SKILL.md")
+        self.assertIn("Any disagreement left after the reconcile goes to the user with the "
+                      "recommendation (after the user's view when hard to reverse), both "
+                      "positions side by side: the options, the recommendation and one line "
+                      "`Strongest case for <the other option>`.", skill)
+
+    def test_slice_split(self):
+        plan = self.skill_file("living-plan", "SKILL.md")
+        self.assertNotIn("the one-pass review limit wins", plan)
 
 
 if __name__ == "__main__":

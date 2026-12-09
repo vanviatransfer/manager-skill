@@ -4513,3 +4513,30 @@ Landed:
   tool offered no `name` parameter; with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` for that process
   the model passed `name` and the hook blocked the spawn with its message. Not checked: a real
   teammate start in an interactive session.
+
+### 109. Audit fixes: session-check (e), second-opinion order, recall command (0.9.92)
+
+Landed:
+- manager SKILL.md step 0 item 3: the overhead and session checks are read-only except
+  session-check (e) on the owner's yes. To stay under the reattach ceiling, the "Derive state"
+  line reads "At a run or session start" and item 6 says "read here" for "read at this step".
+- session-check.md item (e): `prefer-plugin-agents.sh` already blocks named plugin agent
+  spawns; (e) covers named spawns of other agent types and sessions where the hook does not run.
+  A `1` from project, local or managed settings: first name that file and say the user-level
+  write does not override it; in every case, ask. The after-yes sentence no longer repeats that
+  such a `1` still wins. The write takes effect once Claude Code reads its settings again, at the
+  latest in the next session (no longer "read again at each spawn"). The fallback to the final
+  report is unchanged.
+- second-opinion **To the user**: one recommendation; for a hard-to-reverse decision, the user's
+  own view first with no recommendation shown, then the recommendation after the answer
+  (matches owner-decisions **Asking the batch**). Any disagreement left after the reconcile
+  comes with the recommendation, so also after the user's view when hard to reverse. The
+  undefined "the result" is gone.
+- establish-state.md and owner-decisions.md: a paraphrased line is recovered with the `recall.py`
+  command the session-start line gives after a compaction; none given → ask again.
+- living-plan §2 **Phases**: the slice exceptions need no reason in `Notes`; a slice too large
+  for one review pass is split (replaces "the one-pass review limit wins").
+- Tests: `Release0992Test` with the moved version pin and the new text pins; the existing pins
+  updated with their text (`Release0984Test.test_rebuild_sources_and_new_run_id`,
+  `Release0989Test.test_hard_to_reverse_view_first` and `test_paraphrased_quote_is_never_decided`,
+  `Release0991Test.test_vertical_slices`).
