@@ -2365,9 +2365,6 @@ class Release0992Test(unittest.TestCase):
         return self.read("plugins", "manager-plugin", "skills", *parts)
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.92")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.92 the session check's agent-teams item", readme)
         self.assertLess(readme.index("Since 0.9.91 "), readme.index("Since 0.9.92 "))
@@ -2408,6 +2405,47 @@ class Release0992Test(unittest.TestCase):
     def test_slice_split(self):
         plan = self.skill_file("living-plan", "SKILL.md")
         self.assertNotIn("the one-pass review limit wins", plan)
+
+
+class Release0993Test(unittest.TestCase):
+    """0.9.93: the implementer builds the code map only after new files are tracked and checks it
+    before each push; it reads its own plan diff before each push of a phase PR."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def brief(self):
+        return self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                         "implementer-brief.md")
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.93")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.93 an implementer builds the code map only after", readme)
+        self.assertLess(readme.index("Since 0.9.92 "), readme.index("Since 0.9.93 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 110. Code map after new files, plan diff self-check (0.9.93)", todo)
+
+    def test_code_map_after_new_files_and_before_each_push(self):
+        step = self.brief().split("5. **Validate.**")[1].split("6. **Leave**")[0]
+        self.assertIn("first run `<code map> build`, committing its changes (never hand-edit "
+                      "generated pages), only after `git add` of new files (the map lists "
+                      "tracked files only); before each push, fix rounds and integrations "
+                      "included, `<code map> check` at the head being pushed exits 0, else build "
+                      "and commit again.", step)
+
+    def test_plan_diff_self_check(self):
+        step = self.brief().split("4. **PR**")[1].split("5. **Validate.**")[0]
+        self.assertIn("Before each push of a phase PR, read `git diff --word-diff <base-sha> -- "
+                      "<plan-path>` and undo any change this step does not allow.", step)
+        self.assertLess(step.index("unchanged text stays untranslated"),
+                        step.index("Before each push of a phase PR"))
 
 
 if __name__ == "__main__":

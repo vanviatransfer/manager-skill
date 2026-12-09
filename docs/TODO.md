@@ -4540,3 +4540,19 @@ Landed:
   updated with their text (`Release0984Test.test_rebuild_sources_and_new_run_id`,
   `Release0989Test.test_hard_to_reverse_view_first` and `test_paraphrased_quote_is_never_decided`,
   `Release0991Test.test_vertical_slices`).
+
+### 110. Code map after new files, plan diff self-check (0.9.93)
+
+Evidence (aggregate): plan-record blockers in 15 phases across 3 projects; a stale code map in 2
+phases of one run, both from building the map before new files were tracked.
+
+Landed:
+- implementer-brief.md step 5 **Validate**: the pinned code map clause gains its order. Build
+  only after `git add` of new files (the map lists tracked files only); before each push, fix
+  rounds and integrations included, `<code map> check` at the head being pushed exits 0, else
+  build and commit again. The **Fix round** section already re-runs full validation and needs no
+  copy.
+- implementer-brief.md step 4 **PR**, after the plan-edit rules: before each push of a phase PR,
+  read `git diff --word-diff <base-sha> -- <plan-path>` and undo any change step 4 does not allow.
+  The rules it enforces are not restated.
+- Tests: `Release0993Test` with the moved version pin and the new text pins.
