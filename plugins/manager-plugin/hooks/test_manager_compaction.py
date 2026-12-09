@@ -572,8 +572,10 @@ class SizeCeilingTest(unittest.TestCase):
         new files are tracked, checks it before each push, and reads its plan diff before each
         push of a phase PR (1567 -> 1619; owner approved this raise). 0.9.95: the `Research`
         field and its trigger line, and the Ruling clause restored (1619 -> 1634; owner approved
-        at most 1640). Counted with split(), as here, never `wc -w`."""
-        for name, words in (("implementer-brief.md", 1634), ("reviewer-brief.md", 1525)):
+        at most 1640). 0.9.96: the implementer never adds, changes or removes a `Notes:
+        research:` line (1634 -> 1639; within the owner's 1640). Counted with split(), as here,
+        never `wc -w`."""
+        for name, words in (("implementer-brief.md", 1639), ("reviewer-brief.md", 1525)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):

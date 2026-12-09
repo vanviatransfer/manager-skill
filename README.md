@@ -486,6 +486,14 @@ implementer gets the result as input, never as authority, and the phase's review
 The agent-teams check now acts only on the effective value in the environment, and the run record
 counts the research agents (`record_row.py --research-agent`, `--critic-agent`).
 
+Since 0.9.96 a `Notes: research:` line turns research on only when it was in the plan as the run
+started and is still there at the phase's base; one added mid-run waits for your yes. The
+model-strategy question shows plan-marked phases as on (name one to turn it off), and an
+implementer never adds, changes or removes such a line. The critic is a fresh researcher that
+lists a claim it could not open as `unverified`; a fresh reconcile writes v2 as its report; every
+research dispatch is under the ignored-data guard; after a compaction the run picks research up
+from the last file written.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -754,11 +762,12 @@ A third one, `manager-plugin:researcher` (read and search tools,
 web search and fetch, Write for its report; staying read-only comes from its instructions), is for
 research an orchestrating session delegates (evaluating a repository or a library, reading docs):
 use it instead of `general-purpose` so the research agent doesn't inherit every skill and MCP tool.
-The manager loop itself doesn't dispatch it. A fourth, `manager-plugin:fallback`, replaces
-`general-purpose` when the implementer or reviewer type can't work in an environment (e.g.
-differently named GitHub MCP tools): it inherits the session's tools but drops skills, subagents,
-built-in tools no role uses (tasks, worktrees, plan mode, messaging, skill and plugin search) and
-the known MCP servers no role uses (mail, calendar, drive, docs, browser and remote-session tools;
+The manager loop dispatches it only for a phase's research step. A fourth,
+`manager-plugin:fallback`, replaces `general-purpose` when the implementer, reviewer, researcher or
+critic type can't work in an environment (e.g. differently named GitHub MCP tools): it inherits
+the session's tools but drops skills, subagents, built-in tools no role uses (tasks, worktrees,
+plan mode, messaging, skill and plugin search) and the known MCP servers no role uses (mail,
+calendar, drive, docs, browser and remote-session tools;
 other connectors you add are still inherited, though its instructions forbid using them), so
 connectors you need in other sessions stay on. Only if no plugin agent type is available does the
 manager use `general-purpose`. Unused MCP servers still load into the main session: at a run's start

@@ -2,17 +2,21 @@
 
 Read by the manager skill at loop step 1 when the research step is on for the phase or its section
 shows an approach to propose it for, and again after a compaction while a phase's research is in
-flight. Off by default: a run that never turns it on never reads this file.
+flight. Off by default: a run with no phase on or proposed never reads it.
 
 ## When it is on
 
-Only the owner turns it on, per phase; never inferred, never silent. It is on for a phase when:
-- the owner picked it at the model-strategy gate (`references/model-strategy.md`, **Research
+Per phase, never silent. It is on for a phase only by:
+- the owner's answer at the model-strategy gate (`references/model-strategy.md`, **Research
   step**);
-- the owner says yes to the proposal below, or asks for it in this conversation ("research phase
-  N");
-- the phase's section, as on its base SHA, holds `Notes: research: <question>` (the plan's phases
-  as written: SKILL.md **Authority**; living-plan may write it, the owner may add it by hand).
+- the owner's words in this conversation: a yes to the proposal below, or asking for it
+  ("research phase N");
+- a `Notes: research: <question>` line in the phase's section (the plan's phases as written:
+  SKILL.md **Authority**; living-plan may write it, the owner may add it by hand) that was on the
+  default head at the gate (step 0) and is still on the phase's base SHA, unless the owner turned
+  that phase off (by naming it at the gate or later). A line that lands mid-run is off until the
+  owner says yes to it.
+Nothing else turns it on.
 
 Working-notes line, updated as phases join: `Run <id>: research: <ids>; owner: "<words>" | plan`.
 
@@ -30,20 +34,23 @@ batch the same way. A no: implement without it.
 After the phase's owner-level questions, before its implementer. Paths, each a new file outside
 every repository: `~/.claude/manager-runs/notes/<run-id>-<phase>-research.md` (v1),
 `-research-critique.md`, `-research-v2.md`. Models: `references/model-strategy.md`
-**Applying**. The **Ignored-data guard** (`references/dispatch.md`) covers each researcher
-dispatch and reconcile (it has Write and Bash), labelled `research-<phase>`.
+**Applying**. The **Ignored-data guard** (`references/dispatch.md`) covers every research-step
+dispatch (researcher, critic, reconcile: each has Write and Bash), labelled `research-<phase>`.
 
 1. **Research.** A fresh `manager-plugin:researcher`: `Read and follow <the resolved path of
-   references/research-brief.md>.` and that file's **Research** fields. The question: the plan's
-   `Notes: research:` text, else the owner's words, else the accepted proposal's.
-2. **Critique.** A fresh `manager-plugin:reviewer` with the same brief and its **Critique**
-   fields. It writes the critique file, ending with `Strongest objection:`.
+   references/research-brief.md>.` and that file's **Research** fields. The question: the plan
+   line's text, else the owner's words when they state a question, else your one-line question
+   from the phase's section (a gate pick or "research phase N" with no question). State it in one
+   line when dispatching and keep it in the working-notes research line; it adds no hold.
+2. **Critique.** A fresh `manager-plugin:researcher` (never the one that wrote the report) with
+   the same brief and its **Critique** fields. It writes the critique file, ending with
+   `Strongest objection:`.
 3. **Reconcile once.** Send the same researcher (SendMessage) the brief's **Reconcile** message.
    It writes v2 (v1 unchanged), each critique point accepted or rejected with evidence, and an
    `Unresolved:` list. No consensus loop. It can't be resumed → a fresh researcher with the
-   **Research** fields and the **Reconcile** line (v1, critique, v2 paths), under the brief's rule
-   "change only with evidence". That fails too → v1 is the report and the critique's disputed
-   points are unresolved.
+   **Research** fields, the v2 path as `Report file:` and the **Reconcile** line (v1, critique, v2
+   paths), under the brief's rule "change only with evidence". That fails too → v1 is the report
+   and the critique's disputed points are unresolved.
 4. **Unresolved items.** Settle only ordinary implementation ambiguity, as a one-line ruling in
    `Rulings` (SKILL.md **Authority**). Scope, a design the plan leaves open, spend, credentials,
    anything hard to reverse or reserved by the project → a `D<n>` owner decision

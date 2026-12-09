@@ -2516,9 +2516,6 @@ class Release0995Test(unittest.TestCase):
         return self.read("plugins", "manager-plugin", "skills", "manager", "references", name)
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.95")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.95 a manager run can research a phase before implementing it, "
                       "only when you turn it on", readme)
@@ -2530,8 +2527,8 @@ class Release0995Test(unittest.TestCase):
 
     def test_research_is_off_by_default_and_owner_only(self):
         step = self.ref("research-step.md")
-        self.assertIn("Off by default: a run that never turns it on never reads this file.", step)
-        self.assertIn("Only the owner turns it on, per phase; never inferred, never silent.", step)
+        self.assertIn("Off by default: a run with no phase on or proposed never reads it.", step)
+        self.assertIn("Per phase, never silent. It is on for a phase only by:", step)
         self.assertIn("`Notes: research: <question>`", step)
         self.assertIn("`Run <id>: research: <ids>; owner: \"<words>\" | plan`", step)
         self.assertIn("It holds only that phase's dispatch, as the **Dispatch fit check** does",
@@ -2540,7 +2537,7 @@ class Release0995Test(unittest.TestCase):
         self.assertIn("**Research step** (opt-in, default off; `references/research-step.md`)",
                       gate)
         self.assertIn("no answer, a strategy given without that line being answered, or `Hayır` "
-                      "is off. Never inferred.", gate)
+                      "is off for the proposed phases. Never inferred.", gate)
         self.assertIn("[Araştırma adımı (", gate)
         self.assertIn("A research step's researcher gets the phase's implementer model and "
                       "effort, its critic the phase's reviewer model and effort.", gate)
@@ -2589,8 +2586,8 @@ class Release0995Test(unittest.TestCase):
 
     def test_pointers_and_records(self):
         self.assertIn("The owner-chosen research step's researcher and critic: "
-                      "`references/research-step.md` (the **Ignored-data guard** covers the "
-                      "researcher: it has Write and Bash).", self.ref("dispatch.md"))
+                      "`references/research-step.md` (the **Ignored-data guard** covers every "
+                      "research-step dispatch: each has Write and Bash).", self.ref("dispatch.md"))
         self.assertIn("A `Run <id>: research: <ids>; owner: \"<words>\" | plan` line",
                       self.ref("establish-state.md"))
         self.assertIn("the phases researched (`references/research-step.md`), if any;",
@@ -2632,6 +2629,120 @@ class Release0995Test(unittest.TestCase):
         self.assertNotIn("strongest settings file that holds `1`", item)
         self.assertNotIn("No settings file holds `1`", item)
         self.assertLess(item.index("sets it at all"), item.index("That file holds `1`:"))
+
+
+class Release0996Test(unittest.TestCase):
+    """0.9.96: research-step fixes from the 0.9.95 prompt audit. Who turns research on, the plan
+    line at the gate, the critic's type, a fresh reconcile, the guard's reach, the question."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read("plugins", "manager-plugin", "skills", "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.96")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.96 a `Notes: research:` line turns research on only when it was "
+                      "in the plan as the run started", readme)
+        self.assertLess(readme.index("Since 0.9.95 "), readme.index("Since 0.9.96 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 113. Research-step fixes from the 0.9.95 prompt audit (0.9.96)", todo)
+
+    def test_who_turns_research_on(self):
+        step = self.ref("research-step.md")
+        on = step.split("## When it is on")[1].split("**Proposal.**")[0]
+        self.assertNotIn("Only the owner turns it on", step)
+        self.assertNotIn("never inferred", on)
+        for words in ("the owner's answer at the model-strategy gate",
+                      "the owner's words in this conversation",
+                      "that was on the default head at the gate (step 0) and is still on the "
+                      "phase's base SHA,", "A line that lands mid-run is off until the owner says "
+                      "yes to it.", "Nothing else turns it on."):
+            self.assertIn(words, on, words)
+
+    def test_gate_shows_plan_marked_phases_as_on(self):
+        gate = self.ref("model-strategy.md")
+        self.assertIn("[planda işaretli <id'ler> (açık; kapatmak için adlarını yazın); ]fazlar "
+                      "<id'ler> / seçtiğiniz fazlar / Hayır]", gate)
+        self.assertIn("or whenever a remaining phase has a `Notes: research:` line: those ids "
+                      "shown as on", gate)
+        self.assertIn("`Hayır` is off for the proposed phases.", gate)
+        self.assertIn("A plan-marked phase stays on until the owner turns it off by naming it.",
+                      gate)
+
+    def test_implementer_never_edits_the_research_line(self):
+        step = self.ref("implementer-brief.md").split("4. **PR**")[1].split("5. **Validate.**")[0]
+        self.assertIn("never add, change or remove `Notes: research:`;", step)
+
+    def test_critic_is_a_fresh_researcher(self):
+        step = self.ref("research-step.md")
+        self.assertIn("2. **Critique.** A fresh `manager-plugin:researcher` (never the one that "
+                      "wrote the report)", step)
+        self.assertNotIn("manager-plugin:reviewer", step)
+        brief = self.ref("research-brief.md")
+        self.assertIn("## Critique fields (critic: a fresh researcher, not the report's author)",
+                      brief)
+        critic = brief.split("**Critic.**")[1].split("**Reconcile.**")[0]
+        self.assertIn("a load-bearing claim whose source you could not open is listed as "
+                      "`unverified`", critic)
+        self.assertIn("Return only the path and that last line.", critic)
+        fallback = self.read("plugins", "manager-plugin", "agents", "fallback.md")
+        self.assertIn("the implementer, reviewer, researcher or critic type can't work", fallback)
+        self.assertNotIn("reviewer type", self.read("plugins", "manager-plugin", "skills",
+                                                    "manager", "scripts", "record_row.py"))
+
+    def test_fresh_reconcile(self):
+        step = self.ref("research-step.md")
+        self.assertIn("a fresh researcher with the **Research** fields, the v2 path as `Report "
+                      "file:` and the **Reconcile** line (v1, critique, v2 paths)", step)
+        brief = self.ref("research-brief.md")
+        self.assertIn("a fresh one gets it as a last field, v2 as `Report file`", brief)
+        self.assertIn("With a `Reconcile` line, do only **Reconcile**;", brief)
+
+    def test_guard_covers_every_research_dispatch(self):
+        self.assertIn("The **Ignored-data guard** (`references/dispatch.md`) covers every "
+                      "research-step dispatch (researcher, critic, reconcile: each has Write and "
+                      "Bash)", self.ref("research-step.md"))
+        self.assertIn("covers every research-step dispatch: each has Write and Bash)",
+                      self.ref("dispatch.md"))
+
+    def test_the_question(self):
+        step = self.ref("research-step.md")
+        self.assertIn("The question: the plan line's text, else the owner's words when they state "
+                      "a question, else your one-line question from the phase's section", step)
+        self.assertIn("State it in one line when dispatching and keep it in the working-notes "
+                      "research line; it adds no hold.", step)
+
+    def test_compaction_and_report_reads(self):
+        self.assertIn("the step reached is the last of v1 / critique / v2 that exists at its "
+                      "path; a lost researcher id → step 3's fresh-researcher path.",
+                      self.ref("establish-state.md"))
+        self.assertIn("Read the report once (again after a compaction)",
+                      self.ref("brief-research.md"))
+
+    def test_fix_round_1(self):
+        plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
+        self.assertIn("the manager researches that phase before implementing it when the line was "
+                      "in the plan as the run started and the owner did not turn it off; a line "
+                      "added later waits for the owner's yes.", plan)
+        self.assertNotIn("the manager then researches it before implementing", plan)
+        self.assertIn("is still on the phase's base SHA, unless the owner turned that phase off "
+                      "(by naming it at the gate or later).", self.ref("research-step.md"))
+        self.assertIn("With a `Reconcile` line, do only **Reconcile**; with a `Critique file` "
+                      "line, do only **Critic**.", self.ref("research-brief.md"))
+        readme = self.read("README.md")
+        self.assertIn("The manager loop dispatches it only for a phase's research step.", readme)
+        self.assertIn("when the implementer, reviewer, researcher or critic type can't work",
+                      readme)
+        self.assertNotIn("The manager loop itself doesn't dispatch it.", readme)
 
 
 if __name__ == "__main__":
