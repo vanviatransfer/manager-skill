@@ -40,7 +40,8 @@ The rules, by name:
   record itself has no sign of that, so the caller says it.
 - missing-agent (`--usage FILE`: `usage.py` output for the run's agents): an agent of a `usage`
   line there with no `usage` line in the record (its column line, `usage | agent | role | ...`,
-  is skipped); the line number is the usage file's.
+  is skipped); the line number is the usage file's. Since 0.9.95 the run's agents include a
+  research step's researchers and critics (`record_row.py --research-agent / --critic-agent`).
 - ledger (`--ledger FILE`: the run's PR comment bodies, pasted): a line that starts, after
   Markdown signs (`>`, `*`, `_`, `` ` ``, `#`, spaces), with `review-ledger` or `review ledger`
   (any case) and is neither `review-ledger <run-id> round <k>: <PASS | PASS WITH NOTES | CHANGES

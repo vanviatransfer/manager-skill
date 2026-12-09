@@ -458,6 +458,38 @@ class RecordRowTest(unittest.TestCase):
                                     "--impl-agent", "i1", "--review-agent", "v1", bare=True)
         self.assertEqual(code, 1)
 
+    def test_research_step_agents_get_usage_lines(self):
+        """0.9.95: the research step's researcher and critic get `usage` lines with the row, the
+        critic's role `critic`; neither fills a context field."""
+        self.transcripts()
+        sub = os.path.join(self.tmp.name, "config", "projects", "-p", SID, "subagents")
+        for name, kind in (("r1", "manager-plugin:researcher"), ("c1", "manager-plugin:reviewer")):
+            with open(os.path.join(sub, "agent-%s.jsonl" % name), "w", encoding="utf-8") as fh:
+                fh.write(json.dumps({"type": "assistant", "timestamp": "2026-01-01T09:07:00.000Z",
+                                     "message": {"id": "m" + name, "model": "model-a", "usage": {
+                                         "input_tokens": 0, "cache_read_input_tokens": 20000,
+                                         "cache_creation_input_tokens": 0,
+                                         "output_tokens": 100}}}) + "\n")
+            with open(os.path.join(sub, "agent-%s.meta.json" % name), "w",
+                      encoding="utf-8") as fh:
+                json.dump({"agentType": kind}, fh)
+        one = ("--line", L + "round 1: PASS at 0123abc; blockers: none")
+        code, out, err = self.run_row(
+            "3", "--outcome", "landed", "--header", HEADER, *one, "--session", SID,
+            "--impl-agent", "i2", "--review-agent", "v1", "--research-agent", "r1",
+            "--critic-agent", "c1", bare=True)
+        self.assertEqual(code, 0, err)
+        usage = {line.split(" | ")[1]: line.split(" | ")[2] for line in self.lines()
+                 if line.startswith("usage | ") and not line.startswith("usage | agent")}
+        self.assertEqual(usage["r1"], "manager-plugin:researcher")
+        self.assertEqual(usage["c1"], "critic")
+        self.assertEqual(sorted(usage), ["c1", "i2", "r1", "v1"])
+        self.assertEqual(out.split(" | ")[4:6], ["40100", "30100"])
+        self.clean()
+        code, _, err = self.run_row("4", "--outcome", "landed", *one, "--impl-agent", "i2",
+                                    "--review-agent", "v1", "--critic-agent", "../x", bare=True)
+        self.assertEqual(code, 1)
+
     def test_a_resumed_reviewer_fills_only_its_last_round(self):
         """Review fix: `--review-agent v1` twice (resumed for round 2): its usage line holds
         round 2's size, so round 1 keeps its typed value (or `unknown`), never round 2's."""

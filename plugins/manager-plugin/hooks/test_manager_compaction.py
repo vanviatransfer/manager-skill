@@ -570,9 +570,10 @@ class SizeCeilingTest(unittest.TestCase):
         `pre-existing:` note rules (1481 -> 1525; owner approved at most 1525; the lean-note form
         moved to brief-review-format.md). 0.9.93: the implementer builds the code map only after
         new files are tracked, checks it before each push, and reads its plan diff before each
-        push of a phase PR (1567 -> 1619; owner approved this raise). Counted with split(), as
-        here, never `wc -w`."""
-        for name, words in (("implementer-brief.md", 1619), ("reviewer-brief.md", 1525)):
+        push of a phase PR (1567 -> 1619; owner approved this raise). 0.9.95: the `Research`
+        field and its trigger line, and the Ruling clause restored (1619 -> 1634; owner approved
+        at most 1640). Counted with split(), as here, never `wc -w`."""
+        for name, words in (("implementer-brief.md", 1634), ("reviewer-brief.md", 1525)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):
@@ -601,6 +602,10 @@ class ReferencePointerTest(unittest.TestCase):
         # its own pointer.
         self.assertIn("`references/improvement-pass.md`", self.texts["final-report.md"])
         named.add("improvement-pass.md")
+        # The research step's brief, reached through research-step.md (0.9.95).
+        self.assertIn("references/research-brief.md",
+                      " ".join(self.texts["research-step.md"].split()))
+        named.add("research-brief.md")
         for name in self.texts:
             if name == "SKILL.md":
                 continue
@@ -618,8 +623,8 @@ class ReferencePointerTest(unittest.TestCase):
                      "final-report.md", "improvement-pass.md", "landing.md",
                      "model-strategy.md", "no-report.md",
                      "plan-only-pr.md", "recurring-blocker.md", "review-round.md",
-                     "run-record.md", "self-training-due.md", "session-check.md",
-                     "verify-candidate.md"):
+                     "research-step.md", "run-record.md", "self-training-due.md",
+                     "session-check.md", "verify-candidate.md"):
             self.assertRegex(self.texts[name], r"^# [^#]+? Read by the manager skill ", name)
 
     def test_section_names_the_references_cite_resolve_in_the_skill(self):
@@ -1041,7 +1046,8 @@ class LightReviewTierTest(unittest.TestCase):
         self.assertIn("Light-checked changes with no full review after them → first the run-end "
                       "audit (`references/review-round.md`, **Run-end audit**)",
                       self.texts["final-report.md"])
-        self.assertIn("no extra advisors or audits but the run-end one.", self.skill)
+        self.assertIn("no extra advisors or audits but the run-end one and the owner-chosen "
+                      "research step (`references/research-step.md`).", self.skill)
 
     def test_the_run_record(self):
         record = self.texts["run-record.md"]
@@ -1174,7 +1180,7 @@ class StepZeroCommandTest(unittest.TestCase):
                 self.assertLessEqual({"implementer-brief.md", "reviewer-brief.md",
                                       "github-backends.md", "establish-state.md"}, set(lines[2:]))
                 self.assertEqual(len([name for name in lines[2:]
-                                      if name.startswith("brief-")]), 13)
+                                      if name.startswith("brief-")]), 14)
                 self.assertEqual(snapshot(self.tmp), before)
 
     def plan_state(self, plan):

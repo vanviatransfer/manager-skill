@@ -477,6 +477,15 @@ its disagreement only after your view, a slice too large for one review pass is 
 thinner end-to-end slices, and the implementer's plan diff check runs before every push of a
 phase PR, fix rounds and integrations included.
 
+Since 0.9.95 a manager run can research a phase before implementing it, only when you turn it on:
+at the model-strategy question (it proposes phases whose risk is critical or whose approach is
+unverified), when it asks at a phase whose approach is open or hard to reverse, when you ask
+("research phase 3"), or through a `Notes: research: <question>` line in the phase. A researcher
+answers the question, a reviewer critiques the answer, and the researcher reconciles once; the
+implementer gets the result as input, never as authority, and the phase's reviewer never sees it.
+The agent-teams check now acts only on the effective value in the environment, and the run record
+counts the research agents (`record_row.py --research-agent`, `--critic-agent`).
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

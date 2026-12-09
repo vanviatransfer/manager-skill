@@ -33,7 +33,9 @@ both lines). Write a phase line in the same turn as its ledger comment, through
 `<python>`; none → `printf` as above) plus `--session <session id>` (the literal id; Usage
 lines, below), `--impl-agent <id>[=<model>]` once per implementer of the phase and
 `--review-agent <id>[=<model>]` once per review round (ids as the Agent tool returned them;
-`=<model>` as for `usage.py`), and `--risk`, `--models <impl>/<rev>`, `--blockers`, `--skipped`
+`=<model>` as for `usage.py`), `--research-agent` and `--critic-agent` (same form) once per
+researcher and critic of its research step (`references/research-step.md`; the critic's `usage`
+role is written `critic`), and `--risk`, `--models <impl>/<rev>`, `--blockers`, `--skipped`
 and `--fallback` for what the ledger lacks. Without ids it refuses, unless `--no-agents <why>`
 (an id lost to a compaction). It writes those agents' `usage` lines and the row in one append, and
 takes each context from `context at return`: never typed, never summed across rounds, never a size
@@ -112,7 +114,8 @@ SKILL.md gives it (**Run marker** paragraph), written in literally; an `<agent>`
 as the Agent tool returned it, or `orchestrator` for you; `=<model>` (subagents only): the
 strategy's model.
 
-- With a phase's line: that phase's agents (every implementer and every round's reviewer),
+- With a phase's line: that phase's agents (every implementer, every round's reviewer and its
+  research step's agents),
   written by `record_row.py`, so an interrupted run still leaves them. The run-end audit's
   reviewer (no phase line): in front of the next Bash command after it returns.
   `usage.py` writes that line.

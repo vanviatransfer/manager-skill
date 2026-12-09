@@ -93,20 +93,6 @@ their own. Fix them together with the next change to these files.
   the `establish-state.md` "no new run id" of the re-invocation sits next to the no-id
   new-run-id fallback (not a contradiction, could be clearer).
 
-### 0.9.94 prompt-audit notes — bundle with the next change to these files
-
-Two findings from the prompt audit of 0.9.94; not worth a release of their own.
-- Agent teams (`session-check.md` (e)): the rule acts on any `1` it finds, so a user-level `1`
-  that a project or local `0` overrides still leads to a write offer, though agent teams are off.
-  Read the effective value: act only when no stronger source holds `0`, and name the files read
-  (managed, user, project, local, the environment) instead of "the `env` blocks above". This
-  paragraph was reworded in 0.9.91, 0.9.92 and 0.9.94 and each audit found a new edge: next time,
-  rewrite it once as a whole rather than patch it again.
-- `implementer-brief.md` step 4: the word cut made "unless a Ruling (quoted in the change log)
-  requires it" read as a condition (only a Ruling already quoted counts). Restore the instruction:
-  "unless a Ruling requires it; then quote that Ruling in the change log" (2 words over the
-  1619-word ceiling: cut 2 elsewhere or raise it with the owner).
-
 ### Advisor model (`/advisor`) in the manager's model strategy — research after the retro
 
 - Source: the "advisor strategy" article (claude.com/resources/articles/the-advisor-strategy)
@@ -4605,3 +4591,40 @@ Landed:
   `test_vertical_slices`, `Release0992Test.test_checks_read_only_once_per_run` (renamed),
   `test_agent_teams_reason_and_timing` and `test_second_opinion_disagreement_after_view`,
   `Release0993Test.test_plan_diff_self_check`).
+
+### 112. Optional per-phase research step; agent-teams effective value (0.9.95)
+
+Evidence (aggregate): a consult and a reconcile on a per-phase research step agreed on a
+default-off step that only the owner turns on; a prompt audit after 0.9.94 found the two parked
+wording issues (the agent-teams item acted on any `1`, and the implementer's Ruling clause read as
+a condition).
+
+Landed:
+- Research step (manager): off by default, on per phase only by the owner's words (the
+  model-strategy gate's line, a yes to a loop step 1 proposal, "research phase N") or a plan
+  `Notes: research: <question>` entry. New `references/research-step.md` (the flow: a researcher,
+  a reviewer as critic, one reconcile to a v2, unresolved items as rulings or `D<n>` decisions),
+  `references/research-brief.md` (fields, critique checks, reconcile) and the implementer's
+  `brief-research.md` (the report is input, not authority; departures under `Deviations`).
+  Reports live under `~/.claude/manager-runs/notes/`, outside the repository; the phase's
+  exact-SHA reviewer never sees them. SKILL.md (Subagents, loop step 1), `model-strategy.md` (the
+  gate line, the researcher's and critic's models), `dispatch.md` (one pointer line),
+  `establish-state.md` (the `Run <id>: research:` line), `final-report.md` (phases researched),
+  living-plan (the `Notes: research:` entry). SKILL.md words cut elsewhere keep it under 17,741
+  characters.
+- Run record: `record_row.py --research-agent` and `--critic-agent` write those agents' `usage`
+  lines with the phase row, the critic's role as `critic`; `record_check.py`'s missing-agent rule
+  covers them.
+- session-check.md (e) rewritten once as a whole: the environment value is the effective one;
+  the target comes from the strongest settings file that sets it at all; it holds `1` → that
+  file's target, it holds `0` or no file sets it → the `1` is the shell's: unset, no write.
+- A research agent type that can't run → `manager-plugin:fallback` with `Role: researcher |
+  critic`; that fails too → the owner hears in one line, before the implementer's dispatch, that
+  the phase goes on without research.
+- implementer-brief.md step 4: "unless a Ruling requires it; then quote that Ruling in the change
+  log". The brief's word ceiling rises 1619 -> 1634 (owner approved at most 1640).
+- Tests: `Release0995Test` with the moved version pin and the new text pins; the pins these
+  changes contradict now pin the new text (`Release0991Test.test_agent_teams_session_check`,
+  `Release0992Test.test_agent_teams_reason_and_timing`,
+  `Release0994Test.test_agent_teams_write_rule_has_one_target_per_source`, the one-implementer-
+  one-reviewer line, the brief-file count).

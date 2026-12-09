@@ -24,7 +24,7 @@ ls "${CLAUDE_SKILL_DIR}/references"
   and the version differs, the loaded plugin changed during the run: append ` → <new>` to that
   line (`Plugin version: <old> → <new>`, then ` → <newer>`), never rewriting earlier values, and
   give that line in the final report.
-- The listing must hold both brief files, the thirteen `brief-*.md` files and
+- The listing must hold both brief files, the fourteen `brief-*.md` files and
   `github-backends.md`: a missing one means an incomplete plugin copy (environment failure:
   report it). A listing that fails as a whole (a sandboxed shell that can't read the plugin's
   folder) settles nothing: look for those files with Glob instead.
@@ -73,7 +73,9 @@ the gate: `Start context: first <n>, latest <n>, growth <n>; owner: <told | not 
 Two working-notes lines, written at the gate and kept current like the others: `Next: <the exact
 next action> until <its completion condition>`, and `Dead ends: <approach: why rejected (PR #<n>
 or comment link)>; …`, one clause each for the approaches tried and rejected this run (`none`
-until one is).
+until one is). A `Run <id>: research: <ids>; owner: "<words>" | plan` line
+(`references/research-step.md`) is kept like them: after a compaction it says which phases have
+the research step, and a phase whose research is in flight re-reads that file.
 
 ## Context hook
 
