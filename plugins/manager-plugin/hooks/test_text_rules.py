@@ -2237,9 +2237,6 @@ class Release0990Test(unittest.TestCase):
             return fh.read()
 
     def test_version_and_notes(self):
-        plugin = json.loads(self.read("plugins", "manager-plugin", ".claude-plugin",
-                                      "plugin.json"))
-        self.assertEqual(plugin["version"], "0.9.90")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.90 the hooks find Python without starting extra processes", readme)
         self.assertIn("`MANAGER_PYTHON`", readme)
@@ -2252,6 +2249,104 @@ class Release0990Test(unittest.TestCase):
         plugin = os.path.join(self.root, "plugins", "manager-plugin")
         for _folder, _dirs, files in os.walk(plugin):
             self.assertNotIn("bench_hooks.py", files)
+
+
+class Release0991Test(unittest.TestCase):
+    """0.9.91: vertical slices, try-by-hand lines, test boundaries, fix-not-ban lessons and the
+    agent-teams guard (the hook's behaviour is in test_prefer_plugin_agents.py)."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def skill_file(self, *parts):
+        return self.read("plugins", "manager-plugin", "skills", *parts)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.91")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.91 a living plan prefers phases whose acceptance a user or a "
+                      "test observes end to end", readme)
+        self.assertIn("Since 0.9.91 it also blocks a plugin agent spawn with a `name`", readme)
+        self.assertLess(readme.index("Since 0.9.90 "), readme.index("Since 0.9.91 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 108. Vertical slices, try-by-hand lines, agent-teams guard (0.9.91)",
+                      todo)
+
+    def test_vertical_slices(self):
+        plan = self.skill_file("living-plan", "SKILL.md")
+        tiny = ("Tiny changes (copy, markup, a one-line fix) are never their own phase: fold them "
+                "into the next phase that touches the same area, or collect them into one "
+                "batched phase.")
+        slices = ("Prefer a phase whose Acceptance a user or a test observes end to end, through "
+                  "the layers it needs, over one layer alone; a layer-only phase says why in "
+                  "`Notes`. Same-shape batches, spike or proof phases and wide-refactor steps "
+                  "are the exceptions, and the one-pass review limit wins.")
+        self.assertIn(tiny + " " + slices, plan)
+
+    def test_test_boundary(self):
+        plan = self.skill_file("living-plan", "SKILL.md")
+        self.assertIn("Green validation is not acceptance; write both. When Acceptance names a "
+                      "test, `Notes` may name the module interface that test drives.", plan)
+        template = self.skill_file("living-plan", "references", "plan-template.md")
+        self.assertIn("Notes: <decisions cited (B1, D2), risks, test boundary (the module "
+                      "interface an Acceptance test drives, if it names one),", template)
+        brief = self.skill_file("manager", "references", "brief-improvement.md")
+        step = brief.split("4. **Look for**")[1].split("5. **Report**")[0]
+        self.assertIn("clusters of shallow modules the run grew and places where one test "
+                      "boundary around a module's interface would replace many mock-heavy "
+                      "tests", step)
+        self.assertIn("at most 7 items, ranked by value", brief)
+
+    def test_try_by_hand(self):
+        report = self.skill_file("manager", "references", "final-report.md")
+        landed = report.split("Final report, compact: phases landed (")[1].split(");")[0]
+        self.assertIn("a landed phase whose Acceptance case is an action a person performs gives "
+                      "that case as one line to try by hand, action → expected result, left out "
+                      "when no landed phase has one", landed)
+
+    def test_fix_not_ban(self):
+        lessons = self.skill_file("self-training-skills", "references", "lessons-format.md")
+        self.assertIn("Train may add no lesson when nothing transfers. A lesson that forbids "
+                      "something also names what to do instead.", lessons)
+        template = self.skill_file("self-training-skills", "references", "skill-template.md")
+        self.assertNotIn("forbids something", template)
+
+    def test_agent_teams_session_check(self):
+        check = self.skill_file("manager", "references", "session-check.md")
+        self.assertIn("never edit settings yourself, except (e) on the owner's yes", check)
+        self.assertIn("You can't run `/mcp`; the owner types these commands.", check)
+        item = check.split("(e) Agent teams.")[1].split("Put these recommendations")[0]
+        for words in ("Read `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (the environment, and the "
+                      "`env` blocks above).",
+                      "ask the owner for permission to write "
+                      "`\"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS\": \"0\"` into the `env` block of "
+                      "`~/.claude/settings.json`",
+                      "On the owner's yes, write it yourself, keeping every other key and valid "
+                      "JSON, and say that a `1` in the project, local or managed settings still "
+                      "wins.",
+                      "Not set or `0`: nothing."):
+            self.assertIn(words, item, words)
+        self.assertLess(check.index("(d) Idle compaction"), check.index("(e) Agent teams."))
+        self.assertLess(check.index("(e) Agent teams."), check.index("Put these recommendations"))
+
+    def test_no_plugin_text_names_an_agent_spawn(self):
+        """The hook blocks a named plugin spawn, so no skill or agent text may tell one to pass
+        `name`; resumes go by agent id."""
+        plugin = os.path.join(self.root, "plugins", "manager-plugin")
+        for folder in ("skills", "agents"):
+            for here, _dirs, files in os.walk(os.path.join(plugin, folder)):
+                for name in files:
+                    if not name.endswith(".md"):
+                        continue
+                    with open(os.path.join(here, name), encoding="utf-8") as fh:
+                        text = fh.read()
+                    self.assertNotRegex(text, r"SendMessage[^.\n]*\bby (its )?name\b", name)
 
 
 if __name__ == "__main__":

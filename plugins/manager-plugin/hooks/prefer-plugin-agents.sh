@@ -4,7 +4,8 @@
 # the model which restricted plugin agent to use instead. Exit 2 = block, stderr goes to the model.
 # Escape hatch: a prompt containing "[general-purpose: <reason>]" is let through.
 # In a manager run it also blocks a reviewer's reviewer-brief.md dispatch lacking the light-range
-# field.
+# field. It blocks a manager-plugin agent spawn with a non-empty top-level "name" in tool_input:
+# with agent teams on, a named spawn starts as a teammate, which loads what the agents leave out.
 # Plain POSIX sh + grep/sed, no other runtime; on any unexpected input it lets the call through.
 
 command -v grep >/dev/null 2>&1 && command -v sed >/dev/null 2>&1 || exit 0
@@ -23,6 +24,21 @@ else
   type=general-purpose
 fi
 norm=$(printf '%s' "$type" | tr 'A-Z' 'a-z' | tr -d ' _-')
+
+# Named plugin spawn (0.9.91): a "name" key of tool_input with a non-empty string value. A key
+# starts after "{" or ","; inside a JSON string its quotes are escaped, so prompt text never
+# matches. Blocked whatever CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS says: the plugin never needs it.
+case "$norm" in
+  managerplugin:* | worker | researcher | reviewer | implementer | fallback)
+    rest=${input#*'"tool_input"'}
+    if printf '%s' "$rest" | tr '\r\n' '  ' |
+      grep -q '[{,][[:space:]]*"name"[[:space:]]*:[[:space:]]*"[^"]'; then
+      echo 'manager-plugin: drop "name" from this plugin agent call and dispatch again (address' \
+        'the agent by its id later). With agent teams on, a named spawn starts as a teammate,' \
+        'which loads CLAUDE.md, MCP servers and skills the plugin agents are built without.' >&2
+      exit 2
+    fi ;;
+esac
 
 # Reviewer gate (0.9.59): in a manager run (the session's marker exists), a reviewer dispatch
 # (manager-plugin:reviewer or reviewer, or manager-plugin:fallback or general-purpose with

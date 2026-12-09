@@ -56,7 +56,9 @@ light range still open and not yet reviewed; never "none" while any of those hol
 messages keep their one short line. The full report follows unchanged.
 
 Final report, compact: phases landed (PR, merged SHA; a batched PR names its merged phases, a
-plan-only split its new phases); phases blocked and why; the model strategy used and any model
+plan-only split its new phases; a landed phase whose Acceptance case is an action a person
+performs gives that case as one line to try by hand, action → expected result, left out when no
+landed phase has one); phases blocked and why; the model strategy used and any model
 concerns; the plugin version (and its change during the run, if any); by the retro switch's line
 (step 0 item 1): `on` → the run record path, or that no record was written and why; `off` → nothing
 about a record; a switch never read in this run → say so;

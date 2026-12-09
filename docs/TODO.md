@@ -4466,3 +4466,36 @@ Landed (the owner's `/doctor` item from 106: slow `.sh` hooks on Windows):
   after a failed Python), `test_python_command` (bare and quoted paths), the stale line with a
   Python it cannot check, the lookup-coverage test, `Release0990Test` with the moved version
   pin.
+
+### 108. Vertical slices, try-by-hand lines, agent-teams guard (0.9.91)
+
+Landed:
+- living-plan §2 **Phases**: after the tiny-changes sentence (unchanged), prefer a phase whose
+  Acceptance a user or a test observes end to end over one layer alone; a layer-only phase says
+  why in `Notes`. Exceptions named: same-shape batches, spike or proof phases, wide-refactor
+  steps; the one-pass review limit wins. No `plan.py` change.
+- living-plan **Every phase gets** and the template's `Notes` placeholder: when Acceptance names
+  a test, `Notes` may name the module interface that test drives (the test boundary).
+- final-report.md, inside the compact report's "phases landed" clause: a landed phase whose
+  Acceptance case is an action a person performs gives it as one line to try by hand (action →
+  expected result), left out when none has one; no fixed label (the report is in the owner's
+  language).
+- brief-improvement.md step 4 also looks for clusters of shallow modules the run grew and for
+  places where one test boundary around a module's interface would replace many mock-heavy
+  tests (7-item cap unchanged).
+- lessons-format.md: a lesson that forbids something also names what to do instead.
+- Agent teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`): in an interactive session a subagent
+  spawned with a `name` starts as a teammate, which loads CLAUDE.md, MCP servers and skills (the
+  definition's `skills` is not applied). `prefer-plugin-agents.sh` blocks a manager-plugin agent
+  spawn (`manager-plugin:*` or a bare plugin agent name) whose `tool_input` has a non-empty
+  top-level `"name"` (a key after `{` or `,`; prompt text has escaped quotes and never matches),
+  whatever the variable says: the plugin never needs `name`, and the hook cannot read settings
+  `env` blocks reliably. No plugin text passes `name` on an Agent call (resumes use the agent
+  id). session-check.md item (e): when the variable is `1` (environment or a settings `env`
+  block), ask in the model-strategy question for permission to write `"0"` into the `env` block
+  of `~/.claude/settings.json`, write it on the owner's yes, and say that a `1` in project, local
+  or managed settings still wins.
+- Tests: `NamedSpawnTest` (test_prefer_plugin_agents.py: named plugin spawns blocked, pretty
+  printed and name-first input, unnamed and empty name pass, `"name":` prompt text passes,
+  `team_name`/`agent_id` pass, named non-plugin types not blocked by this branch),
+  `Release0991Test` with the moved version pin and the new text pins.

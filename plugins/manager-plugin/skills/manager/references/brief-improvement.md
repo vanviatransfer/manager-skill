@@ -39,8 +39,10 @@ implement, review a PR, give a verdict or spawn subagents; use no skills or MCP 
    write nothing else.
 4. **Look for** defects in the landed changes (an unmet acceptance criterion, a bug, a security
    or data-safety issue, a rule breach, a missing test) and improvements specific to this project
-   and its workflow (tests, checks, plan, docs, process). Prefer what you verified (ran or read
-   the code path) over what you suspect.
+   and its workflow (tests, checks, plan, docs, process), including clusters of shallow modules
+   the run grew and places where one test boundary around a module's interface would replace
+   many mock-heavy tests. Prefer what you verified (ran or read the code path) over what you
+   suspect.
 5. **Report** in your final answer (you have no Write tool; write no file): at most 7 items,
    ranked by value. Each item: the problem or opportunity; `file:line`; evidence (what you
    ran or read, tagged `[code-verified]`, `[measured]` or `[inference]`); one concrete action;
