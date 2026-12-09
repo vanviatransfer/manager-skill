@@ -4406,9 +4406,9 @@ Landed:
 Landed (prompt audit of 0.9.85-0.9.88 at e69ca1a):
 - second-opinion: on a hard-to-reverse decision the user's own view comes first and the
   consult's result after the answer, as the manager's owner batch does; the filled template is
-  saved to a scratchpad file and dispatched in one line, "Manual review (a consult): read the
-  brief at <path> and follow it exactly." (template line 3: "Manual review (a consult)"),
-  matching the researcher's brief-file rule; the session tells the agent to answer the reconcile
+  saved to a file next to the inputs and dispatched in one line, "Manual review (a consult):
+  read the brief at <path> and follow it exactly." (template line 3: "Manual review (a
+  consult)"), matching the researcher's brief-file rule; the session tells the agent to answer the reconcile
   in its final message and leave the first answer file unchanged.
 - researcher description: the research-run offer fires when the session would otherwise guess a
   version, limit or API behaviour of a library, tool or platform (was: any outside behaviour not
@@ -4421,9 +4421,9 @@ Landed (prompt audit of 0.9.85-0.9.88 at e69ca1a):
   Rulings line from the compaction summary (the carried 0.9.84 note). Manager SKILL.md unchanged.
 - living-plan: the numbered-text questions follow "in the same turn, right after" the tool's
   answers (was "in the same message").
-- Dropped: the second-opinion description's "inside a manager phase" scope (at its word cap; the
-  body settles it). Not changed: living-plan's "more than 4 questions" sentence (already means
-  the whole round).
+- Not acted on: N7, the second-opinion description's narrower "inside a manager phase" scope
+  (at its word cap; the body settles it). Not changed: living-plan's "more than 4 questions"
+  sentence (already means the whole round).
 - Owner items (from `/doctor` on the plugin): the agent files' model lines, and slow hooks on
   Windows. Not acted on here.
 - Tests: `Release0989Test`, the moved version pin, the updated `Release0984Test`,

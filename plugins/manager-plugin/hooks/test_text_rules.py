@@ -2043,7 +2043,7 @@ class Release0987Test(unittest.TestCase):
         sealed = self.skill.index("**Sealed view.** Before dispatch, write the session's own view")
         self.assertLess(sealed, self.skill.index("**Consult.**"), "sealed before dispatch")
         for words in ("It never goes into the consult brief.",
-                      "save it to a file in the scratchpad, and dispatch one line, \"Manual "
+                      "save it to a file next to the inputs, and dispatch one line, \"Manual "
                       "review (a consult): read the brief at <path> and follow it exactly.\", to "
                       "a fresh `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` "
                       "when the load-bearing claims are web sources",
