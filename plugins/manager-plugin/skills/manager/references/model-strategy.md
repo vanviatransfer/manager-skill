@@ -39,12 +39,14 @@ Gerekçe: <tek cümle: doğruluk riski, karmaşıklık, tahmini token tüketimi 
 [Haritayı commit'te güncel tutayım mı? (Claude Code commit kontrolü; git kancası için komut veririm) Evet / Hayır]
 [Python yok; kurayım mı? (`<komut>`) Hayır: harita kullanılmaz.]
 [İniş yöntemi önerisi: <landing.md'deki öneri, tek gerekçeyle> Evet / Hayır]
+[Araştırma adımı (uygulamadan önce araştırma, eleştiri, tek uzlaştırma; faz başına ek ajanlar): fazlar <id'ler> / seçtiğiniz fazlar / Hayır]
 Sonda Opus iyileştirme turu (tek ajan, salt okunur, öneriler rapora; ~100–200k token): Evet / Hayır
 Model tercihiniz hangisi?
 ```
 
 The bracketed lines only when they apply (unrelated earlier work in this conversation, the session
-check, no vault, a setup PR to make, no Python, and the landing line when step 0 already shows the
+check, no vault, a setup PR to make, no Python, the research line as **Research step** below says,
+and the landing line when step 0 already shows the
 **Landing-method offer**'s conditions: read it in `references/landing.md`), with only the items
 found, none that the `/session-handoff` file records as applied or declined. An install answer
 is carried out right after the gate.
@@ -57,6 +59,13 @@ plan's `run` line) ends so or a `Run <id>: improvement pass:` line for this run 
 else is off: no answer, a strategy given without that line being
 asked, a line without the suffix. Never inferred.
 
+**Research step** (opt-in, default off; `references/research-step.md`): its bracketed line is
+shown only for remaining phases whose `Risk` is `critical` or whose heading or an open decision
+shows an unverified approach, proposing those ids, judged from the same headings, `Risk` lines
+and open decisions as the recommendation. The owner's answer naming phases turns it on for those
+only; no answer, a strategy given without that line being answered, or `Hayır` is off. Never
+inferred. Later ways on: `references/research-step.md`, **When it is on**.
+
 Guide for the recommendation: Sonnet for bounded code, docs, tests and ordinary reviews; Opus for
 architecture, numerical or financial correctness, concurrency, security-critical code or hard
 debugging. Default to mixed by the plan's `Risk` field: `standard` phases Sonnet for both roles,
@@ -67,7 +76,9 @@ phases are critical. Opus costs more per token; say so when you recommend it.
 **Applying.** The approved strategy fixes, per role (and per phase or condition for a mixed one),
 the `model` and the `effort` (`medium`, a `critical` phase's reviewer `high`, unless the strategy
 or the owner says otherwise). It covers every dispatch
-of the run: phases, fix rounds, integrations, plan-only PRs, brake retries. Record it in the plan
+of the run: phases, fix rounds, integrations, plan-only PRs, brake retries. A research step's
+researcher gets the phase's implementer model and effort, its critic the phase's reviewer
+model and effort. Record it in the plan
 (**Plan records**, first PR of the run; for every run, also one under a standing policy) as
 `Model strategy: <strategy> — scope: run <run-id> — owner: "<quote>" | standing (<date>)`,
 replacing the previous `run` line. A `standing` line (`scope: standing`) is written only when the

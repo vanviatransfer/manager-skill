@@ -179,6 +179,22 @@ class RecordCheckTest(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertTrue(out[0].startswith(usage + ":3: missing-agent: usage | e5f6 |"))
 
+    def test_research_step_agents_are_counted(self):
+        """0.9.95: a research step's researcher and critic (role `critic`) pass when the record
+        holds their lines and are flagged when it lacks them."""
+        lines = [USAGE % ("r1", "manager-plugin:researcher"), USAGE % ("c1", "critic")]
+        usage = self.write("u.txt", "\n".join(
+            [USAGE % ("r1", "manager-plugin:researcher"),
+             USAGE % ("c1", "manager-plugin:reviewer")]) + "\n")
+        with_them = GOOD.replace(USAGE % ("orchestrator", "main"),
+                                 "\n".join(lines + [USAGE % ("orchestrator", "main")]))
+        self.assertEqual(self.run_check(self.write("r.md", with_them), "--usage", usage),
+                         (0, []))
+        code, out = self.run_check(self.write("s.md", GOOD), "--usage", usage)
+        self.assertEqual(code, 1)
+        self.assertEqual([line.split("missing-agent: ")[1][:10] for line in out],
+                         ["usage | r1", "usage | c1"])
+
     def test_the_usage_column_line_is_no_agent(self):
         """Plugin 0.9.41: the column line pasted with usage.py's lines is skipped."""
         usage = self.write("u.txt", "\n".join([

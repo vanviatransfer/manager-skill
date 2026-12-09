@@ -23,6 +23,7 @@ Fix round: <PR #<n> at <sha>; review file (or blockers); earlier: <round k: bloc
 Handoff: <note path; rotation only>
 Code map: <python command and quoted codemap.py path | none>
 Parallel: <yes; parallel phase only>
+Research: <research report path | none>
 Report file: <full-report path outside the repo | none>
 ```
 
@@ -39,6 +40,7 @@ their trigger holds (again after compaction):
 - an `Integrate` message, or step 3's branch lacks the base SHA → `brief-integration.md`;
 - you create, work in or remove a git worktree → `brief-worktrees.md`;
 - a `Handoff: write the note to` message → `brief-handoff.md`;
+- a `Research` path → `brief-research.md`;
 - `Parallel: yes` → `brief-parallel.md`.
 
 1. **Read** only the `Project rules` files (no such field: `CLAUDE.md`, `AGENTS.md`), any
@@ -83,8 +85,8 @@ their trigger holds (again after compaction):
    decision, status or model-strategy edit; quote owner words in `Rulings` only in this phase's
    row, never a decision, register or other row); update later phases and change log if facts
    require; never change this phase's objective, scope, risk, acceptance or validation unless a
-   Ruling (quoted in the change log) requires it. New or changed plan text: English, whatever
-   language project rules name (owner quotes verbatim); unchanged
+   Ruling requires it; then quote that Ruling in the change log. New or changed plan text:
+   English, whatever language project rules name (owner quotes verbatim); unchanged
    text stays untranslated unless the phase says so. Before each push of a phase PR, fix rounds
    and integrations included, read `git diff --word-diff origin/<default>...HEAD -- <plan-path>`
    and undo changes steps 4 and 5 do not allow.

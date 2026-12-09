@@ -59,9 +59,10 @@ Final report, compact: phases landed (PR, merged SHA; a batched PR names its mer
 plan-only split its new phases; a landed phase whose Acceptance case is an action a person
 performs gives that case as one line to try by hand, action → expected result, left out when no
 landed phase has one); phases blocked and why; the model strategy used and any model
-concerns; the plugin version (and its change during the run, if any); by the retro switch's line
-(step 0 item 1): `on` → the run record path, or that no record was written and why; `off` → nothing
-about a record; a switch never read in this run → say so;
+concerns; the phases researched (`references/research-step.md`), if any; the plugin version (and
+its change during the run, if any); by the retro switch's line (step 0 item 1): `on` → the run
+record path, or that no record was written and why; `off` → nothing about a record; a switch
+never read in this run → say so;
 the vault and code map (set up, set up now, or not and why); the self-training skills' `due` and
 `check` lines (`references/self-training-due.md`); session-check
 recommendations not already given at the gate; one line on repo-enabled plugins, MCP servers or

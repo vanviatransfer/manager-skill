@@ -95,7 +95,8 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   Acceptance names at least one concrete case (an input or action and the exact expected result)
   and, where known, the file or test that shows it; a bare user story is not acceptance. Green
   validation is not acceptance; write both. When Acceptance names a test, `Notes` may name the
-  module interface that test drives.
+  module interface that test drives. A phase whose approach the plan leaves open may carry
+  `Notes: research: <question>`: the manager then researches it before implementing.
 - **Owner decisions.** Anything only the owner can decide becomes a numbered open decision with
   options, your recommendation and one line `Strongest case for <the other option>`, and the
   phases it blocks are marked. A hard-to-reverse one (a migration, a public URL, API or stored

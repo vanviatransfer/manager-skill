@@ -4,6 +4,7 @@
 Usage:
   record_row.py RECORD PHASE --outcome landed|blocked (--ledger FILE | --line TEXT ...)
                 (--impl-agent ID[=MODEL] ... [--review-agent ID[=MODEL] ...] | --no-agents WHY)
+                [--research-agent ID[=MODEL] ...] [--critic-agent ID[=MODEL] ...]
                 [--session SID] [--risk R] [--models IMPL/REV] [--impl-context N]
                 [--review-context N,...] [--blockers TAGS] [--skipped TEXT] [--fallback TEXT]
                 [--header LINE]
@@ -35,6 +36,10 @@ size from before it. A repeated id (a resumed agent) gives its figure only to it
 earlier places count as having none. A part with no figure keeps its typed value when the typed
 field has one part per agent (per round), else `unknown`; a measured figure is never dropped (a
 typed field that can't be aligned stays as typed only when no part has a figure).
+Research step (since 0.9.95): `--research-agent` once per researcher of the phase's research
+step and `--critic-agent` once per critic (`references/research-step.md`); with `--session`
+their `usage` lines are written with the row too, the critic's with role `critic` (a reviewer
+type, kept apart from the review rounds). They fill no context field.
 
 Plugin version (since 0.9.70): when the record's current version (its last `version | <v>` line,
 else the header's `plugin <v>`) differs from this plugin's (`plugin.json`), a `version |
@@ -182,6 +187,17 @@ def usage_lines(session, agents):
         big = usage.large(usage.paths(session, row[0]))
         found.append(usage.render(*row, expected=expected.get(row[0], ()), big=big))
     return found, missing
+
+
+def critic_role(lines, critics):
+    """The `usage` lines, a critic's with role `critic` (it runs as a reviewer type)."""
+    found = []
+    for line in lines:
+        parts = line.split(" | ")
+        if len(parts) > 2 and parts[1] in critics:
+            parts[2] = "critic"
+        found.append(" | ".join(parts))
+    return found
 
 
 def merged(typed, values, joiner):
@@ -463,6 +479,10 @@ def main(argv=None):
                          "`context at return` is the impl context")
     ap.add_argument("--review-agent", metavar="ID[=MODEL]", action="append", default=[],
                     help="a round's reviewer id, one per round (repeatable)")
+    ap.add_argument("--research-agent", metavar="ID[=MODEL]", action="append", default=[],
+                    help="a research-step researcher's id (repeatable)")
+    ap.add_argument("--critic-agent", metavar="ID[=MODEL]", action="append", default=[],
+                    help="a research-step critic's id (repeatable); its usage role: critic")
     ap.add_argument("--no-agents", metavar="WHY", help="no agent id held: why")
     ap.add_argument("--session", metavar="SID", help="the session id (the run marker's name): "
                     "write the agents' usage lines with the row")
@@ -483,12 +503,15 @@ def main(argv=None):
             return 0
         rounds, verdicts = verdicts_from(ledger_lines(pasted + args.line), run_id, args.outcome)
         require_agents(args, rounds)
-        for agent in args.impl_agent + args.review_agent:
+        agents = (args.impl_agent + args.review_agent + args.research_agent
+                  + args.critic_agent)
+        for agent in agents:
             if not usage.NAME.fullmatch(agent_id(agent)):
                 raise Refused("no agent id: %r" % agent)
         before, missing = [], []
-        if args.session and args.impl_agent + args.review_agent:
-            before, missing = usage_lines(args.session, args.impl_agent + args.review_agent)
+        if args.session and agents:
+            before, missing = usage_lines(args.session, agents)
+            before = critic_role(before, {agent_id(agent) for agent in args.critic_agent})
         said = fill(args, before if args.session else recorded, rounds)
         row = build_row(args, rounds, verdicts)
         validate(row, header)

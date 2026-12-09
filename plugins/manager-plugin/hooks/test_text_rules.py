@@ -433,8 +433,8 @@ class Release0953Test(unittest.TestCase):
 
     def test_brief_file_count(self):
         briefs = [name for name in self.texts if name.startswith("brief-")]
-        self.assertEqual(len(briefs), 13)
-        self.assertIn("the thirteen `brief-*.md` files", self.texts["establish-state.md"])
+        self.assertEqual(len(briefs), 14)
+        self.assertIn("the fourteen `brief-*.md` files", self.texts["establish-state.md"])
 
     def test_thin_coordinator(self):
         dispatch = self.texts["dispatch.md"]
@@ -2103,7 +2103,8 @@ class Release0987Test(unittest.TestCase):
         manager = manager_texts()["SKILL.md"]
         self.assertNotIn("second-opinion", manager)
         self.assertIn("One implementer and one reviewer per round; no extra advisors or audits "
-                      "but the run-end one.", " ".join(manager.split()))
+                      "but the run-end one and the owner-chosen research step "
+                      "(`references/research-step.md`).", " ".join(manager.split()))
 
     def test_recall_never_sends_to_grep(self):
         """The rendered texts: recall's no-match hint and the post-compaction recall line."""
@@ -2324,14 +2325,17 @@ class Release0991Test(unittest.TestCase):
         self.assertIn("never edit settings yourself, except (e) on the owner's yes", check)
         self.assertIn("You can't run `/mcp`; the owner types these commands.", check)
         item = check.split("(e) Agent teams.")[1].split("Put these recommendations")[0]
-        for words in ("Read `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (the environment, and the "
-                      "`env` blocks above).",
+        for words in ("Read `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` in the environment and in "
+                      "the `env` block of each settings file: managed settings, "
+                      "`~/.claude/settings.json`, the project's `.claude/settings.json` and "
+                      "`.claude/settings.local.json`.",
                       "ask the owner for permission to write "
                       "`\"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS\": \"0\"` into its `env` block;",
-                      "otherwise user settings → `~/.claude/settings.json`.",
+                      "user → `~/.claude/settings.json`.",
                       "On the owner's yes, write it yourself, keeping every other key and valid "
-                      "JSON. Not set",
-                      "Not set or `0`: nothing."):
+                      "JSON.",
+                      "Not `1` there: nothing, even if some file holds `1` (a stronger `0` "
+                      "shadows it)."):
             self.assertIn(words, item, words)
         self.assertLess(check.index("(d) Idle compaction"), check.index("(e) Agent teams."))
         self.assertLess(check.index("(e) Agent teams."), check.index("Put these recommendations"))
@@ -2385,20 +2389,13 @@ class Release0992Test(unittest.TestCase):
                       "spawn; this item covers named spawns of other agent types "
                       "(`general-purpose` and the like) and sessions where the hook does not "
                       "run.",
-                      "The strongest source of the `1` sets the target, even when a weaker one "
-                      "also has it: a `1` in managed settings → name that file, no write (nothing "
-                      "outranks it); in the shell environment → tell the owner to unset it where "
-                      "it is set, no write (a shell export was seen to win over settings `env` "
-                      "values); settings `env` values also reach the environment, so it is a "
-                      "shell `1` only when no settings file holds `1`, and when one does, also "
-                      "say that a shell export would still win; otherwise a `1` in the project's "
-                      "`.claude/settings.json` or local "
-                      "`.claude/settings.local.json` → only that project's "
-                      "`.claude/settings.local.json` (it outranks project and user settings, so "
-                      "it covers a user `1` too; first run `git check-ignore` on it and tell the "
-                      "owner if git does not ignore it); otherwise user settings → "
-                      "`~/.claude/settings.json`. For a target file, ask the owner for "
-                      "permission to write",
+                      "The environment value is the effective one: settings `env` values reach "
+                      "the environment, and a shell export was seen to win over them.",
+                      "The target is the strongest settings file that holds `1` (managed > local "
+                      "> project > user): managed → name that file, no write; project or local → "
+                      "that project's `.claude/settings.local.json` (first run `git "
+                      "check-ignore` on it; if git does not ignore it, say the write would be "
+                      "committable); user → `~/.claude/settings.json`.",
                       "it takes effect once Claude Code reads its settings again, at the latest "
                       "in the next session."):
             self.assertIn(words, item, words)
@@ -2474,9 +2471,6 @@ class Release0994Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.94")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.94 the session check's agent-teams item writes `0` where it "
                       "outranks the `1`", readme)
@@ -2493,10 +2487,9 @@ class Release0994Test(unittest.TestCase):
         self.assertNotIn("In every case", item)
         self.assertEqual(item.count("no write"), 2)
         self.assertNotIn("a shell export wins", item)
-        self.assertIn("settings `env` values also reach the environment, so it is a shell "
-                      "`1` only when no settings "
-                      "file holds `1`, and when one does, also say "
-                      "that a shell export would still win", item)
+        self.assertIn("When a file holds `1`, also say that a shell export of `1`, if any, "
+                      "would still win. No settings file holds `1` → it comes from the shell: "
+                      "tell the owner to unset it where it is set, no write.", item)
 
     def test_phase_done_keeps_the_pr_link(self):
         brief = self.read("plugins", "manager-plugin", "skills", "manager", "references",
@@ -2506,6 +2499,121 @@ class Release0994Test(unittest.TestCase):
                       "the phase done (its Status line only: `done (PR #n)`); write the Plan "
                       "records exactly", step)
         self.assertIn("update later phases and change log if facts require;", step)
+
+class Release0995Test(unittest.TestCase):
+    """0.9.95: an optional per-phase research step, off by default and owner-chosen; the
+    agent-teams item reads the effective value; the implementer's Ruling clause."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read("plugins", "manager-plugin", "skills", "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.95")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.95 a manager run can research a phase before implementing it, "
+                      "only when you turn it on", readme)
+        self.assertLess(readme.index("Since 0.9.94 "), readme.index("Since 0.9.95 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 112. Optional per-phase research step; agent-teams effective value "
+                      "(0.9.95)", todo)
+        self.assertNotIn("0.9.94 prompt-audit notes", todo)
+
+    def test_research_is_off_by_default_and_owner_only(self):
+        step = self.ref("research-step.md")
+        self.assertIn("Off by default: a run that never turns it on never reads this file.", step)
+        self.assertIn("Only the owner turns it on, per phase; never inferred, never silent.", step)
+        self.assertIn("`Notes: research: <question>`", step)
+        self.assertIn("`Run <id>: research: <ids>; owner: \"<words>\" | plan`", step)
+        self.assertIn("It holds only that phase's dispatch, as the **Dispatch fit check** does",
+                      step)
+        gate = self.ref("model-strategy.md")
+        self.assertIn("**Research step** (opt-in, default off; `references/research-step.md`)",
+                      gate)
+        self.assertIn("no answer, a strategy given without that line being answered, or `Hayır` "
+                      "is off. Never inferred.", gate)
+        self.assertIn("[Araştırma adımı (", gate)
+        self.assertIn("A research step's researcher gets the phase's implementer model and "
+                      "effort, its critic the phase's reviewer model and effort.", gate)
+        skill = self.read("plugins", "manager-plugin", "skills", "manager", "SKILL.md")
+        self.assertIn("Research on for it, or its section shows an unverified or hard-to-reverse "
+                      "approach → `references/research-step.md`.", skill)
+        self.assertNotIn("second-opinion", skill)
+        plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
+        self.assertIn("A phase whose approach the plan leaves open may carry `Notes: research: "
+                      "<question>`", plan)
+
+    def test_reviewer_blind_and_report_not_authority(self):
+        step = self.ref("research-step.md")
+        self.assertIn("the phase's exact-SHA reviewer is never sent the report, the critique or "
+                      "v2, and its brief does not change.", step)
+        self.assertIn("The report is input, not authority: the plan, binding decisions and "
+                      "`Rulings` win, and nothing from it goes into `Rulings` unless it passes "
+                      "the **Authority** test", step)
+        self.assertNotIn("research", self.ref("reviewer-brief.md").lower())
+        brief = self.ref("brief-research.md")
+        self.assertIn("It is input, not authority: the plan, the binding decisions and `Rulings` "
+                      "win where they differ;", brief)
+        self.assertIn("goes under `Deviations` in the full report", brief)
+
+    def test_reconcile_once_and_unresolved(self):
+        step = self.ref("research-step.md")
+        for words in ("**Reconcile once.** Send the same researcher (SendMessage)",
+                      "No consensus loop.",
+                      "a `D<n>` owner decision (`references/owner-decisions.md`) that blocks only "
+                      "this phase and its dependents."):
+            self.assertIn(words, step, words)
+        brief = self.ref("research-brief.md")
+        self.assertIn("Change the report only with evidence", brief)
+        self.assertIn("`Strongest objection: <the strongest case against the report's "
+                      "recommendation>`", brief)
+
+    def test_report_paths_are_outside_the_repository(self):
+        brief = self.ref("research-brief.md")
+        for field in ("Report file: <~/.claude/manager-runs/notes/<run-id>-<phase>-research.md>",
+                      "Critique file: <~/.claude/manager-runs/notes/<run-id>-<phase>-research-"
+                      "critique.md>"):
+            self.assertIn(field, brief)
+        self.assertIn("Change no repository, run none of its code, and write only the file your "
+                      "role names, as a new file (never overwrite one).", brief)
+        self.assertIn("each a new file outside every repository", self.ref("research-step.md"))
+
+    def test_pointers_and_records(self):
+        self.assertIn("The owner-chosen research step's researcher and critic: "
+                      "`references/research-step.md` (the **Ignored-data guard** covers the "
+                      "researcher: it has Write and Bash).", self.ref("dispatch.md"))
+        self.assertIn("A `Run <id>: research: <ids>; owner: \"<words>\" | plan` line",
+                      self.ref("establish-state.md"))
+        self.assertIn("the phases researched (`references/research-step.md`), if any;",
+                      self.ref("final-report.md"))
+        record = self.ref("run-record.md")
+        self.assertIn("`--research-agent` and `--critic-agent` (same form) once per researcher "
+                      "and critic of its research step", record)
+
+    def test_implementer_brief(self):
+        brief = self.ref("implementer-brief.md")
+        self.assertIn("Research: <research report path | none> Report file:", brief)
+        self.assertIn("- a `Research` path → `brief-research.md`;", brief)
+        self.assertIn("unless a Ruling requires it; then quote that Ruling in the change log.",
+                      brief)
+        self.assertNotIn("(quoted in the change log)", brief)
+
+    def test_agent_teams_effective_value(self):
+        check = self.ref("session-check.md")
+        self.assertIn("never edit settings yourself, except (e) on the owner's yes", check)
+        item = check.split("(e) Agent teams.")[1].split("Put these recommendations")[0]
+        self.assertNotIn("the `env` blocks above", item)
+        self.assertNotIn("Not set or `0`", item)
+        self.assertLess(item.index("Not `1` there: nothing"), item.index("Effective `1`:"))
+        self.assertIn("say the write would be committable", item)
 
 
 if __name__ == "__main__":

@@ -42,23 +42,23 @@ that variable (the environment, and the `env` block of the settings files above)
 100000 or less; and if `idleCompaction` is `false` or `DISABLE_AUTO_COMPACT` is set, say that this
 keeps idle compaction off. It doesn't replace the final report's `/compact` line: don't count on
 it in a cloud session, below the threshold, on a five-minute cache or on a computer that sleeps.
-(e) Agent teams. Read `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (the environment, and the `env`
-blocks above). When it is `1`, a subagent spawned with a `name` in an interactive session starts
-as a teammate, which loads CLAUDE.md, MCP servers and skills the plugin agents leave out. The
-`prefer-plugin-agents.sh` hook already blocks a named plugin agent spawn; this item covers named
-spawns of other agent types (`general-purpose` and the like) and sessions where the hook does not
-run. The strongest source of the `1` sets the target, even when a weaker one also has it: a `1` in
-managed settings → name that file, no write (nothing outranks it); in the shell environment → tell
-the owner to unset it where it is set, no write (a shell export was seen to win over settings `env`
-values); settings `env` values also reach the environment, so it is a shell `1` only when no settings
-file holds `1`, and when one does, also say that a shell export would still win; otherwise
-a `1` in the project's `.claude/settings.json` or local
-`.claude/settings.local.json` → only that project's `.claude/settings.local.json` (it outranks
-project and user settings, so it covers a user `1` too; first run `git check-ignore` on it and tell
-the owner if git does not ignore it); otherwise user settings → `~/.claude/settings.json`. For a
-target file, ask the owner for
-permission to write `"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "0"` into its `env` block; it takes
-effect once Claude Code reads its settings again, at the latest in the next session. On the
-owner's yes, write it yourself, keeping every other key and valid JSON. Not set or `0`: nothing.
+(e) Agent teams. Read `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` in the environment and in the `env`
+block of each settings file: managed settings, `~/.claude/settings.json`, the project's
+`.claude/settings.json` and `.claude/settings.local.json`. The environment value is the effective
+one: settings `env` values reach the environment, and a shell export was seen to win over them.
+Not `1` there: nothing, even if some file holds `1` (a stronger `0` shadows it). Effective `1`: a
+subagent spawned with a `name` in an interactive session starts as a teammate, which loads
+CLAUDE.md, MCP servers and skills the plugin agents leave out. The `prefer-plugin-agents.sh` hook
+already blocks a named plugin agent spawn; this item covers named spawns of other agent types
+(`general-purpose` and the like) and sessions where the hook does not run. The target is the
+strongest settings file that holds `1` (managed > local > project > user): managed → name that
+file, no write; project or local → that project's `.claude/settings.local.json` (first run `git
+check-ignore` on it; if git does not ignore it, say the write would be committable); user →
+`~/.claude/settings.json`. When a file holds `1`, also say that a shell export of `1`, if any,
+would still win. No settings file holds `1` → it comes from the shell: tell the owner to unset it
+where it is set, no write. For a target file, ask the owner for permission to write
+`"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "0"` into its `env` block; it takes effect once Claude
+Code reads its settings again, at the latest in the next session. On the owner's yes, write it
+yourself, keeping every other key and valid JSON.
 Put these recommendations in the model-strategy question when you ask it, otherwise in the final
 report, once per run, none that the `/session-handoff` file records as applied or declined.

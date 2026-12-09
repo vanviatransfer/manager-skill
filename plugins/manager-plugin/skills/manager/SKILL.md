@@ -58,7 +58,8 @@ manager-plugin:implementer` / `manager-plugin:reviewer`. The role instructions l
 files; you send only the **dispatch fields** listed at the top of each file, prefixed with one line:
 `Read and follow <the role's resolved brief path>.`
 
-One implementer and one reviewer per round; no extra advisors or audits but the run-end one.
+One implementer and one reviewer per round; no extra advisors or audits but the run-end one and the
+owner-chosen research step (`references/research-step.md`).
 
 Before the run's first dispatch, and again after a compaction, read `references/dispatch.md`
 (the whole file).
@@ -98,8 +99,8 @@ after a compaction, read `references/establish-state.md`: the detail of items 1,
 
 1. Run the retro switch: `sh "${CLAUDE_SKILL_DIR}/scripts/retro.sh"`. Choose the GitHub backend;
    note whether the session has a designated push branch. Resolve both brief files once,
-   `${CLAUDE_SKILL_DIR}/references/implementer-brief.md` and `reviewer-brief.md`. Use these
-   absolute paths in every dispatch.
+   `${CLAUDE_SKILL_DIR}/references/implementer-brief.md` and `reviewer-brief.md`, as absolute
+   paths for every dispatch.
 2. `git fetch origin`; record the default branch head.
 3. Read the project rules and the living plan **as on the default branch** (`git show
    origin/<default>:<path>`); of the plan, no phase's section before that phase is scheduled
@@ -125,7 +126,7 @@ or resuming one, read `references/plan-only-pr.md`.
 `Depends on` phase is `done` (parallel: once merged); and no unresolved decision blocks it.
 A phase that blocks (owner decision, tripped brake, refused landing, environment failure) blocks its
 transitive dependents only. A phase without a `Depends on` line depends on the phase
-before it, unless independence is plain from scope; record that ruling in one line. Always pick the
+before it, unless independence is plain from scope. Always pick the
 lowest-numbered ready phase.
 
 ## The loop, per phase
@@ -135,12 +136,13 @@ Record the default head as the phase's **base SHA**. Read the phase's section as
 implementer brief's step 1: `plan.py`) and, when the default head has moved since the `Project
 rules` line was taken, list the rules files again as on it (`references/establish-state.md`, item
 3). Ask its undecided owner-level choices first, in one message (`references/owner-decisions.md`).
-Dispatch a fresh implementer with the brief's dispatch fields. Keep the agent id: fix rounds go to
-the same agent until **Rotation** (4b).
+Research on for it, or its section shows an unverified or hard-to-reverse approach →
+`references/research-step.md`. Dispatch a fresh implementer with the brief's dispatch fields. Keep
+the agent id: fix rounds go to the same agent until **Rotation** (4b).
 
 ### 2. Verify the report and the candidate
 Read `references/verify-candidate.md` at this step. Then fetch `<default>` and `<branch>` and check
-the facts yourself:
+yourself:
 - the **candidate SHA** is GitHub's `headRefOid`, never the report's; if they differ, find out why
   (unpushed or unexpected commits) before review;
 - `git merge-base --is-ancestor <base-sha> <candidate>` holds, and the base ref is the default;
@@ -152,7 +154,7 @@ the facts yourself:
 No report at all → `references/no-report.md`.
 
 `NEEDS_OWNER_DECISION` → record it (**Owner decisions**). `BLOCKED` (technical) →
-`references/verify-candidate.md`. Either way, schedule the next ready phase.
+`references/verify-candidate.md`.
 
 ### 3. Independent review
 Read `references/review-round.md` at this step (the light gate, the values to note, the ledger).
@@ -182,7 +184,7 @@ current head received in this context (or a **Clean integration**). A light chec
 `PASS (light check)` is your own, and lands only through the gate.
 
 ### 4a. PASS / PASS WITH NOTES → land
-Land only a validated, reviewed tree. Right before landing:
+Right before landing:
 1. Fetch as in step 2; re-read the PR. `headRefOid` must equal the reviewed SHA;
    otherwise the review is stale → step 2.
 2. Check that the project's landing method is allowed and usable here (`references/landing.md`).
@@ -276,4 +278,4 @@ Self-training skills: before the decision batch, follow `references/self-trainin
 ## Run record
 
 Step 0's retro switch prints `on …` → keep a run record: read `references/run-record.md` before
-its first write (the first phase outcome) and follow it. Otherwise no record and no `usage.py`.
+its first write and follow it. Otherwise no record and no `usage.py`.
