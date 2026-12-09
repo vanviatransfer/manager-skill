@@ -58,7 +58,8 @@ lookup and the append run under a lock file beside the record (`<record>.lock`; 
 s is stale and moved aside atomically before removal; on Windows a lock just removed by its holder
 is "delete pending" for a moment and counts as held), and the row is one appended write, so two
 calls close together never interleave or duplicate. Exit 2: a usage error (argparse's own); exit 3:
-a file error (unreadable record or ledger, a lock held over 20 s).
+a file error (unreadable record or ledger, a lock held over 20 s, or on Windows a lock create
+still refused at 20 s, naming the permission error).
 Standard library only; prints one line: `appended: <row>` or `already recorded: <row>`; notes
 go to stderr.
 """

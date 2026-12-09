@@ -2039,7 +2039,8 @@ class Release0987Test(unittest.TestCase):
         sealed = self.skill.index("**Sealed view.** Before dispatch, write the session's own view")
         self.assertLess(sealed, self.skill.index("**Consult.**"), "sealed before dispatch")
         for words in ("It never goes into the consult brief.",
-                      "pass it as the dispatch prompt (a manual consult, not a review brief) to "
+                      "pass it as the dispatch prompt (a manual review that is a consult, not a "
+                      "review brief) to "
                       "a fresh `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` "
                       "when the load-bearing claims are web sources",
                       "State the question neutrally; pass the inputs by path; never the "

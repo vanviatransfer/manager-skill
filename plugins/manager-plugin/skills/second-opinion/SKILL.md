@@ -25,9 +25,10 @@ seeing the session's view, then weighs that view once. The user still decides.
 2. **Sealed view.** Before dispatch, write the session's own view (its answer and why) to a
    scratch note. It never goes into the consult brief.
 3. **Consult.** Fill `references/consult-template.md` (next to this file) and pass it as the
-   dispatch prompt (a manual consult, not a review brief) to a fresh `manager-plugin:reviewer`, or
-   a fresh `manager-plugin:researcher` when the load-bearing claims are web sources. State the
-   question neutrally; pass the inputs by path; never the session's view or a paraphrase of it.
+   dispatch prompt (a manual review that is a consult, not a review brief) to a fresh
+   `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` when the load-bearing claims
+   are web sources. State the question neutrally; pass the inputs by path; never the session's
+   view or a paraphrase of it.
 4. **One reconcile.** After the answer, send the sealed view to the same agent (SendMessage):
    compare, and change the verdict only with evidence. If a resume is unavailable or cold, give a
    fresh agent of the same type the consult's output and the sealed view, under the same rule.
