@@ -51,8 +51,8 @@ statement and not a question: no run marker, notes file, compaction or context h
 After a compaction such a run rebuilds its notes lines from the plan (its `Model strategy:` run line
 as `model-strategy.md` takes it), the PR bodies, the ledger comments and the compaction summary (its
 `Owner standing:` and Rulings lines verbatim; a line marked (paraphrased) or only paraphrased is
-not the owner's words: recover it with the post-compaction recall command, else ask again),
-states the rebuilt lines once, and asks the owner
+not the owner's words: recover it with the `recall.py` command the session-start line gives after
+a compaction (none given → ask again)), states the rebuilt lines once, and asks the owner
 again only for answers none of them holds; none of them holds the run id → the gate again
 (`model-strategy.md`), a new run id, said in one line. Otherwise it prints `start context | first
 <n> | latest <n> | growth <n> | over|under 40000`: the input tokens of this session's first request

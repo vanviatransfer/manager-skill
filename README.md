@@ -458,6 +458,11 @@ forbids something names what to do instead. The subagent hook blocks a plugin ag
 passes `name` (with agent teams on it would start as a teammate), and the session check offers
 to set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` to `0` in your user settings when it is `1`.
 
+Since 0.9.92 the session check's agent-teams item says why it is there beside the hook, names a
+project, local or managed settings file whose `1` your user setting does not override, and says
+the change takes effect once Claude Code reads its settings again (at the latest in the next
+session); a hard-to-reverse second opinion asks your own view before showing its recommendation.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
