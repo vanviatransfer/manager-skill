@@ -4428,3 +4428,41 @@ Landed (prompt audit of 0.9.85-0.9.88 at e69ca1a):
   Windows. Not acted on here.
 - Tests: `Release0989Test`, the moved version pin, the updated `Release0984Test`,
   `Release0985Test` and `Release0987Test` pins, the marketplace word cap (238 → 254).
+
+### 107. Faster hooks on Windows (0.9.90)
+
+Landed (the owner's `/doctor` item from 106: slow `.sh` hooks on Windows):
+- One shared Python lookup, `hooks/find-python.sh`, sourced by the eight wrappers that ran
+  Python: it walks PATH with shell builtins (`name` or `name.exe`, `[ -f ] && [ -x ]`) instead
+  of one `command -v` subshell per candidate. Same order (python3, python, `py -3`, then a
+  python3 or python under WindowsApps) and the same first-match rule; `py -3` runs wherever it
+  is, WindowsApps included (there it is the real launcher, as in the base). `MANAGER_PYTHON`, an
+  absolute path to an interpreter, is tried first; not an executable file → ignored; on Windows
+  a path without `.exe` whose `.exe` exists is taken as that file (Git Bash runs it, Python's
+  file check would not find it), so the file that runs is the one the messages name. On 2
+  (as before), 126, 127 or 9009 (49 in sh) the next candidate runs. Any other status (a Python
+  that ran and failed, e.g. a shim with no version set) goes on only to the candidates left
+  outside WindowsApps (a failing python3 still lets `py -3` run), never to the WindowsApps
+  stubs; none left → fail open, except in the scan guard, which goes on to its shell fallback
+  (refuse `find /`). Exit 2 and the fail-open and writes-nothing contracts unchanged. Messages
+  name the interpreter that ran: a PYTHONS name, or the MANAGER_PYTHON path, bare when it has
+  only letters, digits and `/ : . _ -` (`/` on Windows: it runs in Bash and PowerShell), else
+  quoted for Bash (`search_nudge.python_command`, also used by codemap.py's claude-hook and
+  session-hook), never a stub or missing name; a path it cannot check is never
+  printed (claude-hook's stale line then names the skill's `build`). An empty PATH entry,
+  trailing too, is the current folder.
+- `dev/bench_hooks.py` (not shipped, not run by unittest): runs each hooks.json command as
+  Claude Code does on fixed inputs, median and p95 per hook and per input with all matching
+  hooks in parallel, `--root` for another checkout. Before/after numbers are in the PR.
+- Remaining: a dispatcher that merges the PreToolUse hooks, only if the harness shows the
+  parallel p95 well above the slowest single hook. Rejected: the hooks.json exec form
+  (`args`), since an older Claude Code that ignores `args` would run `sh` on the hook JSON and
+  block every call. Not in scope: async hooks, timeouts, the agent files' model lines.
+- Tests: `FindPythonTest` (test_wrapper_paths.py: a WindowsApps folder first, MANAGER_PYTHON
+  valid and missing, 127/126/2 fall through, exit 1 then `py -3`, exit 1 with only stubs left,
+  a PATH entry with spaces and an `.exe` name, no Python at all, a wrapper without Python fails
+  open, MANAGER_PYTHON alone and with stubs only, with and without `.exe`, messages naming its
+  path, a py only under WindowsApps, a trailing empty PATH entry, the scan guard's fallback
+  after a failed Python), `test_python_command` (bare and quoted paths), the stale line with a
+  Python it cannot check, the lookup-coverage test, `Release0990Test` with the moved version
+  pin.

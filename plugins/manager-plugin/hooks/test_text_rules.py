@@ -2215,9 +2215,6 @@ class Release0989Test(unittest.TestCase):
                     self.assertIn(name + ":", text)
 
     def test_version_and_notes(self):
-        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
-                  encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.89")
         readme = self.read(self.root, "README.md")
         self.assertIn("Since 0.9.89 a `second-opinion` consult on a hard-to-reverse decision asks "
                       "the user's own view first", readme)
@@ -2226,6 +2223,35 @@ class Release0989Test(unittest.TestCase):
         self.assertIn("### 106. Stage 7 audit fixes (0.9.89)", todo)
         self.assertIn("Since 0.9.89 this also covers the researcher's research-run offer", todo)
         self.assertNotIn("Compaction summary as a verbatim source", todo)
+
+
+class Release0990Test(unittest.TestCase):
+    """0.9.90: the hooks' Python lookup without forks (find-python.sh, MANAGER_PYTHON) and a
+    timing harness outside the plugin."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_version_and_notes(self):
+        plugin = json.loads(self.read("plugins", "manager-plugin", ".claude-plugin",
+                                      "plugin.json"))
+        self.assertEqual(plugin["version"], "0.9.90")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.90 the hooks find Python without starting extra processes", readme)
+        self.assertIn("`MANAGER_PYTHON`", readme)
+        self.assertLess(readme.index("Since 0.9.89 "), readme.index("Since 0.9.90 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 107. Faster hooks on Windows (0.9.90)", todo)
+
+    def test_the_harness_is_outside_the_plugin(self):
+        self.assertTrue(os.path.isfile(os.path.join(self.root, "dev", "bench_hooks.py")))
+        plugin = os.path.join(self.root, "plugins", "manager-plugin")
+        for _folder, _dirs, files in os.walk(plugin):
+            self.assertNotIn("bench_hooks.py", files)
 
 
 if __name__ == "__main__":

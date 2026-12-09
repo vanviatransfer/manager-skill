@@ -4212,6 +4212,7 @@ def git_command(words, paths):
 
 def claude_hook(stdin_text, python):
     try:
+        from search_nudge import python_command
         data = json.loads(stdin_text)
         command = (data.get("tool_input") or {}).get("command")
         folder = commit_dir(command if isinstance(command, str) else "",
@@ -4239,9 +4240,12 @@ def claude_hook(stdin_text, python):
                     top, ["--literal-pathspecs", "ls-files", "-z", "--", sub + "/"]):
                 paths.append(sub + "/")
             script = os.path.abspath(__file__).replace("\\", "/")
-            print("codemap: the code map is stale; in %s run `%s \"%s\" build`, then `%s`, each "
-                  "as a command %s, then commit again"
-                  % (where, python, script, git_command("add", paths), own), file=sys.stderr)
+            python = python_command(python)  # None: no runnable command, the skill is named
+            build = ("`%s \"%s\" build`" % (python, script) if python
+                     else "the code-map skill's `build`")
+            print("codemap: the code map is stale; in %s run %s, then `%s`, each as a command "
+                  "%s, then commit again"
+                  % (where, build, git_command("add", paths), own), file=sys.stderr)
             return 2
         pages = unstaged_map_pages(top, out_rel)
         if not pages:
@@ -4417,7 +4421,7 @@ def session_hook(python, stdin_text=None):
     it only on a yes. Reads those two files only, writes nothing, always returns 0: no
     repository, no block, a current block or any error prints nothing."""
     try:
-        from search_nudge import find_top, quote_path, repos_below
+        from search_nudge import find_top, python_command, quote_path, repos_below
         if stdin_text is None:
             stdin_text = sys.stdin.buffer.read().decode("utf-8", "replace")
         data = json.loads(stdin_text)
@@ -4425,7 +4429,8 @@ def session_hook(python, stdin_text=None):
         if not isinstance(cwd, str) or not cwd:
             cwd = os.getcwd()
         script = quote_path(os.path.abspath(__file__), os.name == "nt")
-        if python not in PYTHONS or not script:
+        python = python_command(python)  # one of PYTHONS or an absolute path (bare or quoted)
+        if not python or not script:
             return 0
         top = find_top(cwd)
         if top:

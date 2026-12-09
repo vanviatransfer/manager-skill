@@ -2,6 +2,7 @@
 python3 -m unittest discover -s <this folder>"""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -136,6 +137,36 @@ class SearchNudgeTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"CODEMAP_NUDGE_PYTHON": "py -3",
                                           "CODEMAP_NUDGE_ROOT": PLUGIN}):
             self.assertTrue(search_nudge.map_command().startswith('py -3 "'))
+
+    def test_python_command(self):
+        """A PYTHONS name as is; an absolute path to a file (MANAGER_PYTHON) bare when it has
+        only safe characters (it runs in Bash and PowerShell; `/` on Windows), else quoted (a
+        Bash command); anything else None, so no message names a command that may not run."""
+        pc = search_nudge.python_command
+        windows = os.name == "nt"
+        self.assertEqual([pc(p) for p in ("python3", "python", "py -3")],
+                         ["python3", "python", "py -3"])
+        safe = os.path.join(self.tmp, "safe-dir", "py_3.1.exe")
+        odd = os.path.join(self.tmp, "a dir", "my$py")
+        for path in (safe, odd):
+            os.makedirs(os.path.dirname(path))
+            open(path, "w").close()
+        bare = safe.replace("\\", "/") if windows else safe
+        if not re.match(r"[A-Za-z0-9/:._-]+\Z", bare):
+            self.skipTest("the temp folder's path is not bare-safe")
+        self.assertEqual(pc(safe), bare)
+        if windows:
+            self.assertEqual(pc(safe[:-4]), bare)  # Git Bash runs it as the .exe
+        quoted = search_nudge.quote_path(odd, windows)
+        self.assertEqual(pc(odd), quoted)
+        self.assertTrue(quoted.startswith('"') and "\\$py" in quoted, quoted)
+        for bad in (None, "", "rm -rf", "bin/python3", os.path.dirname(safe),
+                    os.path.join(self.tmp, "missing", "python.exe")):
+            self.assertIsNone(pc(bad), bad)
+        for path, command in ((safe, bare), (odd, quoted)):
+            with mock.patch.dict(os.environ, {"CODEMAP_NUDGE_PYTHON": path,
+                                              "CODEMAP_NUDGE_ROOT": PLUGIN}):
+                self.assertTrue(search_nudge.map_command().startswith(command + ' "'))
 
     def test_quote_path(self):
         q = search_nudge.quote_path

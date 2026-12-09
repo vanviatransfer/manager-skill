@@ -701,6 +701,27 @@ def quote_path(path, windows=False):
     return '"%s"' % path
 
 
+def python_command(python):
+    """The Python the sh wrapper ran, as a message prints it: one of PYTHONS as is, or an
+    absolute path to a file (MANAGER_PYTHON); None otherwise. The path is bare when it holds
+    only letters, digits and `/ : . _ -` (on Windows `\\` printed as `/`), so the command runs
+    in Bash and in PowerShell; else in double quotes (quote_path), a command for Bash. On
+    Windows a path without `.exe` whose `.exe` file exists (Git Bash runs it) names that."""
+    if python in PYTHONS:
+        return python
+    if not isinstance(python, str) or not python or not os.path.isabs(python):
+        return None
+    windows = os.name == "nt"
+    if not os.path.isfile(python) and windows and os.path.isfile(python + ".exe"):
+        python += ".exe"
+    if not os.path.isfile(python):
+        return None
+    bare = python.replace("\\", "/") if windows else python
+    if re.match(r"[A-Za-z0-9/:._-]+\Z", bare):
+        return bare
+    return quote_path(python, windows)
+
+
 def map_command():
     """`<python> "<plugin>/skills/code-map/scripts/codemap.py"`, from the Python and the plugin
     folder the sh wrapper passes (CODEMAP_NUDGE_PYTHON, CODEMAP_NUDGE_ROOT), or None when either
@@ -710,9 +731,9 @@ def map_command():
 
 def plugin_command(skill, name):
     """`<python> "<plugin>/skills/<skill>/scripts/<name>"`, as map_command."""
-    python = os.environ.get("CODEMAP_NUDGE_PYTHON")
+    python = python_command(os.environ.get("CODEMAP_NUDGE_PYTHON"))
     root = os.environ.get("CODEMAP_NUDGE_ROOT")
-    if python not in PYTHONS or not root or not os.path.isabs(root):
+    if not python or not root or not os.path.isabs(root):
         return None
     script = os.path.normpath(os.path.join(root, "skills", skill, "scripts", name))
     if not os.path.isfile(script):
