@@ -521,11 +521,24 @@ class FindPythonTest(unittest.TestCase):
             self.env["MANAGER_PYTHON"] = value
             self.assertEqual(self.lookup(), (["try:python3::" + p3, "ran:python3"], 0), value)
 
-    def test_a_candidate_exiting_1_does_not_fall_through(self):
+    def test_a_candidate_exiting_1_goes_on_to_py(self):
+        """A Python that ran and failed (e.g. a shim with no version set): the next candidate
+        outside WindowsApps still runs."""
+        stubs = "AppData/Local/Microsoft/WindowsApps"
         p3 = self.command("bin", "python3", 1)
-        self.command("bin", "python", 0)
-        self.command("bin", "py", 0)
-        self.path("bin")
+        py = self.command("launcher", "py", 0)
+        self.command(stubs, "python", 0)
+        self.path(stubs, "bin", "launcher")
+        self.assertEqual(self.lookup(), (["try:python3::" + p3, "ran:python3",
+                                          "try:py -3:-3:" + py, "ran:py"], 0))
+
+    def test_a_candidate_exiting_1_never_runs_a_stub(self):
+        """After a failure only WindowsApps stubs are left: fail open, no stub runs."""
+        stubs = "AppData/Local/Microsoft/WindowsApps"
+        p3 = self.command("bin", "python3", 1)  # a shim that runs and fails
+        self.command(stubs, "python3", 0)
+        self.command(stubs, "python", 0)
+        self.path("bin", stubs)
         self.assertEqual(self.lookup(), (["try:python3::" + p3, "ran:python3"], 0))
 
     def test_127_and_126_fall_through_as_does_2(self):
@@ -565,11 +578,14 @@ class FindPythonTest(unittest.TestCase):
                          (["try:python3::./python3", "ran:python3"], 0))
 
     def test_a_failure_with_a_fallback_returns_1(self):
+        stubs = "AppData/Local/Microsoft/WindowsApps"
         p3 = self.command("bin", "python3", 1)
-        self.command("bin", "python", 0)
-        self.path("bin")
+        p = self.command("bin", "python", 3)
+        self.command(stubs, "python3", 0)
+        self.path("bin", stubs)
         self.assertEqual(self.lookup(fallback="fallback"),
-                         (["try:python3::" + p3, "ran:python3", "left 1"], 0))
+                         (["try:python3::" + p3, "ran:python3", "try:python::" + p, "ran:python",
+                           "left 1"], 0))
 
     def tools(self):
         """A `tools` folder with cat and grep (the wrappers' own needs) running the real ones."""
@@ -600,8 +616,8 @@ class FindPythonTest(unittest.TestCase):
     def test_scan_guard_falls_back_when_its_python_fails(self):
         self.tools()
         self.command("bin", "python3", 1)  # e.g. a shim that runs but fails
-        self.command("bin", "py", 0)  # never reached: a failure is not "not found"
-        self.path("tools", "bin")
+        self.command("AppData/Local/Microsoft/WindowsApps", "python", 0)  # a stub: never run
+        self.path("tools", "bin", "AppData/Local/Microsoft/WindowsApps")
         tool = {"session_id": "s1", "cwd": self.tmp, "hook_event_name": "PreToolUse",
                 "tool_name": "Bash"}
         code, out, err = self.hook("scan-guard.sh", dict(tool, tool_input={"command": "find /"}))
@@ -632,7 +648,7 @@ class FindPythonTest(unittest.TestCase):
             import search_nudge
         finally:
             sys.path.pop(0)
-        mine = search_nudge.quote_path(sys.executable, portability.WINDOWS)
+        mine = search_nudge.python_command(sys.executable)  # bare or quoted
         forms = [sys.executable]
         if portability.WINDOWS and sys.executable.lower().endswith(".exe"):
             forms.append(sys.executable[:-4])  # Git Bash runs it; it names the .exe file

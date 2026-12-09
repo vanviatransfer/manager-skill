@@ -443,8 +443,11 @@ Since 0.9.90 the hooks find Python without starting extra processes (one shared 
 `hooks/find-python.sh`, that walks PATH with shell builtins), which makes each hook a little
 faster on Windows. Set `MANAGER_PYTHON` to the absolute path of a Python interpreter to have the
 hooks try it first; when it is the one that runs, the commands the hooks' messages name start
-with that path, quoted (else with `python3`, `python` or `py -3`, whichever ran). If the scan
-guard's Python fails, the guard still refuses `find /` with its shell fallback.
+with that path (else with `python3`, `python` or `py -3`, whichever ran). A path of only letters,
+digits and `/ : . _ -` is printed bare (with `/` on Windows), so the command runs in Bash and
+PowerShell; any other path is quoted, and that command is for Bash. A Python that runs and fails
+does not stop the search: the next one outside WindowsApps is tried, never a WindowsApps stub. If
+the scan guard's Python fails, the guard still refuses `find /` with its shell fallback.
 `dev/bench_hooks.py` times the hooks.
 
 ```

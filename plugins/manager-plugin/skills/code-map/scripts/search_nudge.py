@@ -703,8 +703,10 @@ def quote_path(path, windows=False):
 
 def python_command(python):
     """The Python the sh wrapper ran, as a message prints it: one of PYTHONS as is, or an
-    absolute path to a file (MANAGER_PYTHON) in double quotes (quote_path); None otherwise.
-    On Windows a path without `.exe` whose `.exe` file exists (Git Bash runs it) names that."""
+    absolute path to a file (MANAGER_PYTHON); None otherwise. The path is bare when it holds
+    only letters, digits and `/ : . _ -` (on Windows `\\` printed as `/`), so the command runs
+    in Bash and in PowerShell; else in double quotes (quote_path), a command for Bash. On
+    Windows a path without `.exe` whose `.exe` file exists (Git Bash runs it) names that."""
     if python in PYTHONS:
         return python
     if not isinstance(python, str) or not python or not os.path.isabs(python):
@@ -712,7 +714,12 @@ def python_command(python):
     windows = os.name == "nt"
     if not os.path.isfile(python) and windows and os.path.isfile(python + ".exe"):
         python += ".exe"
-    return quote_path(python, windows) if os.path.isfile(python) else None
+    if not os.path.isfile(python):
+        return None
+    bare = python.replace("\\", "/") if windows else python
+    if re.match(r"[A-Za-z0-9/:._-]+\Z", bare):
+        return bare
+    return quote_path(python, windows)
 
 
 def map_command():

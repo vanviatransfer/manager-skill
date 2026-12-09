@@ -4429,7 +4429,7 @@ def session_hook(python, stdin_text=None):
         if not isinstance(cwd, str) or not cwd:
             cwd = os.getcwd()
         script = quote_path(os.path.abspath(__file__), os.name == "nt")
-        python = python_command(python)  # one of PYTHONS, or a quoted absolute path
+        python = python_command(python)  # one of PYTHONS or an absolute path (bare or quoted)
         if not python or not script:
             return 0
         top = find_top(cwd)
