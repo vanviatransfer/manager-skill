@@ -22,8 +22,9 @@ there instead of copying their text here.
 ## Roles
 
 - `manager-plugin:worker`: edits, commits, pushes and opens the PR.
-- `manager-plugin:reviewer`: read-only; reviews at an exact SHA and also answers consults.
-- `manager-plugin:researcher`: read-only research.
+- `manager-plugin:reviewer`: read-only; reviews at an exact SHA and runs the prompt-audit.
+- `manager-plugin:researcher`: read-only research; answers every consult, checking external
+  facts (Claude Code behaviour, docs, APIs) on the web.
 
 Briefs are files outside the repo, passed by path. The orchestrator stays thin: agents return
 verdict lines, the details stay in their files.
@@ -45,16 +46,16 @@ verdict lines, the details stay in their files.
 1. Save the original inputs outside the repo: retro or research outputs as produced, the owner's
    idea as stated. Never substitute the orchestrator's summary.
 2. Before dispatch, write the orchestrator's own view to the private notes (the "sealed view").
-3. Dispatch a fresh reviewer with `consult-template.md` (next to this file): question, input
+3. Dispatch a fresh researcher with `consult-template.md` (next to this file): question, input
    paths, origin/main SHA, rules files. The template has no slot for the orchestrator's view.
 4. Every consult ends with a mandatory `Strongest objection:` line ("none found" plus why, if
    none).
 
 ## Stage 2: Reconcile
 
-- After the verdict, send the sealed view to the same reviewer: compare, and change the verdict
+- After the verdict, send the sealed view to the same researcher: compare, and change the verdict
   only with evidence. The orchestrator's view is weighed, not dropped.
-- If that reviewer cannot be resumed, give a fresh reviewer the consult's output and the sealed
+- If that researcher cannot be resumed, give a fresh researcher the consult's output and the sealed
   view, under the same rule: change the verdict only with evidence.
 - Material disagreement left: park it for the owner, or run one tie-break consult that gets only
   the disputed question and neither earlier opinion.
