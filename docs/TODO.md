@@ -82,10 +82,6 @@
 
 Low severity, rare path (a session whose id is empty or still `${...}`); not worth a release of
 their own. Fix them together with the next change to these files.
-- Compaction summary as a verbatim source (`skills/manager/references/establish-state.md`, the
-  no-id rebuild sentence): the summary is model-written and may paraphrase the `Owner standing:`
-  and Rulings lines. Say what to do with a line it only paraphrases (for example: use it marked
-  as paraphrased, or ask the owner again).
 - New run id after a compaction (same sentence, with `model-strategy.md` and `run-record.md`):
   files keyed by run id split (the run record, review files, the ignored-data lists of a
   dispatch in flight), and the strategy rules do not say whether the new gate may take a
@@ -4376,7 +4372,8 @@ Landed:
   descriptions; a hook trigger; a consensus loop; a tie-break consult for users; consults inside
   manager phases.
 - Watch: over-offering. The skill description is the only throttle; if sessions offer a consult
-  on ordinary questions, narrow the triggers.
+  on ordinary questions, narrow the triggers. Since 0.9.89 this also covers the researcher's
+  research-run offer (narrowed then; watch whether useful offers stop).
 - Tests: `Release0987Test`, the rare-path pointer test now covering `second-opinion`,
   `test_recall.py` (nested copy, `-X` / `-W`, `lines`, no-match hint), the recall-line tests in
   `test_scan_guard.py`.
@@ -4402,3 +4399,30 @@ Landed:
 - Tests: `test_record_row.py` (Windows transient PermissionError then success, Windows
   PermissionError until a short deadline, POSIX immediate failure; `test_concurrent_appends`
   unchanged), `Release0987Test` pins for the wording and the version.
+
+### 106. Stage 7 audit fixes (0.9.89)
+
+Landed (prompt audit of 0.9.85-0.9.88 at e69ca1a):
+- second-opinion: on a hard-to-reverse decision the user's own view comes first and the
+  consult's result after the answer, as the manager's owner batch does; the filled template is
+  saved to a scratchpad file and dispatched by path (template line 3: "Manual review (a consult
+  brief)"), matching the researcher's brief-file rule; the agent answers the reconcile in its
+  final message and leaves the first answer file unchanged.
+- researcher description: the research-run offer fires when the session would otherwise guess a
+  version, limit or API behaviour of a library, tool or platform (was: any outside behaviour not
+  yet checked, which matched almost every task); the description is one word shorter.
+- Plugin description (`plugin.json` and the `marketplace.json` copy) names `second-opinion` and
+  `session-handoff`.
+- owner-decisions.md **Decided entry**: a quote marked (paraphrased) is recovered with the
+  post-compaction recall command, else asked again, never recorded as Decided.
+  establish-state.md's no-id rebuild applies the same rule to a paraphrased `Owner standing:` or
+  Rulings line from the compaction summary (the carried 0.9.84 note). Manager SKILL.md unchanged.
+- living-plan: the numbered-text questions follow "in the same turn, right after" the tool's
+  answers (was "in the same message").
+- Dropped: the second-opinion description's "inside a manager phase" scope (at its word cap; the
+  body settles it). Not changed: living-plan's "more than 4 questions" sentence (already means
+  the whole round).
+- Owner items (from `/doctor` on the plugin): the agent files' model lines, and slow hooks on
+  Windows. Not acted on here.
+- Tests: `Release0989Test`, the moved version pin, the updated `Release0984Test`,
+  `Release0985Test` and `Release0987Test` pins, the marketplace word cap (238 → 254).

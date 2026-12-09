@@ -53,7 +53,9 @@ When the owner answers, the next landing PR moves the entry from "Open owner dec
 quoted words and a date. Anything else — missing quote or date, the same D under both lists, two
 different answers — is **unresolved**: don't act on either version; put it in the final batch and
 show the conflict in one line. It goes in with a recommendation, unless hard to reverse, so a bare
-`evet` covers it too. A valid Decided entry is never asked again.
+`evet` covers it too. A quote marked (paraphrased) is not the owner's words: recover it with the
+post-compaction recall command, else ask again; never record it as Decided. A valid Decided
+entry is never asked again.
 
 A decision that unblocks a phase a brake had blocked: **Brakes** says how that phase's counts
 restart.

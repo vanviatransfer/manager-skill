@@ -407,8 +407,8 @@ found; `/session-handoff` writes the section of any run not yet ended.
 
 Since 0.9.85 the optional prior-art step of a new plan also asks how the job is best done (the
 recommended approach, alternatives, known pitfalls); outside a manager run, sessions offer one
-researcher run first when a task turns on outside behaviour or after two failed attempts at the
-same problem; living-plan asks its question rounds with option questions when the
+researcher run first when the session would otherwise guess outside behaviour (narrowed in
+0.9.89) or after two failed attempts at the same problem; living-plan asks its question rounds with option questions when the
 `AskUserQuestion` tool is available.
 
 Since 0.9.86 the compaction instructions keep decisions with their reasons and unresolved error
@@ -430,6 +430,14 @@ Since 0.9.88 `record_row.py` on Windows waits for a lock its holder has just rem
 lock, so two calls close together no longer lose a row with exit 3; on POSIX a permission error
 still fails at once. The second-opinion consult template says "Manual review" and gives a default
 word limit.
+
+Since 0.9.89 a `second-opinion` consult on a hard-to-reverse decision asks the user's own view
+first and shows the consult's result after the answer; the consult brief is saved to a file and
+sent by path, and the reconcile is answered in the agent's final message, leaving the first answer
+file unchanged. The researcher's research-run offer is narrowed to a version, limit or API
+behaviour the session would otherwise guess. An owner quote marked "(paraphrased)" after a
+compaction is recovered with the recall command or asked again, never recorded as Decided. The
+plugin description names `second-opinion` and `session-handoff`.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

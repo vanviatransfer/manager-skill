@@ -24,18 +24,21 @@ seeing the session's view, then weighs that view once. The user still decides.
    a temp folder): the user's words as stated, a research report as produced. Never a summary.
 2. **Sealed view.** Before dispatch, write the session's own view (its answer and why) to a
    scratch note. It never goes into the consult brief.
-3. **Consult.** Fill `references/consult-template.md` (next to this file) and pass it as the
-   dispatch prompt (a manual review that is a consult, not a review brief) to a fresh
-   `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` when the load-bearing claims
-   are web sources. State the question neutrally; pass the inputs by path; never the session's
-   view or a paraphrase of it.
+3. **Consult.** Fill `references/consult-template.md` (next to this file), save it to a file in
+   the scratchpad and pass its path as the dispatch prompt (a manual review that is a consult,
+   not a review brief) to a fresh `manager-plugin:reviewer`, or a fresh
+   `manager-plugin:researcher` when the load-bearing claims are web sources. State the question
+   neutrally; pass the inputs by path; never the session's view or a paraphrase of it.
 4. **One reconcile.** After the answer, send the sealed view to the same agent (SendMessage):
-   compare, and change the verdict only with evidence. If a resume is unavailable or cold, give a
-   fresh agent of the same type the consult's output and the sealed view, under the same rule.
-5. **To the user.** One recommendation. Disagreement left after the reconcile goes to the user,
-   both positions side by side: the options, the recommendation and one line
-   `Strongest case for <the other option>`. No consensus loop and no tie-break consult: the user
-   is the tie-break.
+   compare, and change the verdict only with evidence. The agent answers the reconcile in its
+   final message (verdict, changed or not, and why); the first answer file stays unchanged. If a
+   resume is unavailable or cold, give a fresh agent of the same type the consult's output and
+   the sealed view, under the same rule.
+5. **To the user.** One recommendation. A hard-to-reverse decision: ask the user's own view
+   first and show the result after the answer (as owner-decisions **Asking the batch** does).
+   Disagreement left after the reconcile goes to the user, both positions side by side: the
+   options, the recommendation and one line `Strongest case for <the other option>`. No
+   consensus loop and no tie-break consult: the user is the tie-break.
 
 ## Research consult
 
