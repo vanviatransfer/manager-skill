@@ -50,7 +50,9 @@ spawns of other agent types (`general-purpose` and the like) and sessions where 
 run. The strongest source of the `1` sets the target, even when a weaker one also has it: a `1` in
 managed settings → name that file, no write (nothing outranks it); in the shell environment → tell
 the owner to unset it where it is set, no write (a shell export was seen to win over settings `env`
-values); otherwise a `1` in the project's `.claude/settings.json` or local
+values); settings `env` values also reach the environment, so it is a shell `1` only when no settings
+file holds `1`, and when one does, also say that a shell export would still win; otherwise
+a `1` in the project's `.claude/settings.json` or local
 `.claude/settings.local.json` → only that project's `.claude/settings.local.json` (it outranks
 project and user settings, so it covers a user `1` too; first run `git check-ignore` on it and tell
 the owner if git does not ignore it); otherwise user settings → `~/.claude/settings.json`. For a
