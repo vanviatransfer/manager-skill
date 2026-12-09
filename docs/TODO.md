@@ -2,6 +2,16 @@
 
 ## Watching
 
+### 0.9.96 review notes — bundle with the next change to the research step
+
+- `agents/researcher.md` tells a researcher to create the dispatch's report file and end with its
+  path and a short summary; the critic (a researcher-type agent) gets `Report file:` pointing at
+  the existing v1 and must return only its critique path and `Strongest objection:`. The brief's
+  role text should win; add one clause, e.g. "As critic, the `Report file` is only read; your
+  file is the `Critique file`."
+- `model-strategy.md` research gate line: when phases are plan-marked but none is proposed, the
+  `fazlar <id'ler>` option is empty; make it optional.
+
 ### Claude Code Code Mode (experimental) — not adopted yet
 
 - What it is: an opt-in Claude Code feature (2.1.323+, `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`)
