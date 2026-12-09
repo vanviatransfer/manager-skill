@@ -2158,8 +2158,8 @@ class Release0989Test(unittest.TestCase):
 
     def test_hard_to_reverse_view_first(self):
         line = ("for a hard-to-reverse decision, ask the user's own view first with no "
-                "recommendation shown, then show the recommendation and any disagreement after "
-                "the answer (as owner-decisions **Asking the batch** does).")
+                "recommendation shown, then show the recommendation after the answer (as "
+                "owner-decisions **Asking the batch** does).")
         self.assertIn("**To the user.** One recommendation; " + line, self.skill)
         self.assertNotIn("the result", self.skill.split("**To the user.**")[1].split("## ")[0])
 
@@ -2330,8 +2330,7 @@ class Release0991Test(unittest.TestCase):
                       "`\"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS\": \"0\"` into the `env` block of "
                       "`~/.claude/settings.json`",
                       "On the owner's yes, write it yourself, keeping every other key and valid "
-                      "JSON, and say that a `1` in the project, local or managed settings still "
-                      "wins.",
+                      "JSON. Not set",
                       "Not set or `0`: nothing."):
             self.assertIn(words, item, words)
         self.assertLess(check.index("(d) Idle compaction"), check.index("(e) Agent teams."))
@@ -2389,9 +2388,9 @@ class Release0992Test(unittest.TestCase):
                       "spawn; this item covers named spawns of other agent types "
                       "(`general-purpose` and the like) and sessions where the hook does not "
                       "run.",
-                      "When the `1` comes from the project, local or managed settings, name that "
-                      "file first and say that a user-level write does not override it. Then ask "
-                      "the owner for permission to write",
+                      "When the `1` comes from the project, local or managed settings, "
+                      "first name that file and say that a user-level write does not override "
+                      "it. In every case, ask the owner for permission to write",
                       "it takes effect once Claude Code reads its settings again, at the latest "
                       "in the next session."):
             self.assertIn(words, item, words)

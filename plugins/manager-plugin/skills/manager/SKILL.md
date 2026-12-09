@@ -93,8 +93,8 @@ flight, the in-flight phase's section as on its base SHA (loop step 1), your wor
 (the notes file, as the hook prints it) and every reference whose trigger still applies; never work
 from a summary of a file.
 
-Derive state from durable sources only, never from memory. At a run's start and again after a
-compaction, read `references/establish-state.md`: the detail of items 1, 3 and 5.
+Derive state from durable sources only, never from memory. At a run or session start and again
+after a compaction, read `references/establish-state.md`: the detail of items 1, 3 and 5.
 
 1. Run the retro switch: `sh "${CLAUDE_SKILL_DIR}/scripts/retro.sh"`. Choose the GitHub backend;
    note whether the session has a designated push branch. Resolve both brief files once,
@@ -111,8 +111,8 @@ compaction, read `references/establish-state.md`: the detail of items 1, 3 and 5
 5. Reconcile in-flight work. Resume it only if its phase is ready (**Phases and scheduling**);
    a blocked phase's PR or branch stays parked and is listed in the final report, never
    re-dispatched or re-reviewed.
-6. **Model strategy gate** (above) and **Code map** check (`references/code-map-check.md`, read at
-   this step in every run; evaluate it first). Everything before this point is read-only.
+6. **Model strategy gate** (above) and **Code map** check (`references/code-map-check.md`, read here
+   in every run; evaluate it first). Everything before this point is read-only.
 
 No living plan, or remaining work not split into phases → `references/no-plan.md`.
 

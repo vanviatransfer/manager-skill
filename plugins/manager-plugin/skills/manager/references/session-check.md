@@ -47,11 +47,10 @@ blocks above). When it is `1`, a subagent spawned with a `name` in an interactiv
 as a teammate, which loads CLAUDE.md, MCP servers and skills the plugin agents leave out. The
 `prefer-plugin-agents.sh` hook already blocks a named plugin agent spawn; this item covers named
 spawns of other agent types (`general-purpose` and the like) and sessions where the hook does not
-run. When the `1` comes from the project, local or managed settings, name that file first and say
-that a user-level write does not override it. Then ask the owner for permission to write
+run. When the `1` comes from the project, local or managed settings, first name that file and say
+that a user-level write does not override it. In every case, ask the owner for permission to write
 `"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "0"` into the `env` block of `~/.claude/settings.json`; it
 takes effect once Claude Code reads its settings again, at the latest in the next session. On the
-owner's yes, write it yourself, keeping every other key and valid JSON, and say that a `1` in the
-project, local or managed settings still wins. Not set or `0`: nothing.
+owner's yes, write it yourself, keeping every other key and valid JSON. Not set or `0`: nothing.
 Put these recommendations in the model-strategy question when you ask it, otherwise in the final
 report, once per run, none that the `/session-handoff` file records as applied or declined.
