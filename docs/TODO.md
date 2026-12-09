@@ -93,6 +93,20 @@ their own. Fix them together with the next change to these files.
   the `establish-state.md` "no new run id" of the re-invocation sits next to the no-id
   new-run-id fallback (not a contradiction, could be clearer).
 
+### 0.9.94 prompt-audit notes — bundle with the next change to these files
+
+Two findings from the prompt audit of 0.9.94; not worth a release of their own.
+- Agent teams (`session-check.md` (e)): the rule acts on any `1` it finds, so a user-level `1`
+  that a project or local `0` overrides still leads to a write offer, though agent teams are off.
+  Read the effective value: act only when no stronger source holds `0`, and name the files read
+  (managed, user, project, local, the environment) instead of "the `env` blocks above". This
+  paragraph was reworded in 0.9.91, 0.9.92 and 0.9.94 and each audit found a new edge: next time,
+  rewrite it once as a whole rather than patch it again.
+- `implementer-brief.md` step 4: the word cut made "unless a Ruling (quoted in the change log)
+  requires it" read as a condition (only a Ruling already quoted counts). Restore the instruction:
+  "unless a Ruling requires it; then quote that Ruling in the change log" (2 words over the
+  1619-word ceiling: cut 2 elsewhere or raise it with the owner).
+
 ### Advisor model (`/advisor`) in the manager's model strategy — research after the retro
 
 - Source: the "advisor strategy" article (claude.com/resources/articles/the-advisor-strategy)
