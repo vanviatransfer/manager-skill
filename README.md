@@ -463,6 +463,11 @@ project, local or managed settings file whose `1` your user setting does not ove
 the change takes effect once Claude Code reads its settings again (at the latest in the next
 session); a hard-to-reverse second opinion asks your own view before showing its recommendation.
 
+Since 0.9.93 an implementer builds the code map only after `git add` of its new files (the map
+lists tracked files only) and, before each push, checks that the map is current at that head; it
+also reads its own plan diff before each push of a phase PR and undoes any plan change its brief
+does not allow.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
