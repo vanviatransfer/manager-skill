@@ -75,7 +75,9 @@ next action> until <its completion condition>`, and `Dead ends: <approach: why r
 or comment link)>; …`, one clause each for the approaches tried and rejected this run (`none`
 until one is). A `Run <id>: research: <ids>; owner: "<words>" | plan` line
 (`references/research-step.md`) is kept like them: after a compaction it says which phases have
-the research step, and a phase whose research is in flight re-reads that file.
+the research step; for a phase whose research is in flight, re-read research-step.md for that
+phase; the step reached is the last of v1 / critique / v2 that exists at its path; a lost
+researcher id → step 3's fresh-researcher path.
 
 ## Context hook
 

@@ -4628,3 +4628,39 @@ Landed:
   `Release0992Test.test_agent_teams_reason_and_timing`,
   `Release0994Test.test_agent_teams_write_rule_has_one_target_per_source`, the one-implementer-
   one-reviewer line, the brief-file count).
+
+### 113. Research-step fixes from the 0.9.95 prompt audit (0.9.96)
+
+Evidence (aggregate): a prompt audit after 0.9.95, with a consult and a reconcile, kept 9 fixes
+to the research step and dropped 3 notes.
+
+Landed:
+- research-step.md **When it is on**: on for a phase only by the owner's answer at the gate, the
+  owner's words in this conversation, or a `Notes: research:` line that was on the default head at
+  the gate (step 0) and is still on the phase's base SHA; a line that lands mid-run is off until
+  the owner says yes. The "only the owner turns it on" sentence that contradicted the plan line is
+  gone. The file is read only by a run with a phase on or proposed.
+- model-strategy.md: the gate line shows plan-marked phases as on (`planda işaretli <id'ler>`);
+  `Hayır` covers only the proposed phases, and the owner turns a plan-marked phase off by naming
+  it.
+- implementer-brief.md step 4: the implementer never adds, changes or removes a
+  `Notes: research:` line; words cut in step 6 keep the brief at 1639 (owner approved at most
+  1640).
+- The critic is a fresh `manager-plugin:researcher` (not the report's author) with the Critique
+  fields; its model, effort and `critic` usage role are unchanged; a load-bearing claim whose
+  source it could not open is listed as `unverified`. record_row.py's notes and its test name the
+  researcher type; fallback.md's description names all four roles.
+- A fresh reconcile researcher gets v2 as `Report file`, v1 in its Reconcile line;
+  research-brief.md: "With a `Reconcile` line, do only **Reconcile**."
+- The ignored-data guard covers every research-step dispatch (researcher, critic, reconcile) in
+  research-step.md and dispatch.md (reworded, not grown).
+- The question: the plan line's text, else the owner's words when they state one, else a one-line
+  question from the phase's section; stated when dispatching and kept in the working-notes line,
+  with no hold.
+- establish-state.md: after a compaction, re-read research-step.md for a phase in flight; the
+  step reached is the last of v1 / critique / v2 that exists; a lost researcher id takes the
+  fresh-researcher path. brief-research.md: the report is read once, again after a compaction.
+- Tests: `Release0996Test` with the moved version pin and the new text pins; the pins these
+  changes contradict now pin the new text
+  (`Release0995Test.test_research_is_off_by_default_and_owner_only`, `test_pointers_and_records`, the implementer-brief ceiling 1634 -> 1639,
+  `test_record_row.test_research_step_agents_get_usage_lines`).

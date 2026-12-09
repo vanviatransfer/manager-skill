@@ -38,8 +38,8 @@ field has one part per agent (per round), else `unknown`; a measured figure is n
 typed field that can't be aligned stays as typed only when no part has a figure).
 Research step (since 0.9.95): `--research-agent` once per researcher of the phase's research
 step and `--critic-agent` once per critic (`references/research-step.md`); with `--session`
-their `usage` lines are written with the row too, the critic's with role `critic` (a reviewer
-type, kept apart from the review rounds). They fill no context field.
+their `usage` lines are written with the row too, the critic's with role `critic` (a researcher
+type, kept apart from the researchers). They fill no context field.
 
 Plugin version (since 0.9.70): when the record's current version (its last `version | <v>` line,
 else the header's `plugin <v>`) differs from this plugin's (`plugin.json`), a `version |
@@ -190,7 +190,7 @@ def usage_lines(session, agents):
 
 
 def critic_role(lines, critics):
-    """The `usage` lines, a critic's with role `critic` (it runs as a reviewer type)."""
+    """The `usage` lines, a critic's with role `critic` (it runs as a researcher type)."""
     found = []
     for line in lines:
         parts = line.split(" | ")

@@ -20,7 +20,7 @@ the briefs. If the fallback fails the same way, that is an environment failure (
 If a subagent can't read the brief's path, paste the file's instruction block instead, plus the text
 of each `brief-*.md` file whose trigger applies.
 The owner-chosen research step's researcher and critic: `references/research-step.md` (the
-**Ignored-data guard** covers the researcher: it has Write and Bash).
+**Ignored-data guard** covers every research-step dispatch: each has Write and Bash).
 
 **Dispatch fit check.** Before a dispatch outside the loop's own (the loop's implementer and
 reviewer dispatches are never replaced or skipped), including one the owner asks for: can this agent

@@ -463,7 +463,8 @@ class RecordRowTest(unittest.TestCase):
         critic's role `critic`; neither fills a context field."""
         self.transcripts()
         sub = os.path.join(self.tmp.name, "config", "projects", "-p", SID, "subagents")
-        for name, kind in (("r1", "manager-plugin:researcher"), ("c1", "manager-plugin:reviewer")):
+        for name, kind in (("r1", "manager-plugin:researcher"),
+                           ("c1", "manager-plugin:researcher")):
             with open(os.path.join(sub, "agent-%s.jsonl" % name), "w", encoding="utf-8") as fh:
                 fh.write(json.dumps({"type": "assistant", "timestamp": "2026-01-01T09:07:00.000Z",
                                      "message": {"id": "m" + name, "model": "model-a", "usage": {
