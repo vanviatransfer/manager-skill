@@ -9,7 +9,8 @@ Overhead check (read-only): list what the repo itself enables — `enabledPlugin
 and into a `general-purpose` fallback (`manager-plugin:fallback` drops skills and the MCP
 servers it denies); user-level settings aren't covered.
 
-Session check (read-only; never edit settings yourself): (a) the auto-compact window, from
+Session check (read-only; never edit settings yourself, except (e) on the owner's yes): (a) the
+auto-compact window, from
 `CLAUDE_CODE_AUTO_COMPACT_WINDOW` and the `autoCompactWindow` keys (top level, or under
 `modelSettings` for this session's model) in `~/.claude/settings.json` and the project's settings; a
 value is in tokens, as an integer or in `300k` style. If none is set, or one is set above 300k
@@ -27,7 +28,7 @@ every turn, while the restricted plugin agents don't get them. From the plan's r
 the project rules, name the ones this project's work won't use and recommend `/mcp disable <name>`
 for each: it turns the server off for this project only, from the next session on, and `/mcp enable
 <name>` turns it back on. Never recommend the GitHub backend's server or any server the plan or
-project rules use; when unsure, leave it out. You can't run these commands; the owner types them.
+project rules use; when unsure, leave it out. You can't run `/mcp`; the owner types these commands.
 (d) Idle compaction, in a local session only (not a cloud session, where `CLAUDE_CODE_REMOTE` is
 `true`). Claude Code compacts an idle conversation by itself shortly before its one-hour prompt
 cache expires (about 54 minutes after the last request; the delay is not a setting), so the
@@ -41,5 +42,12 @@ that variable (the environment, and the `env` block of the settings files above)
 100000 or less; and if `idleCompaction` is `false` or `DISABLE_AUTO_COMPACT` is set, say that this
 keeps idle compaction off. It doesn't replace the final report's `/compact` line: don't count on
 it in a cloud session, below the threshold, on a five-minute cache or on a computer that sleeps.
+(e) Agent teams. Read `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (the environment, and the `env`
+blocks above). When it is `1`, a subagent spawned with a `name` in an interactive session starts
+as a teammate, which loads CLAUDE.md, MCP servers and skills the plugin agents leave out: ask the
+owner for permission to write `"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "0"` into the `env` block
+of `~/.claude/settings.json` (read again at each spawn). On the owner's yes, write it yourself,
+keeping every other key and valid JSON, and say that a `1` in the project, local or managed
+settings still wins. Not set or `0`: nothing.
 Put these recommendations in the model-strategy question when you ask it, otherwise in the final
 report, once per run, none that the `/session-handoff` file records as applied or declined.

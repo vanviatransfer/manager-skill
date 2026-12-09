@@ -450,6 +450,14 @@ does not stop the search: the next one outside WindowsApps is tried, never a Win
 the scan guard's Python fails, the guard still refuses `find /` with its shell fallback.
 `dev/bench_hooks.py` times the hooks.
 
+Since 0.9.91 a living plan prefers phases whose acceptance a user or a test observes end to end
+over one-layer phases, and a phase's `Notes` may name the module interface its acceptance test
+drives; the final report gives a landed phase's hands-on acceptance case as one line to try by
+hand; the improvement pass also looks for shallow modules and mock-heavy tests; a lesson that
+forbids something names what to do instead. The subagent hook blocks a plugin agent spawn that
+passes `name` (with agent teams on it would start as a teammate), and the session check offers
+to set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` to `0` in your user settings when it is `1`.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -756,8 +764,11 @@ A `PreToolUse` hook (`hooks/`) enforces this in every session where the plugin i
 model is told which agent to use instead (`worker`, `researcher` or `reviewer`; `implementer` is
 only for manager phases, which the manager dispatches with a brief). A request containing
 `[general-purpose: <reason>]` passes, for work that needs a tool the restricted agents don't have;
-another plugin or skill that dispatches `general-purpose` needs one retry with that marker. The hook
-writes nothing, touches none of your settings files and goes away with the plugin. It is a plain
+another plugin or skill that dispatches `general-purpose` needs one retry with that marker.
+Since 0.9.91 it also blocks a plugin agent spawn with a `name`: with
+`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` on, a named spawn starts as an agent-teams teammate, which
+loads `CLAUDE.md`, MCP servers and skills the plugin agents leave out (address the agent by its id
+instead). The hook writes nothing, touches none of your settings files and goes away with the plugin. It is a plain
 `sh` script; on Windows it runs in Git Bash, and where Git Bash (or `grep`/`sed`) is missing it
 fails open (`onFailure: continue`), so spawns are allowed and nothing is blocked. The hooks that run
 a Python script find it from their own path with `/` or `\` separators, so a `C:\...` path works

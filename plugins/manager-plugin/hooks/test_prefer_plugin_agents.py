@@ -87,6 +87,55 @@ class HookTest(unittest.TestCase):
         self.assertEqual(run("")[0], 0)
 
 
+class NamedSpawnTest(unittest.TestCase):
+    """0.9.91: a plugin agent spawn with a "name" would start as a teammate under agent teams,
+    so the hook blocks it whatever the variable says; prompt text and other types pass."""
+
+    @needs_sh
+    def test_named_plugin_spawn_is_blocked(self):
+        for t in ("manager-plugin:worker", "Manager-Plugin:Reviewer", "researcher", "implementer"):
+            code, err = run(spawn(subagent_type=t, prompt="x", name="w1"))
+            self.assertEqual(code, 2, t)
+            self.assertTrue(err.startswith('manager-plugin: drop "name"'), err)
+            self.assertIn("teammate", err)
+            self.assertEqual(len(err.strip().splitlines()), 1, err)
+
+    @needs_sh
+    def test_name_first_and_pretty_printed(self):
+        data = json.dumps({"tool_name": "Agent", "tool_input": {
+            "name": "w1", "subagent_type": "manager-plugin:worker", "prompt": "x"}}, indent=2)
+        self.assertEqual(run(data)[0], 2)
+
+    @needs_sh
+    def test_unnamed_or_empty_name_passes(self):
+        self.assertEqual(run(spawn(subagent_type="manager-plugin:worker", prompt="x")), (0, ""))
+        self.assertEqual(run(spawn(subagent_type="manager-plugin:worker", prompt="x",
+                                   name=""))[0], 0)
+
+    @needs_sh
+    def test_name_text_in_the_prompt_passes(self):
+        for prompt in ('send {"name": "w1"} later', 'a,"name":"w1"', '"name":'):
+            p = spawn(subagent_type="manager-plugin:worker", prompt=prompt, description="d")
+            self.assertEqual(run(p), (0, ""), prompt)
+
+    @needs_sh
+    def test_similar_keys_pass(self):
+        p = spawn(subagent_type="manager-plugin:worker", prompt="x", team_name="t")
+        self.assertEqual(run(p)[0], 0)
+        data = dict(spawn(subagent_type="manager-plugin:worker", prompt="x"), agent_id="a1",
+                    agent_type="manager-plugin:worker")
+        self.assertEqual(run(data)[0], 0)
+
+    @needs_sh
+    def test_named_non_plugin_type_is_not_blocked_by_this_branch(self):
+        for t in ("Explore", "Plan", "my-agent"):
+            self.assertEqual(run(spawn(subagent_type=t, prompt="x", name="e1")), (0, ""), t)
+        code, err = run(spawn(subagent_type="general-purpose", prompt="x", name="g1"))
+        self.assertEqual(code, 2)
+        self.assertIn("general-purpose is blocked", err)
+        self.assertNotIn('drop "name"', err)
+
+
 class ReviewerGateTest(unittest.TestCase):
     """0.9.59: in a manager run, a reviewer-brief.md dispatch without the light-range field is
     refused; other prompts, and sessions without a run marker, pass."""

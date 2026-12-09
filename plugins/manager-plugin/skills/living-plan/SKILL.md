@@ -69,7 +69,10 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   need different judgment or risk level, can be validated alone, or the diff would be too large to
   review well. Several steps in one change are not a reason to split. Tiny changes (copy, markup,
   a one-line fix) are never their own phase: fold them into the next phase that touches the same
-  area, or collect them into one batched phase.
+  area, or collect them into one batched phase. Prefer a phase whose Acceptance a user or a test
+  observes end to end, through the layers it needs, over one layer alone; a layer-only phase says
+  why in `Notes`. Same-shape batches, spike or proof phases and wide-refactor steps are the
+  exceptions, and the one-pass review limit wins.
 - **Risk.** Mark each phase `Risk: standard` or `Risk: critical` (architecture, numerical or
   financial correctness, concurrency or locking, security, personal data), with the reason when
   critical. The manager's model strategy uses it.
@@ -90,7 +93,8 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   others are blocked), an observable acceptance criterion, and the exact validation commands.
   Acceptance names at least one concrete case (an input or action and the exact expected result)
   and, where known, the file or test that shows it; a bare user story is not acceptance. Green
-  validation is not acceptance; write both.
+  validation is not acceptance; write both. When Acceptance names a test, `Notes` may name the
+  module interface that test drives.
 - **Owner decisions.** Anything only the owner can decide becomes a numbered open decision with
   options, your recommendation and one line `Strongest case for <the other option>`, and the
   phases it blocks are marked. A hard-to-reverse one (a migration, a public URL, API or stored
