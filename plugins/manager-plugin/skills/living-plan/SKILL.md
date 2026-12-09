@@ -44,7 +44,7 @@ options, or a round of more than 4 questions, stays numbered text. A hard-to-rev
 stays numbered text: the owner's own view first, no recommendation in it. When only some
 questions of a round stay numbered text (no fitting options, hard to reverse), the rest still go
 through the tool; the numbered-text questions (the first round's trap question among them)
-follow in the same message, after the tool's answers. Asked as an option, the
+follow in the same turn, right after the tool's answers. Asked as an option, the
 recurring-work question takes `(önerim)` in its label instead of its bracketed `[önerim]`. A picked
 option is recorded in Decided without the `(önerim)` marker. An answer submitted by the question
 timeout is not the owner's answer: ask again.

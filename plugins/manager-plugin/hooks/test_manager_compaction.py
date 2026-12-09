@@ -1010,7 +1010,7 @@ class LightReviewTierTest(unittest.TestCase):
             self.assertIn("fresh implementers, exact-SHA reviewers or light checks", text)
             self.assertNotIn("independent exact-SHA reviewer subagents", text)
         self.assertEqual(len(market["description"].split()), 17)
-        self.assertLessEqual(len(texts[1].split()), 238)
+        self.assertLessEqual(len(texts[1].split()), 254)
 
     def test_the_retro_counts_light_rows_apart(self):
         """Fix round 4: light rows don't dilute the reviewed phases' averages."""

@@ -1864,7 +1864,10 @@ class Release0984Test(unittest.TestCase):
         self.assertIn("compaction or context hooks this run. After a compaction such a run "
                       "rebuilds its notes lines from the plan (its `Model strategy:` run line as "
                       "`model-strategy.md` takes it), the PR bodies, the ledger comments and the "
-                      "compaction summary (its `Owner standing:` and Rulings lines verbatim), states the rebuilt lines once, and "
+                      "compaction summary (its `Owner standing:` and Rulings lines verbatim; a "
+                      "line marked (paraphrased) or only paraphrased is not the owner's words: "
+                      "recover it with the post-compaction recall command, else ask again), "
+                      "states the rebuilt lines once, and "
                       "asks the owner again only for answers none of them holds; none of them "
                       "holds the run id → the gate again (`model-strategy.md`), a new run id, "
                       "said in one line.", self.state)
@@ -1919,9 +1922,9 @@ class Release0985Test(unittest.TestCase):
         with open(os.path.join(AGENTS, "researcher.md"), encoding="utf-8") as fh:
             text = fh.read()
         line = ("Outside a manager run, offer the user one research run first, in one line a yes "
-                "accepts, when a task turns on outside behaviour (a library, API, tool or "
-                "platform) not yet checked in this session, or after two failed attempts at the "
-                "same problem.")
+                "accepts, when the session would otherwise guess a version, limit or API "
+                "behaviour of a library, tool or platform, or after two failed attempts at the "
+                "same problem.")  # narrowed in 0.9.89
         self.assertEqual(text.count(line), 1)
         self.assertEqual(text.count("offer the user one research run first"), 1)
         self.assertIn(line, text.split("\n---")[0])
@@ -1943,7 +1946,7 @@ class Release0985Test(unittest.TestCase):
         self.assertIn("no recommendation in it. When only some questions of a round stay "
                       "numbered text (no fitting options, hard to reverse), the rest still go "
                       "through the tool; the numbered-text questions (the first round's trap "
-                      "question among them) follow in the same message, after the tool's "
+                      "question among them) follow in the same turn, right after the tool's "
                       "answers.", self.plan)
         self.assertNotIn("The rest of the round still goes through the tool", self.plan)
 
@@ -1964,8 +1967,9 @@ class Release0986Test(unittest.TestCase):
             self.version = json.load(fh)["version"]
 
     def test_version_and_notes(self):
-        self.assertIn("researcher run first when a task turns on outside behaviour or after two "
-                      "failed attempts at the same problem;", self.readme)
+        self.assertIn("researcher run first when the session would otherwise guess outside "
+                      "behaviour (narrowed in 0.9.89) or after two failed attempts at the same "
+                      "problem;", self.readme)
         self.assertIn("Since 0.9.86 the compaction instructions keep decisions with their "
                       "reasons and unresolved error lines exactly", self.readme)
         self.assertLess(self.readme.index("Since 0.9.85 "), self.readme.index("Since 0.9.86 "))
@@ -2039,8 +2043,8 @@ class Release0987Test(unittest.TestCase):
         sealed = self.skill.index("**Sealed view.** Before dispatch, write the session's own view")
         self.assertLess(sealed, self.skill.index("**Consult.**"), "sealed before dispatch")
         for words in ("It never goes into the consult brief.",
-                      "pass it as the dispatch prompt (a manual review that is a consult, not a "
-                      "review brief) to "
+                      "save it to a file next to the inputs, and dispatch one line, \"Manual "
+                      "review (a consult): read the brief at <path> and follow it exactly.\", to "
                       "a fresh `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` "
                       "when the load-bearing claims are web sources",
                       "State the question neutrally; pass the inputs by path; never the "
@@ -2069,8 +2073,9 @@ class Release0987Test(unittest.TestCase):
                                     "Research checks", "Answer"])
         self.assertNotRegex(self.template.lower(), r"(?:session|orchestrator)'s (?:own )?view>")
         self.assertIn("stated neutrally", self.template)
-        self.assertIn("Manual review (a consult; no brief file); answer as **Answer** below.",
-                      self.template)  # the reviewer's dispatch word (0.9.88)
+        self.assertIn("Manual review (a consult); answer as **Answer** below.",
+                      self.template)  # the reviewer's dispatch word (0.9.88); filed (0.9.89)
+        self.assertNotIn("no brief file", self.template)
         self.assertIn("Within <word limit, about 600> words:", self.template)
         self.assertIn("in the session scratchpad, or a temp path", " ".join(self.template.split()))
         self.assertIn("- Final line: `Strongest objection: <the strongest case against your "
@@ -2123,7 +2128,6 @@ class Release0987Test(unittest.TestCase):
                       "ask the user.", line)
 
     def test_version_and_notes(self):
-        self.assertEqual(self.version, "0.9.88")
         self.assertIn("A Claude Code plugin with eight skills:", self.readme)
         self.assertIn("- **`second-opinion`** —", self.readme)
         self.assertIn("a settled decision, a repeat consult, every question round or inside a "
@@ -2134,6 +2138,94 @@ class Release0987Test(unittest.TestCase):
         for words in ("Watch: over-offering", "a new consult agent", "a consensus loop",
                       "a tie-break consult for users", "consults inside manager phases"):
             self.assertIn(words, self.todo)
+
+
+class Release0989Test(unittest.TestCase):
+    """0.9.89 (audit of e69ca1a): a second-opinion consult on a hard-to-reverse decision asks the
+    user's view first, is dispatched by file path, and reconciles in the final message; the
+    researcher offer is narrowed; a paraphrased owner quote is recovered or asked again; the
+    plugin description names second-opinion and session-handoff."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+        with open(os.path.join(SKILLS, "second-opinion", "SKILL.md"), encoding="utf-8") as fh:
+            self.skill = " ".join(fh.read().split())
+
+    def read(self, *parts):
+        with open(os.path.join(*parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_hard_to_reverse_view_first(self):
+        line = ("A hard-to-reverse decision: ask the user's own view first and show the result "
+                "after the answer (as owner-decisions **Asking the batch** does).")
+        self.assertIn("**To the user.** One recommendation. " + line, self.skill)
+
+    def test_reconcile_in_the_final_message(self):
+        reconcile = self.skill.split("**One reconcile.**")[1].split("**To the user.**")[0]
+        self.assertIn("Tell it to answer the reconcile in its final message (verdict, changed "
+                      "or not, and why) and to leave the first answer file unchanged.", reconcile)
+
+    def test_consult_dispatched_by_path(self):
+        self.assertIn("\"Manual review (a consult): read the brief at <path> and follow it "
+                      "exactly.\"", self.skill)
+        self.assertNotIn("not a review brief", self.skill)
+        template = self.read(SKILLS, "second-opinion", "references", "consult-template.md")
+        self.assertTrue(template.startswith("# Consult template Manual review (a consult);"))
+        self.assertIn("no field for the session's view", template)
+
+    def test_researcher_offer_narrowed(self):
+        with open(os.path.join(AGENTS, "researcher.md"), encoding="utf-8") as fh:
+            front = fh.read().split("\n---")[0]
+        self.assertIn("when the session would otherwise guess a version, limit or API behaviour "
+                      "of a library, tool or platform,", front)
+        self.assertNotIn("not yet checked in this session", front)
+        self.assertNotIn("turns on outside behaviour", front)
+        description = re.search(r"^description: (.*)$", front, re.M).group(1)
+        self.assertLessEqual(len(description.split()), 200, "net shorter than 0.9.88's 201")
+
+    def test_paraphrased_quote_is_never_decided(self):
+        texts = manager_texts()
+        decided = " ".join(texts["owner-decisions.md"].split()).split("## Decided entry")[1]
+        self.assertIn("A quote marked (paraphrased) is not the owner's words: recover it with the "
+                      "post-compaction recall command, else ask again; never record it as "
+                      "Decided.", decided.split("## ")[0])
+        self.assertIn("a line marked (paraphrased) or only paraphrased is not the owner's words: "
+                      "recover it with the post-compaction recall command, else ask again",
+                      " ".join(texts["establish-state.md"].split()))
+        self.assertNotIn("recall.py", texts["SKILL.md"])
+
+    def test_living_plan_same_turn(self):
+        plan = self.read(SKILLS, "living-plan", "SKILL.md")
+        self.assertIn("follow in the same turn, right after the tool's answers.", plan)
+        self.assertNotIn("same message", plan)
+
+    def test_plugin_description_names_every_skill(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            plugin = json.load(fh)
+        with open(os.path.join(self.root, ".claude-plugin", "marketplace.json"),
+                  encoding="utf-8") as fh:
+            market = json.load(fh)["plugins"][0]["description"]
+        line = ("second-opinion: an opt-in blind consult before a costly decision. "
+                "session-handoff: a handoff to a new session.")
+        for text in (plugin["description"], market):
+            self.assertIn(line, text)
+            for name in sorted(os.listdir(SKILLS)):
+                if os.path.isfile(os.path.join(SKILLS, name, "SKILL.md")):
+                    self.assertIn(name + ":", text)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.89")
+        readme = self.read(self.root, "README.md")
+        self.assertIn("Since 0.9.89 a `second-opinion` consult on a hard-to-reverse decision asks "
+                      "the user's own view first", readme)
+        self.assertLess(readme.index("Since 0.9.88 "), readme.index("Since 0.9.89 "))
+        todo = self.read(self.root, "docs", "TODO.md")
+        self.assertIn("### 106. Stage 7 audit fixes (0.9.89)", todo)
+        self.assertIn("Since 0.9.89 this also covers the researcher's research-run offer", todo)
+        self.assertNotIn("Compaction summary as a verbatim source", todo)
 
 
 if __name__ == "__main__":
