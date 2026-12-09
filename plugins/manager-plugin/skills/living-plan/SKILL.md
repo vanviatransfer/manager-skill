@@ -72,7 +72,8 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   area, or collect them into one batched phase. Prefer a phase whose Acceptance a user or a test
   observes end to end, through the layers it needs, over one layer alone; a layer-only phase says
   why in `Notes`. Same-shape batches, spike or proof phases and wide-refactor steps are the
-  exceptions and need no reason in `Notes`. A slice too large for one review pass: split it.
+  exceptions and need no reason in `Notes`. A slice too large for one review pass: split it
+  into thinner end-to-end slices.
 - **Risk.** Mark each phase `Risk: standard` or `Risk: critical` (architecture, numerical or
   financial correctness, concurrency or locking, security, personal data), with the reason when
   critical. The manager's model strategy uses it.

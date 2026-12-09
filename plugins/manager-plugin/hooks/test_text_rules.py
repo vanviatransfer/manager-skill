@@ -2288,7 +2288,7 @@ class Release0991Test(unittest.TestCase):
                   "the layers it needs, over one layer alone; a layer-only phase says why in "
                   "`Notes`. Same-shape batches, spike or proof phases and wide-refactor steps "
                   "are the exceptions and need no reason in `Notes`. A slice too large for one "
-                  "review pass: split it.")
+                  "review pass: split it into thinner end-to-end slices.")
         self.assertIn(tiny + " " + slices, plan)
 
     def test_test_boundary(self):
@@ -2327,8 +2327,8 @@ class Release0991Test(unittest.TestCase):
         for words in ("Read `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (the environment, and the "
                       "`env` blocks above).",
                       "ask the owner for permission to write "
-                      "`\"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS\": \"0\"` into the `env` block of "
-                      "`~/.claude/settings.json`",
+                      "`\"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS\": \"0\"` into its `env` block;",
+                      "otherwise user settings → `~/.claude/settings.json`.",
                       "On the owner's yes, write it yourself, keeping every other key and valid "
                       "JSON. Not set",
                       "Not set or `0`: nothing."):
@@ -2372,11 +2372,11 @@ class Release0992Test(unittest.TestCase):
         self.assertIn("### 109. Audit fixes: session-check (e), second-opinion order, recall "
                       "command (0.9.92)", todo)
 
-    def test_checks_read_only_except_e(self):
+    def test_checks_read_only_once_per_run(self):
         skill = self.skill_file("manager", "SKILL.md")
-        self.assertIn("Overhead and session checks (read-only but (e) on the owner's yes; "
-                      "once per run): `references/session-check.md`.", skill)
-        self.assertNotIn("(read-only, once per run)", skill)
+        self.assertIn("Overhead and session checks (read-only, once per run): "
+                      "`references/session-check.md`.", skill)
+        self.assertNotIn("(read-only but (e) on the owner's yes", skill)
 
     def test_agent_teams_reason_and_timing(self):
         check = self.skill_file("manager", "references", "session-check.md")
@@ -2385,9 +2385,20 @@ class Release0992Test(unittest.TestCase):
                       "spawn; this item covers named spawns of other agent types "
                       "(`general-purpose` and the like) and sessions where the hook does not "
                       "run.",
-                      "When the `1` comes from the project, local or managed settings, "
-                      "first name that file and say that a user-level write does not override "
-                      "it. In every case, ask the owner for permission to write",
+                      "The strongest source of the `1` sets the target, even when a weaker one "
+                      "also has it: a `1` in managed settings → name that file, no write (nothing "
+                      "outranks it); in the shell environment → tell the owner to unset it where "
+                      "it is set, no write (a shell export was seen to win over settings `env` "
+                      "values); settings `env` values also reach the environment, so it is a "
+                      "shell `1` only when no settings file holds `1`, and when one does, also "
+                      "say that a shell export would still win; otherwise a `1` in the project's "
+                      "`.claude/settings.json` or local "
+                      "`.claude/settings.local.json` → only that project's "
+                      "`.claude/settings.local.json` (it outranks project and user settings, so "
+                      "it covers a user `1` too; first run `git check-ignore` on it and tell the "
+                      "owner if git does not ignore it); otherwise user settings → "
+                      "`~/.claude/settings.json`. For a target file, ask the owner for "
+                      "permission to write",
                       "it takes effect once Claude Code reads its settings again, at the latest "
                       "in the next session."):
             self.assertIn(words, item, words)
@@ -2397,10 +2408,13 @@ class Release0992Test(unittest.TestCase):
 
     def test_second_opinion_disagreement_after_view(self):
         skill = self.skill_file("second-opinion", "SKILL.md")
-        self.assertIn("Any disagreement left after the reconcile goes to the user with the "
-                      "recommendation (after the user's view when hard to reverse), both "
-                      "positions side by side: the options, the recommendation and one line "
-                      "`Strongest case for <the other option>`.", skill)
+        self.assertIn("Any disagreement left after the reconcile goes to the user. For a "
+                      "hard-to-reverse decision, show the options alone and ask the user's view; "
+                      "only after the answer show the recommendation and the `Strongest case` "
+                      "line. Otherwise, both positions side by side: the options, the "
+                      "recommendation and one line `Strongest case for <the other option>`.",
+                      skill)
+        self.assertNotIn("(after the user's view when hard to reverse)", skill)
 
     def test_slice_split(self):
         plan = self.skill_file("living-plan", "SKILL.md")
@@ -2423,9 +2437,6 @@ class Release0993Test(unittest.TestCase):
                          "implementer-brief.md")
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.93")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.93 an implementer builds the code map only after", readme)
         self.assertLess(readme.index("Since 0.9.92 "), readme.index("Since 0.9.93 "))
@@ -2442,12 +2453,59 @@ class Release0993Test(unittest.TestCase):
 
     def test_plan_diff_self_check(self):
         step = self.brief().split("4. **PR**")[1].split("5. **Validate.**")[0]
-        self.assertIn("Before each phase PR push, read `git diff --word-diff "
-                      "origin/<default>...HEAD -- <plan-path>` and undo any change steps 4 and 5 "
-                      "do not allow.", step)
+        self.assertIn("Before each push of a phase PR, fix rounds and integrations included, "
+                      "read `git diff --word-diff origin/<default>...HEAD -- <plan-path>` and "
+                      "undo changes steps 4 and 5 do not allow.", step)
         self.assertNotIn("--word-diff <base-sha>", step)
         self.assertLess(step.index("unchanged text stays untranslated"),
-                        step.index("Before each phase PR push"))
+                        step.index("Before each push of a phase PR"))
+
+
+class Release0994Test(unittest.TestCase):
+    """0.9.94: prompt-audit fixes. The agent-teams write goes where it outranks the `1`; a
+    hard-to-reverse disagreement waits for the user's view; the plan diff check covers every push
+    of a phase PR."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.94")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.94 the session check's agent-teams item writes `0` where it "
+                      "outranks the `1`", readme)
+        self.assertLess(readme.index("Since 0.9.93 "), readme.index("Since 0.9.94 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 111. Prompt-audit fixes: agent-teams write target, view-first order, "
+                      "pre-push scope (0.9.94)", todo)
+
+    def test_agent_teams_write_rule_has_one_target_per_source(self):
+        check = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                          "session-check.md")
+        item = check.split("(e) Agent teams.")[1].split("Put these recommendations")[0]
+        self.assertNotIn("a user-level write does not override", item)
+        self.assertNotIn("In every case", item)
+        self.assertEqual(item.count("no write"), 2)
+        self.assertNotIn("a shell export wins", item)
+        self.assertIn("settings `env` values also reach the environment, so it is a shell "
+                      "`1` only when no settings "
+                      "file holds `1`, and when one does, also say "
+                      "that a shell export would still win", item)
+
+    def test_phase_done_keeps_the_pr_link(self):
+        brief = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                          "implementer-brief.md")
+        step = brief.split("4. **PR**")[1].split("5. **Validate.**")[0]
+        self.assertIn("with any repo PR template and a `Run: <run-id>` line. In a phase PR: mark "
+                      "the phase done (its Status line only: `done (PR #n)`); write the Plan "
+                      "records exactly", step)
+        self.assertIn("update later phases and change log if facts require;", step)
 
 
 if __name__ == "__main__":
