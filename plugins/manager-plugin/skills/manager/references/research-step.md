@@ -54,6 +54,11 @@ dispatch and reconcile (it has Write and Bash), labelled `research-<phase>`.
    **Authority** test (ordinary implementation ambiguity).
 
 Review and landing are unchanged: the phase's exact-SHA reviewer is never sent the report, the
-critique or v2, and its brief does not change. A researcher or critic type that isn't available,
-or a researcher that ends with no report: the phase goes on without research, listed as a risk in
-the final report.
+critique or v2, and its brief does not change.
+
+**Missing type.** A researcher or critic type that isn't available or can't run: dispatch
+`manager-plugin:fallback` with `Role: researcher | critic` on the line after `Read and follow ...`,
+as `references/dispatch.md` does for other roles (it has no web tools: its report names what it
+could not verify). The fallback can't run either, or a researcher ends with no report: before the
+implementer's dispatch, tell the owner in one line (`Phase <id>: going on without research:
+<reason>`), then implement without it; the final report lists it as a risk.

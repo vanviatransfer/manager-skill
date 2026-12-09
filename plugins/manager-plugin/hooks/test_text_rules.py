@@ -2331,7 +2331,7 @@ class Release0991Test(unittest.TestCase):
                       "`.claude/settings.local.json`.",
                       "ask the owner for permission to write "
                       "`\"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS\": \"0\"` into its `env` block;",
-                      "user → `~/.claude/settings.json`.",
+                      "user → `~/.claude/settings.json`;",
                       "On the owner's yes, write it yourself, keeping every other key and valid "
                       "JSON.",
                       "Not `1` there: nothing, even if some file holds `1` (a stronger `0` "
@@ -2391,11 +2391,12 @@ class Release0992Test(unittest.TestCase):
                       "run.",
                       "The environment value is the effective one: settings `env` values reach "
                       "the environment, and a shell export was seen to win over them.",
-                      "The target is the strongest settings file that holds `1` (managed > local "
-                      "> project > user): managed → name that file, no write; project or local → "
-                      "that project's `.claude/settings.local.json` (first run `git "
-                      "check-ignore` on it; if git does not ignore it, say the write would be "
-                      "committable); user → `~/.claude/settings.json`.",
+                      "The target comes from the strongest settings file that sets it at all, "
+                      "any value (managed > local > project > user). That file holds `1`: "
+                      "managed → name that file, no write; project or local → that project's "
+                      "`.claude/settings.local.json` (first run `git check-ignore` on it; if git "
+                      "does not ignore it, say the write would be committable); user → "
+                      "`~/.claude/settings.json`;",
                       "it takes effect once Claude Code reads its settings again, at the latest "
                       "in the next session."):
             self.assertIn(words, item, words)
@@ -2487,9 +2488,9 @@ class Release0994Test(unittest.TestCase):
         self.assertNotIn("In every case", item)
         self.assertEqual(item.count("no write"), 2)
         self.assertNotIn("a shell export wins", item)
-        self.assertIn("When a file holds `1`, also say that a shell export of `1`, if any, "
-                      "would still win. No settings file holds `1` → it comes from the shell: "
-                      "tell the owner to unset it where it is set, no write.", item)
+        self.assertIn("also say that a shell export of `1`, if any, would still win. It holds "
+                      "`0`, or no file sets it → the `1` comes from the shell: tell the owner to "
+                      "unset it where it is set, no write.", item)
 
     def test_phase_done_keeps_the_pr_link(self):
         brief = self.read("plugins", "manager-plugin", "skills", "manager", "references",
@@ -2606,6 +2607,15 @@ class Release0995Test(unittest.TestCase):
                       brief)
         self.assertNotIn("(quoted in the change log)", brief)
 
+    def test_missing_research_type(self):
+        step = self.ref("research-step.md")
+        self.assertIn("dispatch `manager-plugin:fallback` with `Role: researcher | critic` on the "
+                      "line after `Read and follow ...`", step)
+        self.assertIn("before the implementer's dispatch, tell the owner in one line (`Phase "
+                      "<id>: going on without research: <reason>`)", step)
+        self.assertIn("`Role: implementer | reviewer | researcher | critic`",
+                      self.read("plugins", "manager-plugin", "agents", "fallback.md"))
+
     def test_agent_teams_effective_value(self):
         check = self.ref("session-check.md")
         self.assertIn("never edit settings yourself, except (e) on the owner's yes", check)
@@ -2614,6 +2624,14 @@ class Release0995Test(unittest.TestCase):
         self.assertNotIn("Not set or `0`", item)
         self.assertLess(item.index("Not `1` there: nothing"), item.index("Effective `1`:"))
         self.assertIn("say the write would be committable", item)
+        # Fix round 1: user `1`, local or managed `0`, shell `1` -> effective `1`; the strongest
+        # file that sets it holds `0`, so the `1` is the shell's and nothing is written.
+        self.assertIn("The target comes from the strongest settings file that sets it at all, "
+                      "any value (managed > local > project > user).", item)
+        self.assertIn("It holds `0`, or no file sets it → the `1` comes from the shell", item)
+        self.assertNotIn("strongest settings file that holds `1`", item)
+        self.assertNotIn("No settings file holds `1`", item)
+        self.assertLess(item.index("sets it at all"), item.index("That file holds `1`:"))
 
 
 if __name__ == "__main__":

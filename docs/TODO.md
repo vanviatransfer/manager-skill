@@ -4616,7 +4616,11 @@ Landed:
   lines with the phase row, the critic's role as `critic`; `record_check.py`'s missing-agent rule
   covers them.
 - session-check.md (e) rewritten once as a whole: the environment value is the effective one;
-  the target is the strongest settings file holding `1`; a shell-only `1` → unset, no write.
+  the target comes from the strongest settings file that sets it at all; it holds `1` → that
+  file's target, it holds `0` or no file sets it → the `1` is the shell's: unset, no write.
+- A research agent type that can't run → `manager-plugin:fallback` with `Role: researcher |
+  critic`; that fails too → the owner hears in one line, before the implementer's dispatch, that
+  the phase goes on without research.
 - implementer-brief.md step 4: "unless a Ruling requires it; then quote that Ruling in the change
   log". The brief's word ceiling rises 1619 -> 1634 (owner approved at most 1640).
 - Tests: `Release0995Test` with the moved version pin and the new text pins; the pins these

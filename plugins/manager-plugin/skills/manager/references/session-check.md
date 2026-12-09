@@ -50,13 +50,13 @@ Not `1` there: nothing, even if some file holds `1` (a stronger `0` shadows it).
 subagent spawned with a `name` in an interactive session starts as a teammate, which loads
 CLAUDE.md, MCP servers and skills the plugin agents leave out. The `prefer-plugin-agents.sh` hook
 already blocks a named plugin agent spawn; this item covers named spawns of other agent types
-(`general-purpose` and the like) and sessions where the hook does not run. The target is the
-strongest settings file that holds `1` (managed > local > project > user): managed → name that
-file, no write; project or local → that project's `.claude/settings.local.json` (first run `git
-check-ignore` on it; if git does not ignore it, say the write would be committable); user →
-`~/.claude/settings.json`. When a file holds `1`, also say that a shell export of `1`, if any,
-would still win. No settings file holds `1` → it comes from the shell: tell the owner to unset it
-where it is set, no write. For a target file, ask the owner for permission to write
+(`general-purpose` and the like) and sessions where the hook does not run. The target comes from
+the strongest settings file that sets it at all, any value (managed > local > project > user).
+That file holds `1`: managed → name that file, no write; project or local → that project's
+`.claude/settings.local.json` (first run `git check-ignore` on it; if git does not ignore it, say
+the write would be committable); user → `~/.claude/settings.json`; also say that a shell export of
+`1`, if any, would still win. It holds `0`, or no file sets it → the `1` comes from the shell: tell
+the owner to unset it where it is set, no write. For a target file, ask the owner for permission to write
 `"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "0"` into its `env` block; it takes effect once Claude
 Code reads its settings again, at the latest in the next session. On the owner's yes, write it
 yourself, keeping every other key and valid JSON.
