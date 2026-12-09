@@ -4408,8 +4408,8 @@ Landed (prompt audit of 0.9.85-0.9.88 at e69ca1a):
   consult's result after the answer, as the manager's owner batch does; the filled template is
   saved to a file next to the inputs and dispatched in one line, "Manual review (a consult):
   read the brief at <path> and follow it exactly." (template line 3: "Manual review (a
-  consult)"), matching the researcher's brief-file rule; the session tells the agent to answer the reconcile
-  in its final message and leave the first answer file unchanged.
+  consult)"), matching the researcher's brief-file rule; the session tells the agent to answer
+  the reconcile in its final message and leave the first answer file unchanged.
 - researcher description: the research-run offer fires when the session would otherwise guess a
   version, limit or API behaviour of a library, tool or platform (was: any outside behaviour not
   yet checked, which matched almost every task); the description is one word shorter.
