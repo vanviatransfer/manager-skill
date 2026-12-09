@@ -408,8 +408,8 @@ found; `/session-handoff` writes the section of any run not yet ended.
 Since 0.9.85 the optional prior-art step of a new plan also asks how the job is best done (the
 recommended approach, alternatives, known pitfalls); outside a manager run, sessions offer one
 researcher run first when the session would otherwise guess outside behaviour (narrowed in
-0.9.89) or after two failed attempts at the same problem; living-plan asks its question rounds with option questions when the
-`AskUserQuestion` tool is available.
+0.9.89) or after two failed attempts at the same problem; living-plan asks its question rounds
+with option questions when the `AskUserQuestion` tool is available.
 
 Since 0.9.86 the compaction instructions keep decisions with their reasons and unresolved error
 lines exactly, and mark an owner quote not kept word for word "(paraphrased)"; a delegating

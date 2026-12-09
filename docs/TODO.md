@@ -82,13 +82,14 @@
 
 Low severity, rare path (a session whose id is empty or still `${...}`); not worth a release of
 their own. Fix them together with the next change to these files.
-- New run id after a compaction (same sentence, with `model-strategy.md` and `run-record.md`):
-  files keyed by run id split (the run record, review files, the ignored-data lists of a
-  dispatch in flight), and the strategy rules do not say whether the new gate may take a
-  standing policy for a run already under way. Decide which wins, or accept the split record.
+- New run id after a compaction (`establish-state.md`'s no-id rebuild sentence, with
+  `model-strategy.md` and `run-record.md`): files keyed by run id split (the run record, review
+  files, the ignored-data lists of a dispatch in flight), and the strategy rules do not say
+  whether the new gate may take a standing policy for a run already under way.
+  Decide which wins, or accept the split record.
 - Triple negation in the handoff's "not yet ended" test (`skills/session-handoff/SKILL.md`):
   reword positively, mirroring the manager SKILL.md's end-of-run wording.
-- Also carried: two `Release0984Test` lines in `hooks/test_text_rules.py` run past 100 columns;
+- Also carried: one `Release0984Test` line in `hooks/test_text_rules.py` runs past 100 columns;
   the `establish-state.md` "no new run id" of the re-invocation sits next to the no-id
   new-run-id fallback (not a contradiction, could be clearer).
 
@@ -4405,9 +4406,10 @@ Landed:
 Landed (prompt audit of 0.9.85-0.9.88 at e69ca1a):
 - second-opinion: on a hard-to-reverse decision the user's own view comes first and the
   consult's result after the answer, as the manager's owner batch does; the filled template is
-  saved to a scratchpad file and dispatched by path (template line 3: "Manual review (a consult
-  brief)"), matching the researcher's brief-file rule; the agent answers the reconcile in its
-  final message and leaves the first answer file unchanged.
+  saved to a scratchpad file and dispatched in one line, "Manual review (a consult): read the
+  brief at <path> and follow it exactly." (template line 3: "Manual review (a consult)"),
+  matching the researcher's brief-file rule; the session tells the agent to answer the reconcile
+  in its final message and leave the first answer file unchanged.
 - researcher description: the research-run offer fires when the session would otherwise guess a
   version, limit or API behaviour of a library, tool or platform (was: any outside behaviour not
   yet checked, which matched almost every task); the description is one word shorter.

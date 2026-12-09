@@ -1,6 +1,6 @@
 # Consult template
 
-Manual review (a consult brief); answer as **Answer** below.
+Manual review (a consult); answer as **Answer** below.
 
 This template has no field for the session's view; do not add one.
 

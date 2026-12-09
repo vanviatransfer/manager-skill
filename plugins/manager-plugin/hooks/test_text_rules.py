@@ -2043,8 +2043,8 @@ class Release0987Test(unittest.TestCase):
         sealed = self.skill.index("**Sealed view.** Before dispatch, write the session's own view")
         self.assertLess(sealed, self.skill.index("**Consult.**"), "sealed before dispatch")
         for words in ("It never goes into the consult brief.",
-                      "save it to a file in the scratchpad and pass its path as the dispatch "
-                      "prompt (a manual review that is a consult, not a review brief) to "
+                      "save it to a file in the scratchpad, and dispatch one line, \"Manual "
+                      "review (a consult): read the brief at <path> and follow it exactly.\", to "
                       "a fresh `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` "
                       "when the load-bearing claims are web sources",
                       "State the question neutrally; pass the inputs by path; never the "
@@ -2073,7 +2073,7 @@ class Release0987Test(unittest.TestCase):
                                     "Research checks", "Answer"])
         self.assertNotRegex(self.template.lower(), r"(?:session|orchestrator)'s (?:own )?view>")
         self.assertIn("stated neutrally", self.template)
-        self.assertIn("Manual review (a consult brief); answer as **Answer** below.",
+        self.assertIn("Manual review (a consult); answer as **Answer** below.",
                       self.template)  # the reviewer's dispatch word (0.9.88); filed (0.9.89)
         self.assertNotIn("no brief file", self.template)
         self.assertIn("Within <word limit, about 600> words:", self.template)
@@ -2162,13 +2162,15 @@ class Release0989Test(unittest.TestCase):
 
     def test_reconcile_in_the_final_message(self):
         reconcile = self.skill.split("**One reconcile.**")[1].split("**To the user.**")[0]
-        self.assertIn("The agent answers the reconcile in its final message (verdict, changed or "
-                      "not, and why); the first answer file stays unchanged.", reconcile)
+        self.assertIn("Tell it to answer the reconcile in its final message (verdict, changed "
+                      "or not, and why) and to leave the first answer file unchanged.", reconcile)
 
     def test_consult_dispatched_by_path(self):
-        self.assertIn("save it to a file in the scratchpad and pass its path", self.skill)
+        self.assertIn("\"Manual review (a consult): read the brief at <path> and follow it "
+                      "exactly.\"", self.skill)
+        self.assertNotIn("not a review brief", self.skill)
         template = self.read(SKILLS, "second-opinion", "references", "consult-template.md")
-        self.assertTrue(template.startswith("# Consult template Manual review (a consult brief);"))
+        self.assertTrue(template.startswith("# Consult template Manual review (a consult);"))
         self.assertIn("no field for the session's view", template)
 
     def test_researcher_offer_narrowed(self):
