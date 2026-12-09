@@ -4499,3 +4499,17 @@ Landed:
   printed and name-first input, unnamed and empty name pass, `"name":` prompt text passes,
   `team_name`/`agent_id` pass, named non-plugin types not blocked by this branch),
   `Release0991Test` with the moved version pin and the new text pins.
+- Review notes left open (non-blocking, from the exact-SHA review):
+  - `README.md` has a new 115-column line in the 0.9.91 note; the rest of the file wraps at about
+    100. No width test covers the README.
+  - session-check.md breaks a line after "(a) the" (~:12-13); rewrap.
+  - The named-spawn match scans everything after the first `"tool_input"`, so a top-level
+    `"name"` after `tool_input`, or a `"name"` inside a nested object of `tool_input`, would also
+    block. Claude Code's PreToolUse input has neither today; narrow it if that changes.
+  - Item (e) asks in the model-strategy question; when none is asked, the shared rule moves it to
+    the final report, where a yes comes after the run. Consider saying so in (e).
+  - final-report.md has a 103-column line (~:63) that was over the limit before 0.9.91 too.
+- Live check (this release): in a `claude -p --plugin-dir` session with agent teams off the Agent
+  tool offered no `name` parameter; with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` for that process
+  the model passed `name` and the hook blocked the spawn with its message. Not checked: a real
+  teammate start in an interactive session.
