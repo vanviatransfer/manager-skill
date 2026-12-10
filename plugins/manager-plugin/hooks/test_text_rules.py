@@ -2771,9 +2771,10 @@ class Release0997Test(unittest.TestCase):
                       "where the approach is still open", plan)
         self.assertIn("The question names what to find out, not what to build.", plan)
         review = plan[plan.index("## 4. Review with the owner"):]
-        self.assertIn("List the phases with a `Notes: research:` line you added or kept, each "
-                      "with its question and a one-line reason, or say there are none; the owner "
-                      "may strike any.", review)
+        self.assertIn("List the phases with a `Notes: research:` line you added, kept or "
+                      "removed, each with its question and a one-line reason, or say there are "
+                      "none; the owner may strike or restore any. Never remove a line the owner "
+                      "added: propose striking it instead.", review)
         # the manager's trigger rule is unchanged: the line still needs to be in the plan at start
         self.assertIn("A phase whose approach the plan leaves open may carry `Notes: research: "
                       "<question>`", plan)

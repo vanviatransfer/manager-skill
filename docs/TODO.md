@@ -4690,7 +4690,8 @@ Landed:
   add it where the approach is still open (unverified outside behaviour, several credible
   approaches, a hard-to-reverse format or migration), leave it out where the plan, the code or a
   binding decision settles it; the question names what to find out.
-- Step 4 (owner review): list the marked phases with question and one-line reason, or say there
-  are none; the owner may strike any. The manager's trigger rule is unchanged: a line counts only
+- Step 4 (owner review): list the phases whose line was added, kept or removed, with question
+  and one-line reason, or say there are none; the owner may strike or restore any. A line the
+  owner added is never removed, only proposed for striking (review round 1 note). The manager's trigger rule is unchanged: a line counts only
   when it is in the plan as the run starts.
 - Tests: `Release0997Test` with the moved version pin and the new text pins.

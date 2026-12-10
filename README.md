@@ -496,7 +496,8 @@ from the last file written.
 
 Since 0.9.97 living-plan weighs a `Notes: research:` line for every phase not yet done, when it
 writes or updates a plan: it adds one where the approach is still open and lists those phases,
-with their questions and reasons, in the plan review, where you can strike any.
+with their questions and reasons, in the plan review, where you can strike or restore any; a
+line you added is never removed without your yes.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
