@@ -4678,3 +4678,23 @@ Landed:
   changes contradict now pin the new text
   (`Release0995Test.test_research_is_off_by_default_and_owner_only`, `test_pointers_and_records`, the implementer-brief ceiling 1634 -> 1639,
   `test_record_row.test_research_step_agents_get_usage_lines`).
+
+### 114. living-plan weighs research lines (0.9.97)
+
+Evidence: an owner request after 0.9.96. living-plan only allowed a `Notes: research:` line, so
+whether a plan got one depended on the model; the owner had to ask for a separate plan review
+to get them.
+
+Landed:
+- living-plan/SKILL.md step 2: weigh the line for every phase not yet done, new plan or update;
+  add it where the approach is still open (unverified outside behaviour, several credible
+  approaches, a hard-to-reverse format or migration), leave it out where the plan, the code or a
+  binding decision settles it; the question names what to find out. A line already in the plan
+  stays in the file until the owner's yes (review round 3 note).
+- Step 4 (owner review): list the phases whose line was added, kept or proposed for striking,
+  with question and one-line reason, or say there are none. A line already in the plan before
+  the session is struck only on the owner's yes (review notes: the plan does not record who
+  wrote a line); approving the plan is not a yes to a line added during a manager run. The
+  manager's trigger rule is unchanged: a line counts only when it is in the plan as the run
+  starts.
+- Tests: `Release0997Test` with the moved version pin and the new text pins.
