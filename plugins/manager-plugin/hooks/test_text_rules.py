@@ -2754,9 +2754,6 @@ class Release0997Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.97")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.97 living-plan weighs a `Notes: research:` line for every phase "
                       "not yet done", readme)
@@ -2772,15 +2769,48 @@ class Release0997Test(unittest.TestCase):
                       "in the plan stays in the file until the owner's yes; propose striking it "
                       "in step 4.", plan)
         review = plan[plan.index("## 4. Review with the owner"):]
-        self.assertIn("List the phases with a `Notes: research:` line you added, kept or "
-                      "propose to strike, each with its question and a one-line reason, or say "
-                      "there are none; the owner may strike any. A line already in the plan "
+        self.assertIn("List the phases with a `Notes: research:` line you added, kept, "
+                      "moved (from which phase, and any `Depends on` the move added) or "
+                      "propose to strike (with its phase, when the update drops it), each with "
+                      "its question and a one-line reason, or say there are none; the owner "
+                      "may strike any. A line already in the plan "
                       "before this session is struck only on the owner's yes.", review)
         self.assertIn("Approving the plan is not a yes to a line added while a manager run is "
                       "under way: that run still asks.", review)
         # the manager's trigger rule is unchanged: the line still needs to be in the plan at start
         self.assertIn("A phase whose approach the plan leaves open may carry `Notes: research: "
                       "<question>`", plan)
+
+
+class Release0998Test(unittest.TestCase):
+    """0.9.98: a research line whose phase an update merges, splits, drops or rewords moves with
+    the phase that keeps its question, or stays until the owner's yes; step 4 names the move."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.98")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.98 a research line whose phase", readme)
+        self.assertLess(readme.index("Since 0.9.97 "), readme.index("Since 0.9.98 "))
+        self.assertIn("### 115. Research lines follow merged, split or dropped phases (0.9.98)",
+                      self.read("docs", "TODO.md"))
+
+    def test_research_line_follows_its_phase(self):
+        plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
+        self.assertIn("When an update merges, splits, drops or rewords that line's phase, the "
+                      "line goes, unchanged, with the phase that keeps its question (more than "
+                      "one: the first in dependency order, and the others depend on it); if none "
+                      "does, keep the phase and its line until the owner's yes to dropping them. "
+                      "A line moved while a manager run is under way counts as added for that "
+                      "run.", plan)
 
 
 if __name__ == "__main__":
