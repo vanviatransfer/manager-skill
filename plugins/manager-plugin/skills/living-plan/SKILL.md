@@ -102,7 +102,8 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   Weigh it for every phase not yet done, new plan or update: add the line where the approach is
   still open (an unverified library, API or platform behaviour, several credible approaches, or a
   hard-to-reverse format or migration), and leave it out where the plan, the code or a binding
-  decision settles it. The question names what to find out, not what to build.
+  decision settles it. The question names what to find out, not what to build. A line already in
+  the plan stays in the file until the owner's yes; propose striking it in step 4.
 - **Owner decisions.** Anything only the owner can decide becomes a numbered open decision with
   options, your recommendation and one line `Strongest case for <the other option>`, and the
   phases it blocks are marked. A hard-to-reverse one (a migration, a public URL, API or stored

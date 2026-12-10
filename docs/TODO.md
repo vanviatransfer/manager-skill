@@ -4689,7 +4689,8 @@ Landed:
 - living-plan/SKILL.md step 2: weigh the line for every phase not yet done, new plan or update;
   add it where the approach is still open (unverified outside behaviour, several credible
   approaches, a hard-to-reverse format or migration), leave it out where the plan, the code or a
-  binding decision settles it; the question names what to find out.
+  binding decision settles it; the question names what to find out. A line already in the plan
+  stays in the file until the owner's yes (review round 3 note).
 - Step 4 (owner review): list the phases whose line was added, kept or proposed for striking,
   with question and one-line reason, or say there are none. A line already in the plan before
   the session is struck only on the owner's yes (review notes: the plan does not record who

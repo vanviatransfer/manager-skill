@@ -2768,7 +2768,9 @@ class Release0997Test(unittest.TestCase):
         plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
         self.assertIn("Weigh it for every phase not yet done, new plan or update: add the line "
                       "where the approach is still open", plan)
-        self.assertIn("The question names what to find out, not what to build.", plan)
+        self.assertIn("The question names what to find out, not what to build. A line already "
+                      "in the plan stays in the file until the owner's yes; propose striking it "
+                      "in step 4.", plan)
         review = plan[plan.index("## 4. Review with the owner"):]
         self.assertIn("List the phases with a `Notes: research:` line you added, kept or "
                       "propose to strike, each with its question and a one-line reason, or say "
