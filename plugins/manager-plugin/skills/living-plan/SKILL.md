@@ -99,6 +99,10 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   `Notes: research: <question>`: the manager researches that phase before implementing it when
   the line was in the plan as the run started and the owner did not turn it off; a line added
   later waits for the owner's yes.
+  Weigh it for every phase not yet done, new plan or update: add the line where the approach is
+  still open (an unverified library, API or platform behaviour, several credible approaches, or a
+  hard-to-reverse format or migration), and leave it out where the plan, the code or a binding
+  decision settles it. The question names what to find out, not what to build.
 - **Owner decisions.** Anything only the owner can decide becomes a numbered open decision with
   options, your recommendation and one line `Strongest case for <the other option>`, and the
   phases it blocks are marked. A hard-to-reverse one (a migration, a public URL, API or stored
@@ -142,6 +146,8 @@ Then check it, before the owner review and before the plan's PR:
 Show a short summary, not the whole file: goal, number of phases with their titles, the first two
 or three in a line each, and the open decisions with your recommendations (a hard-to-reverse
 one: its question only, no bracketed recommendation; a bare `evet` does not answer it).
+List the phases with a `Notes: research:` line you added or kept, each with its question and a
+one-line reason, or say there are none; the owner may strike any.
 Ask the recurring-work question (step 2, **Recurring work**) here unless step 1 already asked it.
 Ask for approval or changes. After approval, commit the plan following the project's rules
 (usually its own small PR) and land it. Approval of the plan is not authorization to execute it —

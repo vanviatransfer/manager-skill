@@ -2646,9 +2646,6 @@ class Release0996Test(unittest.TestCase):
         return self.read("plugins", "manager-plugin", "skills", "manager", "references", name)
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.96")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.96 a `Notes: research:` line turns research on only when it was "
                       "in the plan as the run started", readme)
@@ -2743,6 +2740,43 @@ class Release0996Test(unittest.TestCase):
         self.assertIn("when the implementer, reviewer, researcher or critic type can't work",
                       readme)
         self.assertNotIn("The manager loop itself doesn't dispatch it.", readme)
+
+
+
+class Release0997Test(unittest.TestCase):
+    """0.9.97: living-plan weighs a `Notes: research:` line for every phase not yet done and
+    lists the marked phases, with question and reason, in the owner review."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.97")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.97 living-plan weighs a `Notes: research:` line for every phase "
+                      "not yet done", readme)
+        self.assertLess(readme.index("Since 0.9.96 "), readme.index("Since 0.9.97 "))
+        self.assertIn("### 114. living-plan weighs research lines (0.9.97)",
+                      self.read("docs", "TODO.md"))
+
+    def test_living_plan_weighs_and_lists_research_lines(self):
+        plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
+        self.assertIn("Weigh it for every phase not yet done, new plan or update: add the line "
+                      "where the approach is still open", plan)
+        self.assertIn("The question names what to find out, not what to build.", plan)
+        review = plan[plan.index("## 4. Review with the owner"):]
+        self.assertIn("List the phases with a `Notes: research:` line you added or kept, each "
+                      "with its question and a one-line reason, or say there are none; the owner "
+                      "may strike any.", review)
+        # the manager's trigger rule is unchanged: the line still needs to be in the plan at start
+        self.assertIn("A phase whose approach the plan leaves open may carry `Notes: research: "
+                      "<question>`", plan)
 
 
 if __name__ == "__main__":
