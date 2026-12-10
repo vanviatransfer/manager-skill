@@ -2770,8 +2770,10 @@ class Release0997Test(unittest.TestCase):
                       "in step 4.", plan)
         review = plan[plan.index("## 4. Review with the owner"):]
         self.assertIn("List the phases with a `Notes: research:` line you added, kept, "
-                      "moved (from which phase) or propose to strike, each with its question and a one-line reason, or say "
-                      "there are none; the owner may strike any. A line already in the plan "
+                      "moved (from which phase, and any `Depends on` the move added) or "
+                      "propose to strike (with its phase, when the update drops it), each with "
+                      "its question and a one-line reason, or say there are none; the owner "
+                      "may strike any. A line already in the plan "
                       "before this session is struck only on the owner's yes.", review)
         self.assertIn("Approving the plan is not a yes to a line added while a manager run is "
                       "under way: that run still asks.", review)

@@ -151,8 +151,9 @@ Then check it, before the owner review and before the plan's PR:
 Show a short summary, not the whole file: goal, number of phases with their titles, the first two
 or three in a line each, and the open decisions with your recommendations (a hard-to-reverse
 one: its question only, no bracketed recommendation; a bare `evet` does not answer it).
-List the phases with a `Notes: research:` line you added, kept, moved (from which phase) or
-propose to strike, each with its question and a one-line reason, or say there are none; the
+List the phases with a `Notes: research:` line you added, kept, moved (from which phase, and any
+`Depends on` the move added) or propose to strike (with its phase, when the update drops it),
+each with its question and a one-line reason, or say there are none; the
 owner may strike any. A line already in the plan before this session is struck only on the
 owner's yes. Approving the plan is not a yes to
 a line added while a manager run is under way: that run still asks.
