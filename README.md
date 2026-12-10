@@ -495,9 +495,10 @@ research dispatch is under the ignored-data guard; after a compaction the run pi
 from the last file written.
 
 Since 0.9.97 living-plan weighs a `Notes: research:` line for every phase not yet done, when it
-writes or updates a plan: it adds one where the approach is still open and lists those phases,
-with their questions and reasons, in the plan review, where you can strike or restore any; a
-line you added is never removed without your yes.
+writes or updates a plan: it adds one where the approach is still open, leaves it out where the
+approach is settled, and lists the phases whose line it added, kept or proposes to strike, with
+their questions and reasons, in the plan review. A line already in the plan is struck only on your
+yes.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

@@ -2742,7 +2742,6 @@ class Release0996Test(unittest.TestCase):
         self.assertNotIn("The manager loop itself doesn't dispatch it.", readme)
 
 
-
 class Release0997Test(unittest.TestCase):
     """0.9.97: living-plan weighs a `Notes: research:` line for every phase not yet done and
     lists the marked phases, with question and reason, in the owner review."""
@@ -2772,9 +2771,11 @@ class Release0997Test(unittest.TestCase):
         self.assertIn("The question names what to find out, not what to build.", plan)
         review = plan[plan.index("## 4. Review with the owner"):]
         self.assertIn("List the phases with a `Notes: research:` line you added, kept or "
-                      "removed, each with its question and a one-line reason, or say there are "
-                      "none; the owner may strike or restore any. Never remove a line the owner "
-                      "added: propose striking it instead.", review)
+                      "propose to strike, each with its question and a one-line reason, or say "
+                      "there are none; the owner may strike any. A line already in the plan "
+                      "before this session is struck only on the owner's yes.", review)
+        self.assertIn("Approving the plan is not a yes to a line added while a manager run is "
+                      "under way: that run still asks.", review)
         # the manager's trigger rule is unchanged: the line still needs to be in the plan at start
         self.assertIn("A phase whose approach the plan leaves open may carry `Notes: research: "
                       "<question>`", plan)
