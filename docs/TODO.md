@@ -4698,3 +4698,16 @@ Landed:
   manager's trigger rule is unchanged: a line counts only when it is in the plan as the run
   starts.
 - Tests: `Release0997Test` with the moved version pin and the new text pins.
+
+### 115. Research lines follow merged, split or dropped phases (0.9.98)
+
+Evidence: the last review note on 0.9.97 (PR 163): step 2 kept an existing line "in the file" but
+did not say where it goes when an update merges, splits, drops or rewords its phase, so a model
+could leave an orphan line or move it quietly.
+
+Landed:
+- living-plan/SKILL.md step 2: the line goes, unchanged, with the phase that keeps its question;
+  if none does, the phase and its line stay until the owner's yes to dropping them; step 4 names
+  each move and lists moved lines.
+- Tests: `Release0998Test` with the moved version pin; the 0.9.97 step-4 pin now reads "added,
+  kept, moved or propose to strike".

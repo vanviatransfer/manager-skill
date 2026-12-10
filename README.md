@@ -500,6 +500,10 @@ approach is settled, and lists the phases whose line it added, kept or proposes 
 their questions and reasons, in the plan review. A line already in the plan is struck only on your
 yes.
 
+Since 0.9.98 a research line whose phase a plan update merges, splits, drops or rewords goes with
+the phase that keeps its question; if no phase keeps it, the phase and its line stay until your
+yes. The plan review names each move.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
