@@ -105,8 +105,9 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   decision settles it. The question names what to find out, not what to build. A line already in
   the plan stays in the file until the owner's yes; propose striking it in step 4. When an update
   merges, splits, drops or rewords that line's phase, the line goes, unchanged, with the phase that
-  keeps its question; if none does, keep the phase and its line until the owner's yes to dropping
-  them. Step 4 names each move.
+  keeps its question (more than one: the first in dependency order, and the others depend on it);
+  if none does, keep the phase and its line until the owner's yes to dropping them. A line moved
+  while a manager run is under way counts as added for that run.
 - **Owner decisions.** Anything only the owner can decide becomes a numbered open decision with
   options, your recommendation and one line `Strongest case for <the other option>`, and the
   phases it blocks are marked. A hard-to-reverse one (a migration, a public URL, API or stored
@@ -150,9 +151,10 @@ Then check it, before the owner review and before the plan's PR:
 Show a short summary, not the whole file: goal, number of phases with their titles, the first two
 or three in a line each, and the open decisions with your recommendations (a hard-to-reverse
 one: its question only, no bracketed recommendation; a bare `evet` does not answer it).
-List the phases with a `Notes: research:` line you added, kept, moved or propose to strike, each with its
-question and a one-line reason, or say there are none; the owner may strike any. A line already in
-the plan before this session is struck only on the owner's yes. Approving the plan is not a yes to
+List the phases with a `Notes: research:` line you added, kept, moved (from which phase) or
+propose to strike, each with its question and a one-line reason, or say there are none; the
+owner may strike any. A line already in the plan before this session is struck only on the
+owner's yes. Approving the plan is not a yes to
 a line added while a manager run is under way: that run still asks.
 Ask the recurring-work question (step 2, **Recurring work**) here unless step 1 already asked it.
 Ask for approval or changes. After approval, commit the plan following the project's rules

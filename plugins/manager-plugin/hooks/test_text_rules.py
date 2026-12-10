@@ -2770,7 +2770,7 @@ class Release0997Test(unittest.TestCase):
                       "in step 4.", plan)
         review = plan[plan.index("## 4. Review with the owner"):]
         self.assertIn("List the phases with a `Notes: research:` line you added, kept, "
-                      "moved or propose to strike, each with its question and a one-line reason, or say "
+                      "moved (from which phase) or propose to strike, each with its question and a one-line reason, or say "
                       "there are none; the owner may strike any. A line already in the plan "
                       "before this session is struck only on the owner's yes.", review)
         self.assertIn("Approving the plan is not a yes to a line added while a manager run is "
@@ -2778,7 +2778,6 @@ class Release0997Test(unittest.TestCase):
         # the manager's trigger rule is unchanged: the line still needs to be in the plan at start
         self.assertIn("A phase whose approach the plan leaves open may carry `Notes: research: "
                       "<question>`", plan)
-
 
 
 class Release0998Test(unittest.TestCase):
@@ -2804,10 +2803,12 @@ class Release0998Test(unittest.TestCase):
 
     def test_research_line_follows_its_phase(self):
         plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
-        self.assertIn("When an update merges, splits, drops or rewords that line's phase, the line "
-                      "goes, unchanged, with the phase that keeps its question; if none does, "
-                      "keep the phase and its line until the owner's yes to dropping them. Step 4 "
-                      "names each move.", plan)
+        self.assertIn("When an update merges, splits, drops or rewords that line's phase, the "
+                      "line goes, unchanged, with the phase that keeps its question (more than "
+                      "one: the first in dependency order, and the others depend on it); if none "
+                      "does, keep the phase and its line until the owner's yes to dropping them. "
+                      "A line moved while a manager run is under way counts as added for that "
+                      "run.", plan)
 
 
 if __name__ == "__main__":

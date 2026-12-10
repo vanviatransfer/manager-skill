@@ -502,7 +502,8 @@ yes.
 
 Since 0.9.98 a research line whose phase a plan update merges, splits, drops or rewords goes with
 the phase that keeps its question; if no phase keeps it, the phase and its line stay until your
-yes. The plan review names each move.
+yes. The plan review names each move; a line moved during a manager run waits for your yes in
+that run.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
