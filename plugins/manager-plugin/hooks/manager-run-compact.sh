@@ -12,8 +12,11 @@
 #                 reasons and unresolved error lines exactly, mark an owner quote not word for
 #                 word "(paraphrased)", leave out repository code;
 #   SessionStart  added to the context after the compaction: one line, re-read the manager skill
-#                 and the references whose triggers apply; then, with a notes file, its lines
-#                 verbatim, whole lines up to 8,000 characters (a cut: one line says so).
+#                 and the references whose triggers apply; when the transcript shows the
+#                 previous compaction under 3 minutes before this one (since 0.9.99, `thrash`
+#                 below), one line: tell the owner the auto-compact window is too small for a
+#                 manager run; then, with a notes file, its lines verbatim, whole lines up to
+#                 8,000 characters (a cut: one line says so and names the line to read on from).
 # Without a marker, PreCompact only: when the hook input's transcript_path is a readable file
 # that dispatched one of this plugin's agents (a `"subagent_type": "manager-plugin:...` field),
 # instructions for a session that delegates without a manager run: keep the owner's decisions in
@@ -22,7 +25,8 @@
 # objectives and open questions; leave out code and file text. Silent everywhere else: no
 # marker for this session (and, for PreCompact, no such transcript), a subagent's own compaction
 # (the input carries an agent id), no session id or one that is not a plain name, no HOME,
-# another argument. Plain POSIX sh with grep and sed; it reads the hook input, tests the marker's
+# another argument. Plain POSIX sh with grep and sed (and awk and date for the 3-minute check,
+# skipped without them); it reads the hook input, tests the marker's
 # path, reads the notes file and greps the transcript, writes nothing and fails open (exit 0, no
 # output) on any error.
 
@@ -69,6 +73,46 @@ EOF
 fi
 notes="$HOME/.claude/manager-runs/notes/$id.md"
 [ -f "$notes" ] && [ -r "$notes" ] || notes=
+
+# thrash: one line when the previous compaction came under 3 minutes before this one, from the
+# transcript's last two compact_boundary timestamps (UTC ISO): the newest is this compaction's
+# when it is under 2 minutes old, else this one is not written yet and the gap runs to now.
+# Whether Claude Code writes this compaction's boundary before SessionStart is not verified: if
+# it does not and the previous one is under 2 minutes old, the line is missed (accepted: advice
+# only, it fails toward silence). Silent without a readable transcript, awk or date.
+thrash() {
+  command -v awk >/dev/null 2>&1 || return 0
+  command -v date >/dev/null 2>&1 || return 0
+  tkey='"transcript_path"[[:space:]]*:[[:space:]]*"\([^"]\{1,\}\)"'
+  tp=$(printf '%s' "$input" | sed -n -e "/$tkey/{" -e "s/.*$tkey.*/\\1/p" -e q -e '}' \
+    2>/dev/null | sed 's/\\\\/\\/g' 2>/dev/null) || return 0
+  [ -n "$tp" ] && [ -f "$tp" ] && [ -r "$tp" ] || return 0
+  now=$(date -u +%Y-%m-%dT%H:%M:%S 2>/dev/null) || return 0
+  grep '"subtype":[[:space:]]*"compact_boundary"' "$tp" 2>/dev/null |
+    sed -n 's/.*"timestamp":[[:space:]]*"\([0-9]\{4\}-[0-9][0-9]-[0-9][0-9]T[0-9:]\{8\}\).*/\1/p' \
+      2>/dev/null |
+    awk -v now="$now" '
+      function ep(t,  y, m) {
+        y = substr(t, 1, 4) + 0; m = substr(t, 6, 2) + 0
+        if (m < 3) { y--; m += 12 }
+        return (365 * y + int(y / 4) - int(y / 100) + int(y / 400) \
+          + int((153 * (m - 3) + 2) / 5) + substr(t, 9, 2)) * 86400 \
+          + substr(t, 12, 2) * 3600 + substr(t, 15, 2) * 60 + substr(t, 18, 2)
+      }
+      { prev = last; last = $0; n++ }
+      END {
+        if (!n) exit
+        t = ep(now); l = ep(last)
+        if (t - l < 120) { if (n < 2) exit; gap = l - ep(prev) } else gap = t - l
+        if (gap >= 0 && gap < 180)
+          print "manager-plugin: this compaction came under 3 minutes after the previous one:" \
+            " the auto-compact window leaves too little room for the re-reads after a" \
+            " compaction. Tell the owner in one line, without stopping or waiting, to raise the" \
+            " orchestrator window to 200k or more (`/autocompact 200k`; their choice). Keep the" \
+            " re-reads the manager skill requires."
+      }' 2>/dev/null
+  return 0
+}
 
 case "${1:-}" in
   PreCompact)
@@ -121,6 +165,7 @@ EOF
       'file in its references/ whose trigger applies now; never work from a summary of a file.' \
       '(If no manager run is in progress any more, ignore this line and remove' \
       "~/.claude/manager-runs/active/$id and ~/.claude/manager-runs/notes/$id.md.)"
+    thrash
     [ -n "$notes" ] || exit 0
     # Whole lines while they fit in 8,000 (`${#var}`: bytes or characters, as the shell counts;
     # 8,000 characters at most either way), so the whole output stays under Claude Code's 10,000
@@ -129,19 +174,21 @@ EOF
 '
     kept=
     cut=
+    rows=0
     while IFS= read -r row || [ -n "$row" ]; do
       if [ $((${#kept} + ${#row} + 1)) -gt 8000 ]; then
         cut=1
         break
       fi
       kept="$kept$row$nl"
+      rows=$((rows + 1))
     done <"$notes"
     printf '%s %s\n' "manager-plugin: the run's working notes, verbatim from" \
       "~/.claude/manager-runs/notes/$id.md (keep that file current; never print it):"
     printf '%s' "$kept"
     [ -z "$cut" ] ||
       printf '%s %s\n' 'manager-plugin: the notes were cut here (8,000 characters): read the rest' \
-        'from that file.'
+        "from that file, from line $((rows + 1)) on (the lines above are already here)."
     ;;
 esac
 exit 0
