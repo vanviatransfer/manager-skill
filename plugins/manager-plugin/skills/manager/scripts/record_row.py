@@ -50,7 +50,10 @@ header is never rewritten. Notes on stderr: `context from usage: ...` when a fig
 after a `PASS (light check)` or (since 0.9.60) `PASS
 (clean integration)` row, `open light range: phases <a>, <b>; the next reviewer dispatch
 carries Light-checked since last full review:` (the landed light and clean-integration rows at
-the record's end).
+the record's end); after a `PASS (light check)` row whose `--risk` is not `standard` (since
+0.9.99), `light gate: phase <p> is Risk: <risk>; the gate needs standard: unless an owner's
+Light checks: line covers it, name it in the final report` (`record_check.py`'s `light-risk`,
+which this script does not refuse: the row records what happened).
 
 Before writing, the row is checked with `record_check.py`'s own rules; a row it would flag, a
 ledger line not in the ledger's form, a landed outcome whose last verdict is not a pass, or a
@@ -530,6 +533,11 @@ def main(argv=None):
     if status == "appended" and verdicts[-1:] in (["PASS (light check)"],
                                                   ["PASS (clean integration)"]):
         notes.append(light_note(after))
+    if (status == "appended" and verdicts[-1:] == ["PASS (light check)"]
+            and args.risk != "standard"):
+        notes.append("light gate: phase %s is Risk: %s; the gate needs standard: unless an "
+                     "owner's Light checks: line covers it, name it in the final report"
+                     % (args.phase, args.risk))
     for note in notes:
         if note:
             print(note, file=sys.stderr)

@@ -3,6 +3,7 @@
 
 Usage:
   record_check.py RECORD [--usage FILE] [--ledger FILE] [--no-marker] [--open-range BASE..END]
+                  [--owner-light PHASES]
 
 Reads the files, writes nothing and never edits the record: it checks only the rules that file
 already states, at run close (`references/final-report.md`), and invents none. One line per
@@ -67,6 +68,13 @@ The rules, by name:
   (`references/run-record.md`: never repeat a phase-and-outcome): the outcome is `blocked` when
   its verdicts end with `blocked`, else `landed`, and a batched `<a>+<b>` line counts for each
   part. A phase blocked and later landed, or split phases (other ids), pass.
+- light-risk (since 0.9.99): a phase line whose last verdict is `PASS (light check)` and whose
+  risk is not `standard`: the light gate (`references/review-round.md`) needs `Risk: standard`.
+  `--owner-light <a>,<b>`: phases an owner's `Light checks:` working-notes line covers (an
+  owner-ordered light check, which the gate allows): no finding for them; a batched line needs
+  all its parts there. The row itself is a true record: the finding is handled in the final
+  report, never by editing the row, and `record_row.py` (which refuses a row this check flags)
+  does not apply this rule.
 Every pattern is anchored or starts only where a run of digits starts, so a long line (pasted
 comments) costs time linear in its length.
 """
@@ -262,6 +270,21 @@ def check_light(lines, ledger, open_range=None):
     return [(tail[0][0], "open-light-range", "no run-end audit names phases " + ", ".join(phases))]
 
 
+def check_light_risk(lines, owner_light=()):
+    """[(line number, rule, text)]: light-checked phase lines whose risk is not `standard`
+    (`light-risk`), except those whose every phase is in `owner_light`."""
+    found = []
+    for number, parts in phase_lines(lines):
+        verdicts = [verdict.strip() for verdict in parts[6].split(",")]
+        if verdicts[-1] != LIGHT or parts[1] == "standard":
+            continue
+        if all(phase in owner_light for phase in parts[0].split("+")):
+            continue
+        found.append((number, "light-risk", "phase %s is %s; the light gate needs standard"
+                      % (parts[0], parts[1])))
+    return found
+
+
 def check_ledger(lines):
     """[(line number, rule, text)]: ledger-like lines not in the ledger's form."""
     found = []
@@ -284,6 +307,14 @@ def open_range(text):
     return text
 
 
+def phase_list(text):
+    """`--owner-light`: `<a>,<b>`, phase ids split at commas."""
+    phases = {part.strip() for part in text.split(",") if part.strip()}
+    if not phases:
+        raise argparse.ArgumentTypeError("%r names no phase" % text)
+    return phases
+
+
 def load(path):
     with open(path, encoding="utf-8", errors="replace") as fh:
         return fh.read().splitlines()
@@ -301,6 +332,8 @@ def main(argv=None):
     ap.add_argument("--open-range", metavar="BASE..END", type=open_range,
                     help="the owner ended the run with this light range open: no "
                          "open-light-range finding")
+    ap.add_argument("--owner-light", metavar="PHASES", type=phase_list, default=set(),
+                    help="phases an owner's Light checks: line covers: no light-risk finding")
     args = ap.parse_args(argv)
     try:
         record = load(args.record)
@@ -311,6 +344,7 @@ def main(argv=None):
         return 2
     found, agents = check_record(record, args.no_marker)
     found += check_duplicates(record) + check_light(record, ledger, args.open_range)
+    found += check_light_risk(record, args.owner_light)
     report = [(args.record, item) for item in found]
     if usage is not None:
         report += [(args.usage, item) for item in check_usage(usage, agents)]

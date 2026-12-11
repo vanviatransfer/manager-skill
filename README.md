@@ -505,6 +505,12 @@ the phase that keeps its question; if no phase keeps it, the phase and its line 
 yes. The plan review names each move; a line moved during a manager run waits for your yes in
 that run.
 
+Since 0.9.99 the run-close check names a light-checked phase whose risk is not `standard`
+(`light-risk`; an owner's `Light checks:` line exempts its phases), and the final report lists it
+as a light-gate breach; the row stays as it happened. After a compaction that comes under 3
+minutes after the previous one, the compaction hook asks the orchestrator to tell you, in one
+line, to raise the auto-compact window to 200k or more; the session check recommends 200k too.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

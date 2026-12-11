@@ -2794,9 +2794,6 @@ class Release0998Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.98")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.98 a research line whose phase", readme)
         self.assertLess(readme.index("Since 0.9.97 "), readme.index("Since 0.9.98 "))
@@ -2811,6 +2808,39 @@ class Release0998Test(unittest.TestCase):
                       "does, keep the phase and its line until the owner's yes to dropping them. "
                       "A line moved while a manager run is under way counts as added for that "
                       "run.", plan)
+
+
+
+class Release0999Test(unittest.TestCase):
+    """0.9.99: the run-close check names a light-checked phase whose risk is not standard; the
+    session check recommends a 200k window and the compaction hook names a compaction under 3
+    minutes after the previous one."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.99")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.99 the run-close check names a light-checked phase", readme)
+        self.assertLess(readme.index("Since 0.9.98 "), readme.index("Since 0.9.99 "))
+        self.assertIn("### 116. Light-gate risk check, compaction-window advice (0.9.99)",
+                      self.read("docs", "TODO.md"))
+
+    def test_window_advice_keeps_the_re_reads(self):
+        check = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                          "session-check.md")
+        self.assertIn("Below 200k, recommend 200k (`/autocompact 200k`)", check)
+        self.assertIn("A value of 200k to 300k is the owner's choice: leave it.", check)
+        hook = self.read("plugins", "manager-plugin", "hooks", "manager-run-compact.sh")
+        self.assertIn("re-reads the manager skill requires.", hook)
+        self.assertIn("without stopping or waiting", hook)
 
 
 if __name__ == "__main__":

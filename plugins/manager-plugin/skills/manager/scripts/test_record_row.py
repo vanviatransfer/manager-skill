@@ -138,6 +138,24 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual((code, len(self.lines())), (1, 5))
         self.assertIn("model rev `none`", err)
 
+    def test_a_light_row_of_another_risk_is_kept_and_named(self):
+        """0.9.99: a light row whose risk is not standard is written as it happened, with a
+        note on stderr; a standard one gets no such note."""
+        light = ("--line", L + "round 1: PASS (light check) at 0123abc; blockers: none")
+        code, _, err = self.run_row("plan-7", "--outcome", "landed", "--header", HEADER,
+                                    "--models", "sonnet", *light)
+        self.assertEqual(code, 0)
+        self.assertNotIn("light gate:", err)
+        code, _, err = self.run_row("8", "--outcome", "landed", "--risk", "critical",
+                                    "--models", "sonnet", *light)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.lines()[-1], "8 | critical | sonnet/none | 0 | unknown | 0 | "
+                                           "PASS (light check) | none | none | none")
+        self.assertIn("light gate: phase 8 is Risk: critical; the gate needs standard", err)
+        self.clean()
+        found = record_check.check_light_risk(self.lines())
+        self.assertEqual([rule for _, rule, _ in found], ["light-risk"])
+
     def test_clean_integration_and_blocked_then_landed(self):
         self.run_row("6", "--outcome", "blocked", "--header", HEADER, "--line",
                      L + "round 1: CHANGES REQUIRED at 0123abc; blockers: a", "--line",

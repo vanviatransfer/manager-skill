@@ -18,7 +18,10 @@ value is in tokens, as an integer or in `300k` style. If none is set, or one is 
 300k: the owner runs `/autocompact 300k` if they haven't already (you can't run a built-in command,
 and a `--autocompact` flag isn't visible to you), and for a value above 300k you name it (`şu an
 <değer>`); if the environment variable is above 300k, recommend lowering it too (the variable may
-win over `/autocompact`). A value of 300k or less is the owner's choice: leave it. It sets the main
+win over `/autocompact`). Below 200k, recommend 200k (`/autocompact 200k`): after a
+compaction a run starts again at about 85-100k (one run measured), so a smaller window leaves
+too little room for the re-reads a compaction requires and compactions can follow each other
+within minutes. A value of 200k to 300k is the owner's choice: leave it. It sets the main
 session's window only; never say it covers subagents. (b) Whether
 `cc-plugin-you-should-know@builtin` is enabled (`true`) in an `enabledPlugins` of those files: its
 side checks are extra requests to the same model and its notes wait for a human at the prompt, so

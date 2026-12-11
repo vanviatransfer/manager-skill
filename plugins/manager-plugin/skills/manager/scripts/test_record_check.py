@@ -258,6 +258,35 @@ class RecordCheckTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual([line_no(line) for line in out], ["4", "5"])
 
+    def test_light_risk(self):
+        """0.9.99: a light-checked phase line whose risk is not standard is flagged, unless
+        `--owner-light` names every phase of it (an owner-ordered light check)."""
+        rows = ["7 | high | sonnet/none | 0 | 40000 | 0 | PASS (light check) | none | none | none",
+                "8+9 | critical | sonnet/none | 0 | 40000 | 0 | PASS (light check) | none | "
+                "none | none",
+                "10 | high | sonnet/opus | 1 | 40000 | 50000 | PASS (light check), PASS | none | "
+                "none | none"]  # a full review last: not a light landing
+        record = GOOD.replace(USAGE % ("orchestrator", "main"),
+                              "\n".join(rows) + "\n" + USAGE % ("orchestrator", "main"))
+        code, out = self.run_check(self.write("r.md", record), "--open-range", "0123abc..89ab")
+        self.assertEqual(code, 1)
+        self.assertEqual([line.split(": ")[1] for line in out], ["light-risk", "light-risk"])
+        self.assertIn("phase 8+9 is critical; the light gate needs standard", out[1])
+        self.assertEqual(self.rules(record, "--open-range", "0123abc..89ab", "--owner-light",
+                                    "7,8")[1], ["light-risk"])
+        self.assertEqual(self.rules(record, "--open-range", "0123abc..89ab", "--owner-light",
+                                    "7, 8,9"), (0, []))
+        self.assertEqual(record_check.check_record(record.splitlines())[0], [],
+                         "the row stays recordable")
+        with open(os.path.join(REFS, "review-round.md"), encoding="utf-8") as fh:
+            gate = " ".join(fh.read().split())
+        self.assertIn("- the phase is `Risk: standard`;", gate)
+        self.assertIn("`Light checks:", gate)
+        with open(os.path.join(REFS, "final-report.md"), encoding="utf-8") as fh:
+            report = " ".join(fh.read().split())
+        self.assertIn("`light-risk`", report)
+        self.assertIn("`--owner-light", report)
+
     def test_clean_integration_row_and_ledger(self):
         """0.9.53: a clean integration posts `PASS (clean integration) at <new>; reviewed
         <reviewed>; blockers: none`; the run-record row keeps its reviews in `rounds` and adds the

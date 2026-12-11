@@ -30,21 +30,17 @@
 - Sources: InfoQ and MarkTechPost coverage (November 2026); check the official Claude Code docs
   before acting.
 
-### Context budget vs the owner's auto-compact window — decide after the next retro
+### Context budget vs the owner's auto-compact window — `GROWTH_RUN` still open
 
-- Observed by the owner: after a compaction the orchestrator starts at about 80k tokens; the
-  owner's auto-compact window was 300k and is now 200k. A lower window (about 150k) was proposed
-  to cut the per-request re-read (estimate: average context about 190k -> 115k); not measured.
-  At 200k, auto-compact (window minus its buffer) may fire before the hook's floor + 100k: check
-  whether the hook line ever appears, and lower `GROWTH_RUN` (about 80k) if it never does.
-- The plugin's hook is already relative (item 68): floor after the last compaction or first
-  dispatch + `GROWTH_RUN` 100,000. Check on the next run whether that growth fits the observed
-  floor and the owner's window, and whether the floor itself can drop (fixed load: CLI about 47k,
-  Desktop about 60k; unused MCP connectors add tool definitions to every request).
-- To measure from the next retro bundle: post-compaction floor per compaction, number of
-  compactions and hook lines, the orchestrator's average context per request (`usage.py
-  --prefix`), and any state lost after a compaction. Then decide `GROWTH_RUN` and the advice on
-  the auto-compact window.
+- Window advice decided in 0.9.99 from one project's records: at a 150k window, 41 compactions,
+  14 of them under 3 minutes after the previous one, post-compaction floor median about 88k; at
+  200k, 14 compactions, none under 3 minutes, floor median about 97k. The session check now
+  recommends 200k and the compaction hook names a compaction under 3 minutes after the previous
+  one; re-reads after a compaction are unchanged.
+- Still open: whether the hook's floor + `GROWTH_RUN` (100,000) line ever appears at 200k, and
+  whether the floor can drop (fixed load: CLI about 47k, Desktop about 60k; unused MCP connectors
+  add tool definitions). Measure the hook lines and per-request context (`usage.py --prefix`) at
+  the next retro, then decide `GROWTH_RUN`.
 
 ### Code map `calls` for JavaScript and TypeScript: import-based callers — after the retro
 
@@ -4715,3 +4711,21 @@ Landed:
   change or remove a research line (implementer-brief step 4).
 - Tests: `Release0998Test` with the moved version pin; the 0.9.97 step-4 pin now reads "added,
   kept, moved or propose to strike".
+
+### 116. Light-gate risk check, compaction-window advice (0.9.99)
+
+Evidence (retro of two run records, two projects): one light-checked phase of `critical` risk and
+one plan-only light row the run-end audit questioned; in one project, 54 orchestrator
+compactions, 14 of them under 3 minutes after the previous one, all at a 150k window (none under
+3 minutes at 200k; post-compaction floor median about 88k at 150k, about 97k at 200k).
+
+Landed:
+- `record_check.py` `light-risk` (with `--owner-light` for an owner's `Light checks:` line), a
+  `record_row.py` stderr note, final-report and review-round text: the row stays as it happened
+  and the final report names the breach.
+- session-check (a): below 200k, recommend 200k; 200k-300k is the owner's choice.
+- `manager-run-compact.sh`: one line after a compaction under 3 minutes after the previous one
+  (advice only, re-reads unchanged); a cut notes print names the line to read on from.
+- Not done: skipping re-reads after a compaction (the manager skill requires them); a change for
+  plan-record blockers (0.9.93's failure signal fired, but reverting it removes a check: record
+  their subtypes first).

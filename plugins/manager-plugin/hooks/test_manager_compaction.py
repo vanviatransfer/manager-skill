@@ -324,7 +324,9 @@ class ManagerRunCompactHookTest(unittest.TestCase):
             self.assertGreater(len(kept), 10)
             self.assertEqual(kept, lines[:len(kept)], "whole lines, from the first")
             self.assertEqual(out.split("\n")[-2], "manager-plugin: the notes were cut here (8,000 "
-                                                  "characters): read the rest from that file.")
+                                                  "characters): read the rest from that file, "
+                                                  "from line %d on (the lines above are already "
+                                                  "here)." % (len(kept) + 1))
         self.notes("y" * 9000 + "\n")  # a line longer than the cap: none of it, and the cut said
         out = self.hook("SessionStart")[1]
         self.assertEqual(out.count("\n"), 3)
@@ -333,6 +335,36 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         fits = "z" * 7999 + "\n"  # exactly the cap: not cut
         self.notes(fits)
         self.assertTrue(self.hook("SessionStart")[1].endswith("):\n" + fits))
+
+    @needs_sh
+    @unittest.skipUnless(shutil.which("awk") and shutil.which("date"), "needs awk and date")
+    def test_session_start_names_compactions_under_3_minutes_apart(self):
+        """The transcript's last two compact_boundary lines: under 3 minutes apart, one line
+        tells the owner the window is too small; 3 minutes or more, or one boundary, none."""
+        import datetime
+        self.mark()
+
+        def boundary(seconds_ago):
+            t = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
+                seconds=seconds_ago)
+            return json.dumps({"type": "system", "subtype": "compact_boundary",
+                               "timestamp": t.strftime("%Y-%m-%dT%H:%M:%S.000Z")})
+        cases = {"130s apart": ([boundary(140), boundary(10)], True),
+                 "580s apart": ([boundary(590), boundary(10)], False),
+                 "this one not written, the last 130s ago": ([boundary(130)], True),
+                 "this one not written, the last 600s ago": ([boundary(600)], False),
+                 "one boundary, this one": ([boundary(10)], False)}
+        for name, (lines, said) in cases.items():
+            path = self.transcript(*lines)
+            code, out, err = self.hook("SessionStart", transcript_path=path)
+            with self.subTest(name):
+                self.assertEqual((code, err), (0, ""))
+                self.assertEqual("under 3 minutes after the previous one" in out, said, out)
+                if said:
+                    self.assertIn("/autocompact 200k", out)
+                    self.assertIn("Keep the re-reads", out)
+        self.assertNotIn("under 3 minutes", self.hook("SessionStart",
+                                                      transcript_path="/no/such.jsonl")[1])
 
     @needs_sh
     def test_pre_compact_with_a_notes_file_points_to_it(self):
@@ -821,7 +853,10 @@ class LightReviewTierTest(unittest.TestCase):
                      "`Validation`, plus green CI check-runs on that SHA when the project has CI",
                      "Without CI the implementer's `Validation` is the only evidence at landing; "
                      "the next full review or the run-end audit verifies independently;",
-                     "- the phase is `Risk: standard`.",
+                     "- the phase is `Risk: standard`; a plan-only diff (nothing shipped) "
+                     "changes neither this rule nor the plan-only one above",
+                     "`scripts/record_check.py`'s `light-risk` flags, a light row of another "
+                     "risk",
                      "Any miss, or any doubt → a normal review. You read the diff and the "
                      "validation result yourself.",
                      "`Light check: validation <implementer | implementer + CI>; light range "
