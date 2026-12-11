@@ -4715,9 +4715,9 @@ Landed:
 ### 116. Light-gate risk check, compaction-window advice (0.9.99)
 
 Evidence (retro of two run records, two projects): one light-checked phase of `critical` risk and
-one plan-only light row the run-end audit questioned; in one project, 54 orchestrator
-compactions, 14 of them under 3 minutes after the previous one, all at a 150k window (none under
-3 minutes at 200k; post-compaction floor median about 88k at 150k, about 97k at 200k).
+one plan-only light row the run-end audit questioned; in one project, 41 orchestrator
+compactions at a 150k window, 14 of them under 3 minutes after the previous one, and 14 at 200k,
+none under 3 minutes (post-compaction floor median about 88k at 150k, about 97k at 200k).
 
 Landed:
 - `record_check.py` `light-risk` (with `--owner-light` for an owner's `Light checks:` line), a

@@ -77,7 +77,9 @@ notes="$HOME/.claude/manager-runs/notes/$id.md"
 # thrash: one line when the previous compaction came under 3 minutes before this one, from the
 # transcript's last two compact_boundary timestamps (UTC ISO): the newest is this compaction's
 # when it is under 2 minutes old, else this one is not written yet and the gap runs to now.
-# Silent without a readable transcript, awk or date.
+# Whether Claude Code writes this compaction's boundary before SessionStart is not verified: if
+# it does not and the previous one is under 2 minutes old, the line is missed (accepted: advice
+# only, it fails toward silence). Silent without a readable transcript, awk or date.
 thrash() {
   command -v awk >/dev/null 2>&1 || return 0
   command -v date >/dev/null 2>&1 || return 0

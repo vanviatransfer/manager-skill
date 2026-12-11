@@ -963,8 +963,11 @@ it is set or changes, and the hooks fall back to the summary.
   needs. A plain `grep -q` of the transcript decides it; any other session stays silent.
 - `SessionStart` with matcher `compact`: one line after the compaction, to re-read the manager
   skill and the references whose triggers apply, and never to work from a summary of a file;
-  then the notes file verbatim, whole lines up to 8,000 characters (a longer file is cut, and a
-  last line says so), so the notes return without a summary's paraphrase.
+  since 0.9.99, when the transcript's compaction marks show this compaction came under 3 minutes
+  after the previous one, one line asking the orchestrator to tell you to raise the auto-compact
+  window (advice only); then the notes file verbatim, whole lines up to 8,000 characters (a
+  longer file is cut, and a last line says so and names the line to read on from), so the notes
+  return without a summary's paraphrase.
 - `PostToolUse` on the Agent tool: after an Agent call ends (a subagent returns; a background
   one, `run_in_background`, is assumed to end at its launch, which is not verified), it reads the
   orchestrator's last requests from the end of the session's transcript since its last
